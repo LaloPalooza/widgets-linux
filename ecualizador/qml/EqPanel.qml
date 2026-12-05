@@ -91,11 +91,6 @@ Rectangle {
                 color: Appearance.colors.colOnLayer1
                 font.pixelSize: Appearance.font.pixelSize.smaller
             }
-            HeaderButton {      // mostrar u ocultar el widget del escritorio
-                simbolo: "desktop_windows"
-                toggled: EqState.desk
-                onClicked: EqState.setDesk(!EqState.desk)
-            }
             HeaderButton {      // encender o apagar el procesamiento
                 simbolo: "power_settings_new"
                 toggled: EqState.power

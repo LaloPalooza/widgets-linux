@@ -31,7 +31,8 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
 
 ## Reglas de diseño
 - Colores del tema de end-4 (`Appearance`), que cambien en vivo.
-- Todo widget se puede agregar al escritorio.
+- **Anulada:** ya no hay widgets propios en el escritorio ni opciones para agregarlos. Los archivos
+  `*DesktopWidget.qml` se conservan pero no se instalan ni se cargan. Los widgets de end-4 no se tocan.
 - Lo que sale de la barra de tareas es "líquido", pegado a la barra.
 - Misma transparencia en todo, controlada desde el panel de Ajustes; ahí van los ajustes futuros.
 
@@ -53,7 +54,7 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
 6. Informar a Lalo y esperar su visto bueno.
 
 ## Instalador (escribirlo antes de la fase 1)
-Un solo `instalar.py`, que permita elegir módulos y tenga:
+Un solo `instalar.py` (no copiar `*DesktopWidget.qml`), que permita elegir módulos y tenga:
 respaldo, modo de simulación (mostrar cambios sin escribir), `--quitar`, y preguntar antes de
 sobrescribir con "No" por defecto. Crear `~/.config/lalo-widgets/`.
 

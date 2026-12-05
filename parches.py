@@ -56,8 +56,9 @@ def barra(text):
     text = _lalo(text)
     text = _swap(text, r"active: Config\.options\.bar\.showBackground && .*floatStyleShadow", "active: false")
     text = _swap(text, CAPA0_BARRA, EN_BARRA, every=True)
-    return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$",
-                   ["BarEq { Layout.alignment: Qt.AlignVCenter }", "BarAjustes { Layout.alignment: Qt.AlignVCenter }"])
+    # Ecualizador a la izquierda de los indicadores de CPU/memoria (grupo central izquierdo)
+    text = _insert(text, r"^(?P<indent>[ \t]*)Resources \{$", ["BarEq { Layout.alignment: Qt.AlignVCenter }"])
+    return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarAjustes { Layout.alignment: Qt.AlignVCenter }"])
 
 
 def barra_esquinas(text):
@@ -124,12 +125,11 @@ def cancion(text):
 def familia(text):
     if MARK in text:
         return text
+    # Sin widgets de escritorio propios (anulado por Lalo): solo la barra de sistema y el menú multimedia
     text = _insert(text, r"^import qs\.modules\.ii\.dock$",
-                   [f"import qs.modules.ii.{m}" for m in ("ecualizador", "multimedia", "terminal", "ajustes", "sistema")],
-                   before=False)
+                   [f"import qs.modules.ii.{m}" for m in ("multimedia", "sistema")], before=False)
     text = _insert(text, r"^(?P<indent>[ \t]*)PanelLoader \{ component: Background \{\} \}$",
-                   [f"PanelLoader {{ component: {n}DesktopWidget {{}} }}" for n in ("Eq", "Media", "Terminal", "Ajustes", "Sistema")]
-                   + ["PanelLoader { component: BarraSistema {} }"])
+                   ["PanelLoader { component: BarraSistema {} }"])
     # Sustituir el menú multimedia original
     old = _find(text, r"^(?P<indent>[ \t]*)(?P<line>PanelLoader \{ component: MediaControls \{\} \})$")
     new = (f"{old['indent']}{OFF}{old['line']}\n"

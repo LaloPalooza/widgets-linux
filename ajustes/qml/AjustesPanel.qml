@@ -67,21 +67,6 @@ Rectangle {
                 font.pixelSize: Appearance.font.pixelSize.large
                 color: Appearance.colors.colOnLayer0
             }
-            RippleButton {
-                implicitWidth: 28
-                implicitHeight: 28
-                buttonRadius: Appearance.rounding.full
-                toggled: Cristal.escritorio
-                colBackground: Appearance.colors.colSecondaryContainer
-                onClicked: Cristal.ponerEscritorio(!Cristal.escritorio)
-                contentItem: MaterialSymbol {
-                    text: "desktop_windows"
-                    iconSize: 17
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: Cristal.escritorio ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
-                }
-            }
         }
 
         StyledText {

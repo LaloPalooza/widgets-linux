@@ -10,7 +10,8 @@ Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlo
 - Sin probar: todo lo de Hyprland (no arranca sin GPU), desenfoque, PipeWire/EQ real, MPRIS, letras, bandeja, USB
 
 ## Regla para todos los widgets
-- Opción para agregarlo o quitarlo del escritorio (base: comun/DesktopWidget.qml)
+- ANULADO: sin widgets propios en el escritorio. comun/DesktopWidget.qml y */qml/*DesktopWidget.qml se conservan,
+  pero no se instalan ni se cargan (parches.familia ya no los añade; sin botones "escritorio" en los paneles)
 - Colores tomados del tema de end-4 (Appearance), que cambien en vivo; sin colores fijos
 
 ## 1. ecualizador (código listo, SIN probar en el equipo)
@@ -21,7 +22,8 @@ Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlo
 - Estilo: vidrio translúcido (EqPanel.glass = 0.55) con desenfoque de Hyprland
 - Barra: apertura "líquida" fusionada con la barra (BarEq.qml); video_previa.py genera la simulación
 - Compresor SC4 (paquete swh-plugins, pacman); cadena EQ -> compresor. Sin el plugin, el EQ funciona igual
-- Botones: apagado total (systemctl --user disable --now lalo-eq) y ocultar widget de escritorio
+- Botón: apagado total (systemctl --user disable --now lalo-eq)
+- Icono en la barra a la izquierda de los indicadores de CPU/memoria (grupo central izquierdo); se abre al pasar el mouse
 - Probado: encendido/apagado con systemctl y pw-cli simulados, curva/preamp, generación de configuración, parches sobre end-4 21733c3
 - Sin probar: QML, compresor real, filtro PipeWire, filter.smart, animaciones, MPRIS, desenfoque, orden de capas
 

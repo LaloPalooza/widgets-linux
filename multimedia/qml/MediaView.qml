@@ -256,22 +256,6 @@ Item {
                         color: Appearance.colors.colOnSecondaryContainer
                     }
                 }
-                RippleButton {   // agregar o quitar del escritorio
-                    implicitWidth: 30
-                    implicitHeight: 30
-                    buttonRadius: Appearance.rounding.full
-                    toggled: MediaState.desk
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    onClicked: MediaState.setDesk(!MediaState.desk)
-                    contentItem: MaterialSymbol {
-                        text: "desktop_windows"
-                        iconSize: 17
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        color: MediaState.desk ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
-                    }
-                }
             }
         }
     }

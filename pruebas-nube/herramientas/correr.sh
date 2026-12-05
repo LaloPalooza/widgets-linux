@@ -1,7 +1,5 @@
 #!/bin/sh
-# uso: correr.sh USUARIO SEGUNDOS NOMBRE
-u=$1; t=$2; n=$3
-pkill -u $u -x qs; pkill -u $u -x quickshell
-su $u -c "export XDG_RUNTIME_DIR=/run/user/\$(id -u) WAYLAND_DISPLAY=/run/user/1000/wayland-1 QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 LANG=es_MX.UTF-8; cd ~; nohup qs -c ii > /out/qs-$n.log 2>&1 &"
-sleep $t
-su lalo -c "XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-1 grim /out/$n.png"
+# uso: correr.sh SEGUNDOS  (usuario lalo)
+pkill -u lalo -x qs; pkill -u lalo -x quickshell; sleep 1
+su lalo -c "export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=/run/user/1000/wayland-1 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus ILLOGICAL_IMPULSE_VIRTUAL_ENV=\$HOME/.local/state/quickshell/.venv QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 LANG=es_MX.UTF-8; cd ~; nohup qs -c ii > /out/qs.log 2>&1 &"
+sleep ${1:-25}

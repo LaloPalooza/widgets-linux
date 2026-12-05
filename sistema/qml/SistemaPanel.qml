@@ -89,21 +89,6 @@ Rectangle {
                 font.pixelSize: Appearance.font.pixelSize.larger
                 color: Appearance.colors.colOnLayer0
             }
-            RippleButton {
-                implicitWidth: 28
-                implicitHeight: 28
-                buttonRadius: Appearance.rounding.full
-                toggled: SistemaState.desk
-                colBackground: Appearance.colors.colSecondaryContainer
-                onClicked: SistemaState.setDesk(!SistemaState.desk)
-                contentItem: MaterialSymbol {
-                    text: "desktop_windows"
-                    iconSize: 16
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: SistemaState.desk ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
-                }
-            }
         }
         Hueco {}
         Seccion {

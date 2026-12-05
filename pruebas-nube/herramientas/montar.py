@@ -26,6 +26,8 @@ copias = {
 for src, dst in copias.items():
     dst.mkdir(parents=True, exist_ok=True)
     for f in (repo / src).glob("*.qml"):
+        if f.name.endswith("DesktopWidget.qml"):   # ya no se instalan
+            continue
         shutil.copy2(f, dst / f.name)
 for f in ("ecualizador/eq.py", "multimedia/lyrics.py", "terminal/term.py", "sistema/sistema.py", "ventanas/ventanas.sh"):
     shutil.copy2(repo / f, lw / Path(f).name)

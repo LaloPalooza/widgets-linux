@@ -44,8 +44,8 @@ La VM (Firecracker) no tiene `/dev/dri` ni módulos del kernel (no hay `vkms`), 
 | Globo líquido del ecualizador (hover) | ✔ | 09 |
 | StyledPopup líquido de end-4 (reloj, recursos) | ✔ | 10, 11 |
 | Colores del tema en vivo (matugen verde → morado sin reiniciar) | ✔ en todos los módulos | 12, 13 |
-| Agregar al escritorio: Ecualizador, Multimedia, Terminal, Ajustes, Sistema | ✔ los 5 | 15 |
-| Arrastrar un widget del escritorio y guardar la posición | ✔ `ajustes-escritorio.json` | 14 |
+| Agregar al escritorio (ronda 1; **retirado en la ronda 2**) | ✔ los 5 | 15 |
+| Arrastrar un widget del escritorio (ronda 1; retirado) | ✔ | 14 |
 | Pruebas de lógica (`*/prueba.py`) contra el clon limpio | ✔ las 5 | — |
 | Parches: aplicar y quitar en memoria, los 17 | ✔ quedan idénticos al original | — |
 
@@ -89,3 +89,45 @@ Pasos: contenedor Arch con `--network host`; `pacman` con los paquetes de `sdata
 `git submodule update --init` en end-4; `setcap -r /usr/bin/sway` (Docker no permite `cap_sys_nice`);
 sway sin pantalla; `qs` con `LIBGL_ALWAYS_SOFTWARE=1` (con `QT_QUICK_BACKEND=software` la terminal sale vacía porque
 el `OpacityMask` del SwipeView no se dibuja).
+
+---
+
+# Ronda 2 (5 dic 2026, rama `lalo/sin-escritorio-eq`)
+
+## Cambios
+1. **Sin widgets propios en el escritorio**: `parches.familia()` ya no importa ni carga ecualizador/terminal/ajustes;
+   solo `BarraSistema` y el menú multimedia. Quitados los botones "agregar al escritorio" de EqPanel, MediaView,
+   AjustesPanel, SistemaPanel y TerminalPanel. Los `*DesktopWidget.qml` se conservan pero no se copian
+   (`montar.py` los salta). Los widgets de end-4 (reloj) siguen igual. CLAUDE.md y LEEME.md actualizados.
+2. **Icono del ecualizador** a la izquierda de los indicadores de CPU/memoria (`BarEq` antes de `Resources`).
+   Ajustes sigue junto a la bandeja. Captura: `ronda2/eq-junto-a-recursos.png` (globo líquido pegado a la barra,
+   lejos de la esquina de la barra izquierda).
+3. Errores: ninguno nuevo que impidiera usar los widgets. (Durante la edición se me fue una `}` en Ajustes y
+   Sistema; detectado al correrlo y corregido.) Las 5 pruebas de lógica pasan.
+
+## Video `ronda2/widgets-demo.mp4` (95 s, con sonido)
+Grabación real de la pantalla de sway (`wf-recorder`) y del audio que sale del ecualizador (`pw-record` del
+sumidero), unidos con ffmpeg. Muestra:
+- 4 fondos (ScarletTree, Coast, MilkyWay, Kokkini; de `plasma-workspace-wallpapers`) puestos con
+  `switchwall.sh --image` de end-4: cambian los colores del tema en vivo en barra, menús y paneles.
+- Pista sintetizada por mí (`herramientas/pista.py`, sin material de terceros) en mpv + mpv-mpris.
+- Menú multimedia con espectro (cava sobre el audio ya ecualizado).
+- Ecualizador: presets Bass, Treble, Rock, Flat; compresor encendido con Noche y Punch, y apagado. El filtro de
+  PipeWire (`lalo-eq.conf`, filter.smart, SC4) procesa el audio de verdad: se oye el cambio.
+- Ajustes: deslizador "Todo" a tres valores (transparencia en vivo).
+- Barras laterales derecha e izquierda (terminal) y barra de sistema por la esquina inferior izquierda.
+
+## Piezas del entorno de prueba (no son de la colección)
+- Sin systemd: `herramientas/systemctl` imita solo `--user enable/start/stop lalo-eq`.
+- Sin tarjeta de sonido: sumidero nulo "salida" (`herramientas/audio.sh`).
+- venv de end-4: su `requirements.txt` no se puede resolver (cryptography vs cffi); se instaló solo
+  materialyoucolor 2.0.10, pillow y numpy. Faltan `kde-material-you-colors` (avisos inofensivos de jq/hyprctl).
+
+## No se pudo mostrar ni probar
+- **Letras**: lrclib.net bloqueado por la red, y la pista es propia (no tiene letras).
+- **Desenfoque**: sway no desenfoca.
+- **Ventanas desplazables**, atajos, gestos y todo lo de Hyprland (no arranca sin GPU).
+- **Batería**: la VM no tiene. **Extraer discos**: solo discos internos.
+- Menú de la bandeja; tema claro/oscuro manual (necesita Hyprland); fuentes Rubik/Readex/Space Grotesk.
+- Sonido por hardware real (solo sumidero nulo) y GPU real.
+- Instalador: pendiente del visto bueno.

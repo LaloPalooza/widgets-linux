@@ -46,6 +46,9 @@ int main(int argc, char **argv) {
                 zwlr_virtual_pointer_v1_frame(p);
             } else if (op[0] == 's' && scanf("%d", &a) == 1) {
                 wl_display_roundtrip(dpy); usleep(a * 1000);
+            } else if (op[0] == 'x') {       // ejecuta el resto de la línea en segundo plano
+                char cmd[512]; if (fgets(cmd, sizeof cmd, stdin)) { char full[600]; cmd[strcspn(cmd, "\n")] = 0;
+                    snprintf(full, sizeof full, "(%s) >/dev/null 2>&1 &", cmd); system(full); }
             } else if (op[0] == 'g') {       // captura con grim
                 wl_display_roundtrip(dpy); char n[64]; if (scanf("%63s", n) == 1) {
                     char cmd[128]; snprintf(cmd, sizeof cmd, "grim /out/%s.png", n); system(cmd); }
