@@ -43,14 +43,14 @@ Rectangle {
 
     component HeaderButton: RippleButton {
         id: hb
-        property string icon
+        property string simbolo
         implicitWidth: 28
         implicitHeight: 28
         buttonRadius: Appearance.rounding.full
         colBackground: Appearance.colors.colSecondaryContainer
         colBackgroundHover: Appearance.colors.colSecondaryContainerHover
         contentItem: MaterialSymbol {
-            text: hb.icon
+            text: hb.simbolo
             iconSize: 17
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -60,7 +60,7 @@ Rectangle {
 
     component MediaButton: RippleButton {
         id: mb
-        property string icon
+        property string simbolo
         property bool primary: false
         implicitWidth: primary ? 46 : 34
         implicitHeight: implicitWidth
@@ -68,7 +68,7 @@ Rectangle {
         colBackground: primary ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
         colBackgroundHover: primary ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
         contentItem: MaterialSymbol {
-            text: mb.icon
+            text: mb.simbolo
             fill: 1
             iconSize: mb.primary ? 26 : 22
             horizontalAlignment: Text.AlignHCenter
@@ -92,12 +92,12 @@ Rectangle {
                 font.pixelSize: Appearance.font.pixelSize.smaller
             }
             HeaderButton {      // mostrar u ocultar el widget del escritorio
-                icon: "desktop_windows"
+                simbolo: "desktop_windows"
                 toggled: EqState.desk
                 onClicked: EqState.setDesk(!EqState.desk)
             }
             HeaderButton {      // encender o apagar el procesamiento
-                icon: "power_settings_new"
+                simbolo: "power_settings_new"
                 toggled: EqState.power
                 onClicked: EqState.setPower(!EqState.power)
             }
@@ -160,13 +160,13 @@ Rectangle {
                 }
             }
 
-            MediaButton { icon: "skip_previous"; onClicked: root.player?.previous() }
+            MediaButton { simbolo: "skip_previous"; onClicked: root.player?.previous() }
             MediaButton {
                 primary: true
-                icon: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
+                simbolo: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
                 onClicked: root.player?.togglePlaying()
             }
-            MediaButton { icon: "skip_next"; onClicked: root.player?.next() }
+            MediaButton { simbolo: "skip_next"; onClicked: root.player?.next() }
         }
 
         RowLayout {

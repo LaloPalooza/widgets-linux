@@ -3,6 +3,12 @@
 Pendiente: instalador único cuando Lalo lo pida (con respaldo, --quitar y preguntar antes de sobrescribir, "No" por defecto).
 Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlos junto con el instalador.
 
+## Pruebas reales en la nube (5 dic 2026): ver PRUEBAS-NUBE.md
+- Quickshell 4f508be + end-4 21733c3 en sway sin pantalla: la colección carga y se dibuja (capturas en pruebas-nube/capturas)
+- Corregido: `icon` → `simbolo` en EqPanel/MediaView y `top` → `cima` en LiquidDrop (propiedades FINAL en Qt 6.12);
+  punto del deslizador fuera del panel en AjustesPanel
+- Sin probar: todo lo de Hyprland (no arranca sin GPU), desenfoque, PipeWire/EQ real, MPRIS, letras, bandeja, USB
+
 ## Regla para todos los widgets
 - Opción para agregarlo o quitarlo del escritorio (base: comun/DesktopWidget.qml)
 - Colores tomados del tema de end-4 (Appearance), que cambien en vivo; sin colores fijos

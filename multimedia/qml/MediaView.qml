@@ -63,14 +63,14 @@ Item {
 
     component MediaKey: RippleButton {
         id: control
-        property string icon
+        property string simbolo
         implicitWidth: 40
         implicitHeight: 40
         buttonRadius: Appearance.rounding.full
         colBackground: Appearance.colors.colSecondaryContainer
         colBackgroundHover: Appearance.colors.colSecondaryContainerHover
         contentItem: MaterialSymbol {
-            text: control.icon
+            text: control.simbolo
             fill: 1
             iconSize: 21
             horizontalAlignment: Text.AlignHCenter
@@ -204,23 +204,23 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: 6
                 MediaKey {
-                    icon: "shuffle"
+                    simbolo: "shuffle"
                     enabled: root.player?.shuffleSupported ?? false
                     toggled: enabled && root.player.shuffle
                     onClicked: root.player.shuffle = !root.player.shuffle
                 }
-                MediaKey { icon: "skip_previous"; onClicked: root.player?.previous() }
+                MediaKey { simbolo: "skip_previous"; onClicked: root.player?.previous() }
                 MediaKey {
                     implicitWidth: 76
                     toggled: true
-                    icon: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
+                    simbolo: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
                     onClicked: root.player?.togglePlaying()
                 }
-                MediaKey { icon: "skip_next"; onClicked: root.player?.next() }
+                MediaKey { simbolo: "skip_next"; onClicked: root.player?.next() }
                 MediaKey {
                     enabled: root.player?.loopSupported ?? false
                     toggled: enabled && root.player.loopState !== MprisLoopState.None
-                    icon: root.player?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
+                    simbolo: root.player?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
                     onClicked: root.player.loopState = root.player.loopState === MprisLoopState.None ? MprisLoopState.Playlist
                         : root.player.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
                 }

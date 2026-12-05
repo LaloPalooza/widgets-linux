@@ -46,6 +46,7 @@ Rectangle {
             configuration: StyledSlider.Configuration.S
             from: 0
             to: Cristal.maximo
+            stopIndicatorValues: [Cristal.maximo]   // end-4 lo pone en 1: con to < 1 quedaba fuera
             value: zona.value
             usePercentTooltip: false
             tooltipContent: Math.round(value * 100) + "%"
