@@ -127,9 +127,9 @@ def familia(text):
         return text
     # Sin widgets de escritorio propios (anulado por Lalo): solo la barra de sistema y el menú multimedia
     text = _insert(text, r"^import qs\.modules\.ii\.dock$",
-                   [f"import qs.modules.ii.{m}" for m in ("multimedia", "sistema")], before=False)
+                   [f"import qs.modules.ii.{m}" for m in ("multimedia", "sistema", "ecualizador")], before=False)
     text = _insert(text, r"^(?P<indent>[ \t]*)PanelLoader \{ component: Background \{\} \}$",
-                   ["PanelLoader { component: BarraSistema {} }"])
+                   ["PanelLoader { component: BarraSistema {} }", "PanelLoader { component: RtaVentana {} }"])
     # Sustituir el menú multimedia original
     old = _find(text, r"^(?P<indent>[ \t]*)(?P<line>PanelLoader \{ component: MediaControls \{\} \})$")
     new = (f"{old['indent']}{OFF}{old['line']}\n"
@@ -178,7 +178,10 @@ def reglas(text):
         text += "\n"
     return text + "".join(
         f'hl.layer_rule({{ match = {{ namespace = "quickshell:{ns}" }}, {k} = {v} }}) {LUA_MARK}\n'
-        for ns, rules in REGLAS for k, v in rules)
+        for ns, rules in REGLAS for k, v in rules) + (
+        # Ventana del analizador (RTA): flotante y centrada
+        f'hl.window_rule({{ match = {{ title = "^(Analizador RTA)$" }}, float = true }}) {LUA_MARK}\n'
+        f'hl.window_rule({{ match = {{ title = "^(Analizador RTA)$" }}, center = true }}) {LUA_MARK}\n')
 
 
 def ventanas(text):

@@ -17,6 +17,7 @@ Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlo
 ## 1. ecualizador (código listo, SIN probar en el equipo)
 - qml/*  -> ~/.config/quickshell/ii/modules/ii/ecualizador/
 - eq.py  -> ~/.config/lalo-widgets/eq.py  (luego: python3 eq.py write)
+- rta.py -> ~/.config/lalo-widgets/rta.py  (analizador; usa numpy del venv de end-4 y pw-record)
 - lalo-eq.service -> ~/.config/systemd/user/ ; systemctl --user enable --now lalo-eq
 - parches: ver parches.py en la raíz (común a toda la colección)
 - Estilo: vidrio translúcido (EqPanel.glass = 0.55) con desenfoque de Hyprland
@@ -24,6 +25,10 @@ Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlo
 - Compresor SC4 (paquete swh-plugins, pacman); cadena EQ -> compresor. Sin el plugin, el EQ funciona igual
 - Botón: apagado total (systemctl --user disable --now lalo-eq)
 - Icono en la barra a la izquierda de los indicadores de CPU/memoria (grupo central izquierdo); se abre al pasar el mouse
+- Analizador RTA (tercios de octava 20 Hz–20 kHz, dBFS, picos retenidos) del audio ya ecualizado. Botones: mostrar/ocultar,
+  ventana flotante ("Analizador RTA", regla flotante en hypr/custom/rules.lua) y siempre al frente (capa Overlay
+  "quickshell:lalo-rta", encima incluso de pantalla completa; se arrastra por la cabecera y cambia de tamaño por la esquina).
+  rta.py solo corre mientras se ve. Estado en ~/.config/lalo-widgets/rta.json. RtaVentana se carga desde la familia (parches.familia)
 - Probado: encendido/apagado con systemctl y pw-cli simulados, curva/preamp, generación de configuración, parches sobre end-4 21733c3
 - Sin probar: QML, compresor real, filtro PipeWire, filter.smart, animaciones, MPRIS, desenfoque, orden de capas
 
@@ -76,6 +81,9 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
 - Esquina inferior izquierda (6 px). IPC: qs -c ii ipc call barraSistema toggle
 - Mismo tamaño que las barras laterales, una sola columna sin scroll: batería, CPU/RAM/temperaturas, discos (extraer uno o todos: solo USB/SD, nunca sistema,
   nunca forzado) y apps (4 recientes y luego 6 más usadas por tiempo en primer plano; apps.json local)
+- CPU: modelo, hilos y frecuencia máxima; anillos de CPU, RAM y temperatura del paquete; carga media 1/5/15 min, carga por hilo,
+  procesos e hilos totales, tiempo encendido; uso y GHz de cada hilo. "Más CPU ahora": 5 apps (agrupadas por nombre) con % de CPU,
+  hilos y RAM
 - Revisar al instalar: Config sidebar.cornerOpen.bottom debe ser false (si no, la esquina choca)
 
 ## 6. ventanas: clásicas / desplazables (probado con Hyprland SIMULADO)

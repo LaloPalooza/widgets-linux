@@ -29,7 +29,7 @@ for src, dst in copias.items():
         if f.name.endswith("DesktopWidget.qml"):   # ya no se instalan
             continue
         shutil.copy2(f, dst / f.name)
-for f in ("ecualizador/eq.py", "multimedia/lyrics.py", "terminal/term.py", "sistema/sistema.py", "ventanas/ventanas.sh"):
+for f in ("ecualizador/eq.py", "ecualizador/rta.py", "multimedia/lyrics.py", "terminal/term.py", "sistema/sistema.py", "ventanas/ventanas.sh"):
     shutil.copy2(repo / f, lw / Path(f).name)
 shutil.copy2(repo / "ventanas/lalo-ventanas.lua", cfg / "hypr/custom/lalo-ventanas.lua")
 (lw / "ventanas").write_text("clasicas\n")

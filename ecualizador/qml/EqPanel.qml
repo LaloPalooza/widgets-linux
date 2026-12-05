@@ -435,5 +435,43 @@ Rectangle {
         }
             }
         }
+
+        // Analizador de espectro (RTA): mostrar u ocultar, sacarlo a una ventana, siempre al frente
+        RowLayout {
+            spacing: 6
+            MaterialSymbol { text: "graphic_eq"; iconSize: 18; color: Appearance.colors.colPrimary }
+            StyledText {
+                Layout.fillWidth: true
+                text: RtaState.floating ? "Analizador (RTA) · en ventana" : "Analizador (RTA)"
+                color: Appearance.colors.colOnLayer1
+                font.pixelSize: Appearance.font.pixelSize.smaller
+            }
+            HeaderButton {
+                simbolo: RtaState.show ? "visibility" : "visibility_off"
+                toggled: RtaState.show
+                enabled: !RtaState.floating
+                opacity: enabled ? 1 : 0.4
+                onClicked: RtaState.setShow(!RtaState.show)
+                StyledToolTip { text: RtaState.show ? "Ocultar analizador" : "Mostrar analizador" }
+            }
+            HeaderButton {
+                simbolo: "picture_in_picture_alt"
+                toggled: RtaState.floating
+                onClicked: RtaState.setFloating(!RtaState.floating)
+                StyledToolTip { text: RtaState.floating ? "Regresar al panel" : "Ventana flotante" }
+            }
+            HeaderButton {
+                simbolo: "push_pin"
+                toggled: RtaState.onTop
+                onClicked: RtaState.setOnTop(!RtaState.onTop)
+                StyledToolTip { text: RtaState.onTop ? "Quitar de siempre al frente" : "Siempre al frente" }
+            }
+        }
+        RtaView {
+            Layout.fillWidth: true
+            implicitHeight: 120
+            visible: RtaState.show && !RtaState.floating
+            live: visible && root.shown && root.visible
+        }
     }
 }
