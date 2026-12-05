@@ -1,7 +1,11 @@
 # Colección de widgets de Lalo (CachyOS + Hyprland + end-4)
 
-Pendiente: instalador único cuando Lalo lo pida (con respaldo, --quitar y preguntar antes de sobrescribir, "No" por defecto).
-Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlos junto con el instalador.
+## Instalador
+- Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
+- Crea el lanzador "Instalador de widgets de Lalo" (menú de apps) y abre el instalador en una terminal
+- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal), simular, quitar,
+  comandos sudo (de sudo-al-final.txt, solo los que faltan), estado y restaurar respaldo
+- Para regenerarlo: `python3 empaquetar.py`
 
 ## Pruebas reales en la nube (5 dic 2026): ver PRUEBAS-NUBE.md
 - Quickshell 4f508be + end-4 21733c3 en sway sin pantalla: la colección carga y se dibuja (capturas en pruebas-nube/capturas)

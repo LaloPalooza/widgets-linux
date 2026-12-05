@@ -171,3 +171,35 @@ sumidero), unidos con ffmpeg. Muestra:
   ventana (Wayland no da la posición de una ventana normal).
 - Temperatura de CPU y GHz por hilo: la VM no tiene sensores ni cpufreq (en la ZBook sí: coretemp).
 - `numpy`: se usa el del venv de end-4; si falta, el RTA muestra "Falta numpy".
+
+---
+
+# Ronda 4: instalador (5 dic 2026, rama `lalo/sin-escritorio-eq`)
+
+`dist/lalo-widgets-instalador.sh` (un solo archivo, 85 KB). En la laptop, desde fish: `sh ~/Descargas/lalo-widgets-instalador.sh`.
+
+## Probado aquí (contenedor Arch, sway sin pantalla, usuario normal)
+Base: end-4 `21733c3` limpio + una pestaña "Monitor de temperatura" simulada en `SidebarLeftContent.qml` (`herramientas/limpio.sh`).
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Abrir el archivo descargado sin terminal (como doble clic): copia el instalador, crea el lanzador y abre kitty | ✔ | 01 |
+| Simular instalar todo: muestra diferencias y comandos sudo; no escribe nada | ✔ | — |
+| Instalar todo tecleando en la terminal (wtype): comprobación, respaldo, "s" a modificar, servicio del EQ | ✔ | 02 |
+| Quickshell recarga solo, sin errores nuevos; no se cerró nada | ✔ | 04 |
+| Barra izquierda: pestañas Terminal y Monitor de temperatura funcionan | ✔ | 03 |
+| Quitar solo la terminal: vuelve la pestaña de IA, el monitor se conserva, se borran sus archivos | ✔ | — |
+| Quitar todo: los 17 archivos de end-4/Hyprland quedan idénticos al original (con el monitor) | ✔ | — |
+| Volver a abrir el archivo descargado: pregunta antes de reemplazar el instalador (guarda el anterior) | ✔ | — |
+| `prueba_instalador.py`: 64 combinaciones de módulos aplican, quitar es exacto, cambiar de combinación también | ✔ | — |
+
+## Corregido durante la prueba
+- Al quitar un módulo quedaba su carpeta vacía; ahora se borra.
+- `__pycache__` junto al instalador hacía creer que había cambiado; ya no se genera y se ignora al comparar.
+- `tmux.conf` de la terminal se agregó a los archivos que se ofrecen borrar al quitarla.
+- Error de MI simulación (no del instalador): el monitor estaba en distinto orden en pestañas y contenidos.
+
+## Sin probar
+- En CachyOS real: Hyprland (configerrors y recarga), `systemctl --user` real (aquí hay un sustituto), `pacman` y `sudo`
+  (aquí se respondió "No" a los comandos sudo), el lanzador desde el menú de apps de Hyprland/end-4, la pestaña real del
+  monitor de Lalo (solo una simulación con las mismas líneas).
+- Al quitar el ecualizador, mpv se pausó (desapareció su salida de audio); hubo que darle play.

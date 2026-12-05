@@ -53,15 +53,16 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
 5. Respaldar en una carpeta nueva con fecha todo lo que se vaya a tocar, con las rutas relativas.
 6. Informar a Lalo y esperar su visto bueno.
 
-## Instalador (escribirlo antes de la fase 1)
-Un solo `instalar.py` (no copiar `*DesktopWidget.qml`), que permita elegir módulos y tenga:
-respaldo, modo de simulación (mostrar cambios sin escribir), `--quitar`, y preguntar antes de
-sobrescribir con "No" por defecto. Crear `~/.config/lalo-widgets/`.
-
-**Atención:** `parches.py` aún NO permite instalar por módulo. `familia()` importa y carga los cinco
-módulos QML, `barra()` pone los iconos de ecualizador y ajustes juntos, y `quitar()` borra todas las
-marcas de un archivo. Hay que separarlo por módulo (para quitar uno: restaurar el archivo y volver a
-aplicar los que siguen instalados). En QML cada módulo solo depende de `comun/` y de sí mismo.
+## Instalador (hecho; probado en la nube, NO en la laptop)
+`instalar.py` + `lanzar.sh`; `python3 empaquetar.py` genera `dist/lalo-widgets-instalador.sh` (un solo archivo).
+Lalo lo abre con `sh ~/Descargas/lalo-widgets-instalador.sh`: copia el instalador a `~/.local/share/lalo-widgets/instalador`,
+crea el lanzador "Instalador de widgets de Lalo" en el menú de apps y lo abre en una terminal (kitty, foot, konsole…).
+Menú: instalar por módulo, simular, quitar, comandos sudo (los muestra; solo los ejecuta si Lalo dice "s" y él escribe la
+contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de escribir; respaldo en
+`~/.config/lalo-widgets/respaldos/FECHA/`; pregunta con "No" por defecto; no cierra programas; no instala `*DesktopWidget.qml`.
+`parches.py` ya va por módulo (`MODULOS`, `aplicar()`): cada archivo se recalcula desde su versión limpia
+(`quitar()`) con los módulos instalados, así quitar uno conserva los demás y la pestaña "Monitor de temperatura".
+Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (64 combinaciones).
 
 ## Orden de instalación (uno por uno; no seguir si el anterior falla)
 Destinos exactos en `LEEME.md`.

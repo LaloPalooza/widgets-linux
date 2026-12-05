@@ -1,0 +1,539 @@
+#!/usr/bin/env python3
+"""Instalador de la colección de widgets de Lalo (CachyOS + Hyprland + end-4 / illogical-impulse).
+
+Uso:  python3 instalar.py            menú interactivo
+      python3 instalar.py --simular  igual, pero no escribe nada
+
+Reglas: comprueba que TODOS los parches aplican antes de escribir (si uno falla, no cambia nada), respalda todo lo
+que toca, pregunta antes de sobrescribir o borrar (por defecto "No"), no usa sudo por su cuenta (muestra el comando y
+solo lo ejecuta si se lo pides; la contraseña la escribes tú) y no cierra ningún programa.
+Los widgets de escritorio (*DesktopWidget.qml) no se instalan.
+"""
+import argparse
+import difflib
+import fnmatch
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+sys.dont_write_bytecode = True       # no dejar __pycache__ junto al instalador
+import parches  # noqa: E402
+
+VERSION = (AQUI / "VERSION").read_text().strip() if (AQUI / "VERSION").exists() else "desarrollo"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+LW = "lalo-widgets"
+ESTADO = CONFIG / LW / "instalado.json"
+RESPALDOS = CONFIG / LW / "respaldos"
+QS = "quickshell/ii/modules/ii"
+
+NOMBRES = {
+    "ventanas": "Ventanas (modo clásico/desplazable, Super+Ctrl+Alt+V)",
+    "apariencia": "Apariencia común + Ajustes (transparencia, popups líquidos, desenfoque)",
+    "sistema": "Barra de sistema (esquina inferior izquierda)",
+    "multimedia": "Menú multimedia (sustituye MediaControls)",
+    "ecualizador": "Ecualizador + compresor + analizador RTA",
+    "terminal": "Terminal (reemplaza la pestaña de IA de la barra izquierda)",
+}
+ORDEN = list(parches.MODULOS)
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal"}
+
+# (origen en el paquete, destino relativo a ~/.config). Un origen con * copia todos los que coincidan.
+COPIAS = {
+    "ventanas": [("ventanas/ventanas.sh", f"{LW}/ventanas.sh"),
+                 ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
+    "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
+    "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
+    "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
+    "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
+                    ("ecualizador/rta.py", f"{LW}/rta.py"), ("ecualizador/lalo-eq.service", "systemd/user/lalo-eq.service")],
+    "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
+}
+# Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
+GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
+             "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
+             "apariencia": [f"{LW}/cristal.json"],
+             "ventanas": [f"{LW}/ventanas"],
+             "terminal": [f"{LW}/tmux.conf"]}
+
+# Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
+SUDO = {
+    "ecualizador": [("pkg", "swh-plugins", "sudo pacman -S --needed swh-plugins", "compresor del ecualizador (sin él, el EQ funciona igual)")],
+    "multimedia": [("pkg", "cava", "sudo pacman -S --needed cava", "espectro del menú multimedia")],
+    "terminal": [("pkg", "tmux", "sudo pacman -S --needed tmux", "motor de la terminal")],
+    "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
+                ("archivo", "/etc/modules-load.d/drivetemp.conf",
+                 "echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf", "cargar drivetemp al iniciar (temperatura de discos SATA)"),
+                ("kmod", "drivetemp", "sudo modprobe drivetemp", "temperatura de discos SATA ahora mismo")],
+}
+
+C = {"b": "\033[1m", "v": "\033[32m", "a": "\033[33m", "r": "\033[31m", "g": "\033[2m", "0": "\033[0m"}
+if not sys.stdout.isatty():
+    C = {k: "" for k in C}
+
+
+def say(text="", color=None):
+    print(f"{C[color]}{text}{C['0']}" if color else text, flush=True)
+
+
+def ask(question, default=False):
+    """Sí/No. Enter = valor por defecto (No salvo que se indique)."""
+    hint = "[S/n]" if default else "[s/N]"
+    try:
+        answer = input(f"{question} {hint} ").strip().lower()
+    except EOFError:
+        print()
+        return default
+    return default if not answer else answer in ("s", "si", "sí", "y", "yes")
+
+
+def read_line(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        print()
+        return ""
+
+
+def sha(data):
+    return hashlib.sha256(data if isinstance(data, bytes) else data.encode()).hexdigest()
+
+
+def cargar_estado():
+    try:
+        return json.loads(ESTADO.read_text())
+    except (OSError, ValueError):
+        return {"modulos": [], "copias": {}, "parches": {}, "creados": []}
+
+
+def escribir(path, data, mode=None):
+    """Escritura atómica (nunca deja un archivo a medias)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.lalo-tmp")
+    tmp.write_bytes(data if isinstance(data, bytes) else data.encode())
+    if mode is not None:
+        os.chmod(tmp, mode)
+    elif path.exists():
+        shutil.copymode(path, tmp)
+    os.replace(tmp, path)
+
+
+def ordenar(modulos):
+    return [m for m in ORDEN if m in modulos]
+
+
+def copias_de(modulos):
+    """{destino relativo: origen} de los módulos dados (sin widgets de escritorio)."""
+    result = {}
+    for m in ordenar(modulos):
+        for src, dst in COPIAS[m]:
+            matches = sorted(AQUI.glob(src)) if "*" in src else [AQUI / src]
+            for f in matches:
+                if fnmatch.fnmatch(f.name, "*DesktopWidget.qml"):
+                    continue
+                result[dst + f.name if dst.endswith("/") else dst] = f
+    return result
+
+
+# ---------- Comprobaciones ----------
+
+def version(cmd):
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip().splitlines()
+        return out[0][:80] if out else "?"
+    except (OSError, subprocess.TimeoutExpired):
+        return "no encontrado"
+
+
+def reconocer():
+    say(f"Instalador de la colección de widgets de Lalo · versión {VERSION}", "b")
+    say(f"Configuración: {CONFIG}")
+    say(f"Hyprland:   {version(['hyprctl', 'version'])}")
+    say(f"Quickshell: {version(['qs', '--version'])}")
+    ok = (CONFIG / "quickshell/ii/shell.qml").exists() and (CONFIG / QS).is_dir()
+    if not ok:
+        say("No encontré end-4 (illogical-impulse) en ~/.config/quickshell/ii. No se puede instalar.", "r")
+    if not (CONFIG / "hypr/custom").is_dir():
+        say("Aviso: no existe ~/.config/hypr/custom (se creará si hace falta).", "a")
+    try:
+        cfg = json.loads((CONFIG / "illogical-impulse/config.json").read_text())
+        if cfg.get("sidebar", {}).get("cornerOpen", {}).get("bottom"):
+            say("Aviso: en la configuración de end-4 sidebar.cornerOpen.bottom es true: la esquina inferior izquierda "
+                "abriría la barra izquierda y chocaría con la barra de sistema. Cámbialo a false en Ajustes de end-4.", "a")
+    except (OSError, ValueError):
+        pass
+    return ok
+
+
+def comprobar(modulos):
+    """Calcula TODO lo que se va a escribir, sin escribir. Lanza error si algo no aplica."""
+    estado = cargar_estado()
+    plan = {"parches": {}, "copias": {}, "borrar": [], "errores": []}
+    tocados = set(parches.archivos(set(estado["modulos"]) | set(modulos)))
+    for rel in sorted(tocados):
+        path = CONFIG / rel
+        actual = path.read_text() if path.exists() else ""
+        if not path.exists() and not rel.startswith("hypr/custom/"):
+            plan["errores"].append(f"{rel}: no existe (¿versión distinta de end-4?)")
+            continue
+        try:
+            nuevo = parches.aplicar(rel, actual, modulos)
+        except ValueError as error:
+            plan["errores"].append(f"{rel}: {error}")
+            continue
+        base = parches.quitar(actual)
+        if parches.quitar(nuevo) != base:     # garantía: quitar deja el archivo exactamente como estaba
+            plan["errores"].append(f"{rel}: el parche no se puede revertir limpio")
+            continue
+        anterior = estado["parches"].get(rel)
+        if anterior and anterior != sha(actual):
+            say(f"Aviso: {rel} cambió desde la última instalación (¿actualizaste end-4?). "
+                "Se usa la versión actual como base.", "a")
+        if nuevo != actual:
+            plan["parches"][rel] = (actual if path.exists() else None, nuevo)
+    for dst, src in copias_de(modulos).items():
+        path = CONFIG / dst
+        data = src.read_bytes()
+        if not path.exists() or path.read_bytes() != data:
+            plan["copias"][dst] = (src, path.exists())
+    for m in set(estado["modulos"]) - set(modulos):          # módulos que se quitan
+        for dst in copias_de([m]):
+            if (CONFIG / dst).exists():
+                plan["borrar"].append(dst)
+    return plan
+
+
+def monitor(plan):
+    """La pestaña propia "Monitor de temperatura" de la barra izquierda debe seguir ahí."""
+    rel = f"{QS}/sidebarLeft/SidebarLeftContent.qml"
+    if rel not in plan["parches"]:
+        return
+    actual, nuevo = plan["parches"][rel]
+    lineas = [l for l in (actual or "").splitlines() if "emperatura" in l or "thermostat" in l]
+    if not lineas:
+        say("Pestaña \"Monitor de temperatura\": no encontré la palabra «temperatura» en la barra izquierda; "
+            "de todos modos ninguna línea tuya se borra (comprobado).", "a")
+    elif all(l in nuevo.splitlines() for l in lineas):
+        say("Pestaña \"Monitor de temperatura\": se conserva.", "v")
+    else:
+        plan["errores"].append("La pestaña \"Monitor de temperatura\" no se conservaría")
+
+
+def mostrar(plan, detalle):
+    for rel, (actual, nuevo) in plan["parches"].items():
+        say(f"  modifica  {rel}" if actual is not None else f"  crea      {rel}")
+        if detalle:
+            diff = list(difflib.unified_diff((actual or "").splitlines(), nuevo.splitlines(), lineterm="", n=1))[2:]
+            for line in diff[:40]:
+                say("      " + line, "v" if line.startswith("+") else "r" if line.startswith("-") else "g")
+            if len(diff) > 40:
+                say(f"      … {len(diff) - 40} líneas más", "g")
+    for dst, (src, existe) in plan["copias"].items():
+        say(f"  {'reemplaza' if existe else 'copia    '} {dst}")
+    for dst in plan["borrar"]:
+        say(f"  borra     {dst}")
+
+
+# ---------- Escritura con respaldo ----------
+
+def respaldar(rutas):
+    carpeta = RESPALDOS / time.strftime("%Y-%m-%d_%H%M%S")
+    carpeta.mkdir(parents=True, exist_ok=True)
+    existian, nuevos = [], []
+    for rel in sorted(set(rutas) | {str(ESTADO.relative_to(CONFIG))}):
+        src = CONFIG / rel
+        if src.exists():
+            dst = carpeta / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            existian.append(rel)
+        else:
+            nuevos.append(rel)
+    (carpeta / "respaldo.json").write_text(json.dumps({"existian": existian, "nuevos": nuevos}, indent=1))
+    return carpeta
+
+
+def restaurar(carpeta, preguntar=True):
+    info = json.loads((carpeta / "respaldo.json").read_text())
+    if preguntar:
+        say(f"Se restauran {len(info['existian'])} archivos y se borran {len(info['nuevos'])} que no existían.")
+        if not ask("¿Restaurar este respaldo?"):
+            return False
+    for rel in info["existian"]:
+        escribir(CONFIG / rel, (carpeta / rel).read_bytes(), mode=(carpeta / rel).stat().st_mode & 0o777)
+    for rel in info["nuevos"]:
+        p = CONFIG / rel
+        if p.is_file():
+            p.unlink()
+    return True
+
+
+def ejecutar(plan, modulos, saltar):
+    """Escribe el plan. Si algo falla a medias, restaura el respaldo."""
+    rutas = list(plan["parches"]) + [d for d in plan["copias"] if d not in saltar] + plan["borrar"]
+    carpeta = respaldar(rutas)
+    say(f"Respaldo: {carpeta}", "g")
+    estado = cargar_estado()
+    try:
+        for dst, (src, _) in plan["copias"].items():         # primero los módulos, después los parches
+            if dst in saltar:
+                continue
+            escribir(CONFIG / dst, src.read_bytes(), mode=0o755 if dst.endswith((".sh", ".py")) else 0o644)
+        for rel, (actual, nuevo) in plan["parches"].items():
+            escribir(CONFIG / rel, nuevo)
+            if actual is None and rel not in estado["creados"]:
+                estado["creados"].append(rel)
+        for dst in plan["borrar"]:
+            (CONFIG / dst).unlink(missing_ok=True)
+            carpeta_mod = (CONFIG / dst).parent
+            if carpeta_mod.parent == CONFIG / QS and carpeta_mod.is_dir() and not any(carpeta_mod.iterdir()):
+                carpeta_mod.rmdir()          # carpeta del módulo, ya vacía
+        # Parches que quedan vacíos y que creamos nosotros: se borran
+        for rel in list(estado["creados"]):
+            p = CONFIG / rel
+            if p.exists() and not p.read_text().strip() and rel not in parches.archivos(modulos):
+                p.unlink()
+                estado["creados"].remove(rel)
+    except Exception as error:
+        say(f"Error al escribir: {error}. Restaurando el respaldo…", "r")
+        restaurar(carpeta, preguntar=False)
+        say("Restaurado: todo quedó como antes.", "a")
+        return False
+    estado["modulos"] = ordenar(modulos)
+    estado["copias"] = {d: sha((CONFIG / d).read_bytes()) for d in copias_de(modulos) if (CONFIG / d).exists()}
+    estado["parches"] = {rel: sha((CONFIG / rel).read_text()) for rel in parches.archivos(modulos) if (CONFIG / rel).exists()}
+    estado["version"], estado["fecha"] = VERSION, time.strftime("%Y-%m-%d %H:%M")
+    escribir(ESTADO, json.dumps(estado, indent=1, ensure_ascii=False))
+    return True
+
+
+# ---------- Pasos posteriores ----------
+
+def run(cmd, **kw):
+    say("  $ " + " ".join(cmd), "g")
+    try:
+        return subprocess.run(cmd, **kw).returncode == 0
+    except OSError as error:
+        say(f"  {error}", "r")
+        return False
+
+
+def tiene(tipo, que):
+    if tipo == "pkg":
+        return subprocess.run(["pacman", "-Q", que], capture_output=True).returncode == 0
+    if tipo == "archivo":
+        return Path(que).exists()
+    return Path(f"/sys/module/{que}").exists()
+
+
+def comandos_sudo(modulos, simular):
+    if not modulos:
+        return
+    faltan = [(t, q, cmd, para) for m in ordenar(modulos) for t, q, cmd, para in SUDO.get(m, []) if not tiene(t, q)]
+    if not faltan:
+        say("Comandos con sudo: no hace falta ninguno.", "v")
+        return
+    say("Comandos con sudo (los ejecutas tú; funcionan en fish):", "b")
+    for _, _, cmd, para in faltan:
+        say(f"  {cmd}    # {para}")
+    if simular:
+        return
+    for tipo, que, cmd, para in faltan:
+        if not ask(f"¿Ejecutar ahora «{cmd}»? (sudo te pedirá tu contraseña)"):
+            continue
+        if tipo == "archivo":
+            run(["sudo", "tee", que], input=b"drivetemp\n", stdout=subprocess.DEVNULL)
+        else:
+            run(cmd.split())
+
+
+def despues(modulos, nuevos, simular):
+    lw = CONFIG / LW
+    if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
+        escribir(lw / "ventanas", "clasicas\n")
+    if "ecualizador" in modulos:
+        python = Path(os.environ.get("ILLOGICAL_IMPULSE_VIRTUAL_ENV") or Path.home() / ".local/state/quickshell/.venv") / "bin/python"
+        if not python.exists() or subprocess.run([str(python), "-c", "import numpy"], capture_output=True).returncode:
+            say("Aviso: no encontré numpy en el venv de end-4; el analizador RTA dirá «Falta numpy».", "a")
+    if "ecualizador" in nuevos and not simular:
+        say("Ecualizador: generar su configuración y activar el servicio de usuario (sin sudo).", "b")
+        if ask("¿Hacerlo ahora?", default=True):
+            run([sys.executable, str(lw / "eq.py"), "write"])
+            run(["systemctl", "--user", "daemon-reload"])
+            run(["systemctl", "--user", "enable", "--now", "lalo-eq"])
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
+        say("Errores de configuración de Hyprland (debe salir vacío o «no errors»):", "b")
+        run(["hyprctl", "configerrors"])
+
+
+# ---------- Menús ----------
+
+def elegir(opciones, titulo):
+    say(titulo, "b")
+    for i, m in enumerate(opciones, 1):
+        say(f"  {i}) {NOMBRES[m]}")
+    say("  t) todos     Enter) cancelar")
+    texto = read_line("Números separados por espacios: ").lower()
+    if texto == "t":
+        return list(opciones)
+    elegidos = []
+    for parte in texto.replace(",", " ").split():
+        if parte.isdigit() and 1 <= int(parte) <= len(opciones):
+            elegidos.append(opciones[int(parte) - 1])
+    return ordenar(elegidos)
+
+
+def instalar(simular):
+    estado = cargar_estado()
+    elegidos = elegir(ORDEN, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)")
+    if not elegidos:
+        return
+    if NECESITA_APARIENCIA & set(elegidos) and "apariencia" not in elegidos and "apariencia" not in estado["modulos"]:
+        say("Esos módulos necesitan «Apariencia común»; se agrega.", "a")
+        elegidos = ordenar(elegidos + ["apariencia"])
+    modulos = ordenar(set(estado["modulos"]) | set(elegidos))
+    aplicar(modulos, elegidos, simular)
+
+
+def quitar_modulos(simular):
+    estado = cargar_estado()
+    if not estado["modulos"]:
+        say("No hay módulos instalados con este instalador.")
+        return
+    quitar = elegir(estado["modulos"], "¿Qué módulos quitar?")
+    if not quitar:
+        return
+    quedan = [m for m in estado["modulos"] if m not in quitar]
+    if "apariencia" in quitar and NECESITA_APARIENCIA & set(quedan):
+        say("Sin «Apariencia común» los demás módulos no cargan; se quitarán también: "
+            + ", ".join(m for m in quedan if m in NECESITA_APARIENCIA), "a")
+        quedan = [m for m in quedan if m not in NECESITA_APARIENCIA]
+        quitar = [m for m in estado["modulos"] if m not in quedan]
+    if aplicar(quedan, [], simular) and not simular:
+        if "ecualizador" in quitar:
+            run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
+        generados = [g for m in quitar for g in GENERADOS.get(m, []) if (CONFIG / g).exists()]
+        if generados:
+            say("Archivos generados al usar estos módulos (tus ajustes guardados):")
+            for g in generados:
+                say(f"  {g}")
+            if ask("¿Borrarlos también?"):
+                for g in generados:
+                    (CONFIG / g).unlink()
+        if "ecualizador" in quitar:
+            run(["systemctl", "--user", "daemon-reload"])
+
+
+
+def aplicar(modulos, nuevos, simular):
+    say("Comprobando que todos los parches aplican (sin escribir)…", "b")
+    plan = comprobar(modulos)
+    monitor(plan)
+    if plan["errores"]:
+        say("No se cambió nada. Estos parches no aplican:", "r")
+        for e in plan["errores"]:
+            say(f"  {e}", "r")
+        return False
+    if not (plan["parches"] or plan["copias"] or plan["borrar"]):
+        say("Ya está todo al día: no hay nada que cambiar.", "v")
+        if nuevos:
+            despues(modulos, nuevos, simular)
+            comandos_sudo(nuevos, simular)
+        return True
+    say("Todos los parches aplican. Cambios:", "v")
+    mostrar(plan, detalle=simular)
+    if simular:
+        say("Simulación: no se escribió nada.", "a")
+        comandos_sudo(nuevos, simular=True)
+        return True
+    saltar = set()
+    reemplazos = [d for d, (_, existe) in plan["copias"].items() if existe]
+    if reemplazos:
+        say(f"{len(reemplazos)} archivo(s) de la colección ya existen y son distintos.")
+        if not ask("¿Sobrescribirlos? (hay respaldo)"):
+            saltar = set(reemplazos)
+            say("Se conservan los existentes.", "a")
+    if plan["borrar"] and not ask(f"Se borrarán {len(plan['borrar'])} archivo(s) de la colección (hay respaldo). ¿Seguir?"):
+        say("No se cambió nada.", "a")
+        return False
+    if plan["parches"] and not ask(f"Se modificarán {len(plan['parches'])} archivo(s) de end-4/Hyprland (hay respaldo). ¿Seguir?"):
+        say("No se cambió nada.", "a")
+        return False
+    if not ejecutar(plan, modulos, saltar):
+        return False
+    say("Listo. Quickshell recarga solo; no se cerró nada.", "v")
+    say("Si la barra no aparece: vuelve a abrir este instalador y usa «Restaurar un respaldo» "
+        "(Super+Return sigue abriendo la terminal). Registro: qs log -c ii -t 40", "g")
+    despues(modulos, nuevos, simular)
+    comandos_sudo(nuevos, simular)
+    return True
+
+
+def estado_y_respaldos():
+    estado = cargar_estado()
+    say("Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "b")
+    if estado.get("fecha"):
+        say(f"Última instalación: {estado['fecha']} (versión {estado.get('version')})", "g")
+    cambiados = [d for d, h in estado["copias"].items() if not (CONFIG / d).exists() or sha((CONFIG / d).read_bytes()) != h]
+    if cambiados:
+        say("Archivos de la colección cambiados desde la instalación: " + ", ".join(cambiados), "a")
+    carpetas = sorted(RESPALDOS.glob("*/respaldo.json"), reverse=True) if RESPALDOS.exists() else []
+    if not carpetas:
+        say("Sin respaldos.")
+        return
+    say("Respaldos (el más reciente primero):")
+    for i, f in enumerate(carpetas[:10], 1):
+        say(f"  {i}) {f.parent.name}")
+    texto = read_line("Número para restaurar (Enter para volver): ")
+    if texto.isdigit() and 1 <= int(texto) <= min(10, len(carpetas)):
+        if restaurar(carpetas[int(texto) - 1].parent):
+            say("Restaurado.", "v")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
+    args = parser.parse_args()
+    if not reconocer():
+        return 1
+    while True:
+        estado = cargar_estado()
+        say()
+        say("Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "g")
+        say("  1) Instalar o actualizar módulos")
+        say("  2) Simular (ver los cambios sin escribir nada)")
+        say("  3) Quitar módulos")
+        say("  4) Comandos con sudo de los módulos instalados")
+        say("  5) Estado y restaurar un respaldo")
+        say("  0) Salir")
+        opcion = read_line("Opción: ")
+        if opcion == "1":
+            instalar(args.simular)
+        elif opcion == "2":
+            sub = read_line("Simular  1) instalar  2) quitar: ")
+            instalar(True) if sub == "1" else quitar_modulos(True) if sub == "2" else None
+        elif opcion == "3":
+            quitar_modulos(args.simular)
+        elif opcion == "4":
+            comandos_sudo(estado["modulos"], args.simular)
+        elif opcion == "5":
+            estado_y_respaldos()
+        elif opcion in ("0", ""):
+            return 0
+
+
+if __name__ == "__main__":
+    try:
+        code = main()
+    except KeyboardInterrupt:
+        print()
+        code = 130
+    if os.environ.get("LALO_ESPERAR"):
+        read_line("Enter para cerrar esta ventana… ")
+    sys.exit(code)
