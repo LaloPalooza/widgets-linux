@@ -131,3 +131,43 @@ sumidero), unidos con ffmpeg. Muestra:
 - Menú de la bandeja; tema claro/oscuro manual (necesita Hyprland); fuentes Rubik/Readex/Space Grotesk.
 - Sonido por hardware real (solo sumidero nulo) y GPU real.
 - Instalador: pendiente del visto bueno.
+
+---
+
+# Ronda 3 (5 dic 2026, misma rama `lalo/sin-escritorio-eq`)
+
+## Cambios
+- **Barra de sistema, CPU**: modelo, hilos y frecuencia máxima; anillo de temperatura de la CPU (paquete) junto a CPU y RAM;
+  carga media 1/5/15 min, carga por hilo, procesos e hilos totales, tiempo encendido; uso y GHz de cada hilo.
+- **Barra de sistema, apps**: además de Recientes y Más usadas (ya existían; en la ronda 2 salían vacías porque no había
+  ventanas), nueva lista "Más CPU ahora" (5 apps agrupadas por nombre: % de CPU, hilos, RAM).
+- **Analizador RTA** en el panel del ecualizador (`rta.py` + `RtaState/RtaView/RtaCard/RtaVentana.qml`): tercios de octava
+  20 Hz–20 kHz en dBFS con picos retenidos, del audio que sale (después del EQ). Botones: mostrar/ocultar, ventana flotante,
+  siempre al frente. `parches.familia` carga `RtaVentana`; `parches.reglas` añade la regla flotante de Hyprland.
+
+## Probado aquí (capturas reales en `ronda3/`)
+| Prueba | Resultado | Captura |
+|---|---|---|
+| QML carga sin errores nuevos | ✔ | — |
+| RTA en el panel con audio real (mpv → EQ → salida) | ✔ | 01 |
+| Ocultar/mostrar; `rta.py` se detiene al ocultar y al cerrar el panel | ✔ (0 procesos) | — |
+| Ventana flotante (`FloatingWindow`) | ✔ en sway (con regla flotante de prueba) | 02 |
+| Siempre al frente sobre una terminal en pantalla completa; arrastre por la cabecera; posición guardada | ✔ | 03 |
+| Calibración: seno a escala completa = 0 dBFS en su banda | ✔ (numpy) | — |
+| Barra de sistema con los datos nuevos (VM: 4 hilos, sin sensores) | ✔ | 04 |
+| `Hyprland --verify-config` con las reglas nuevas | ✔ `config ok` (sí detecta campos inválidos) | — |
+| Pruebas de lógica `*/prueba.py` | ✔ las 4 que no necesitan texlua | — |
+
+## Corregido durante la prueba
+- `pw-record` a stdout escribe un encabezado AU (big-endian) → NaN. Ahora usa `--raw`; además se filtran NaN.
+- Arrastre del modo siempre al frente se pasaba de largo (la capa se movía con retraso). Ahora es una capa transparente a
+  pantalla completa con máscara de entrada solo en la tarjeta: arrastre exacto.
+- Procesos sin icono mostraban un cuadro roto: ahora un símbolo genérico.
+
+## Sin probar
+- En Hyprland: la regla flotante de la ventana (en sway se usó `for_window ... floating enable` solo para la prueba),
+  el desenfoque de la capa `lalo-rta`, el cambio de tamaño de la ventana flotante con el compositor.
+- Al pasar de ventana flotante a siempre al frente, la tarjeta aparece en su última posición guardada, no donde estaba la
+  ventana (Wayland no da la posición de una ventana normal).
+- Temperatura de CPU y GHz por hilo: la VM no tiene sensores ni cpufreq (en la ZBook sí: coretemp).
+- `numpy`: se usa el del venv de end-4; si falta, el RTA muestra "Falta numpy".
