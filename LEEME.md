@@ -1,0 +1,84 @@
+# Colección de widgets de Lalo (CachyOS + Hyprland + end-4)
+
+Pendiente: instalador único cuando Lalo lo pida (con respaldo, --quitar y preguntar antes de sobrescribir, "No" por defecto).
+Comandos con sudo: no pedirlos antes; acumular en sudo-al-final.txt y entregarlos junto con el instalador.
+
+## Regla para todos los widgets
+- Opción para agregarlo o quitarlo del escritorio (base: comun/DesktopWidget.qml)
+- Colores tomados del tema de end-4 (Appearance), que cambien en vivo; sin colores fijos
+
+## 1. ecualizador (código listo, SIN probar en el equipo)
+- qml/*  -> ~/.config/quickshell/ii/modules/ii/ecualizador/
+- eq.py  -> ~/.config/lalo-widgets/eq.py  (luego: python3 eq.py write)
+- lalo-eq.service -> ~/.config/systemd/user/ ; systemctl --user enable --now lalo-eq
+- parches: ver parches.py en la raíz (común a toda la colección)
+- Estilo: vidrio translúcido (EqPanel.glass = 0.55) con desenfoque de Hyprland
+- Barra: apertura "líquida" fusionada con la barra (BarEq.qml); video_previa.py genera la simulación
+- Compresor SC4 (paquete swh-plugins, pacman); cadena EQ -> compresor. Sin el plugin, el EQ funciona igual
+- Botones: apagado total (systemctl --user disable --now lalo-eq) y ocultar widget de escritorio
+- Probado: encendido/apagado con systemctl y pw-cli simulados, curva/preamp, generación de configuración, parches sobre end-4 21733c3
+- Sin probar: QML, compresor real, filtro PipeWire, filter.smart, animaciones, MPRIS, desenfoque, orden de capas
+
+## Común
+- comun/*.qml -> ~/.config/quickshell/ii/modules/ii/lalo/  (ventana líquida)
+- parches.py: todos los cambios a end-4 (rutas relativas a ~/.config), marca "// lalo"
+
+## 2. multimedia (código listo, SIN probar en el equipo)
+- qml/* -> ~/.config/quickshell/ii/modules/ii/multimedia/ ; lyrics.py -> ~/.config/lalo-widgets/lyrics.py
+- Sustituye MediaControls de end-4 (línea desactivada, se restaura al quitar). Conserva Super+M
+- Abre al pasar el mouse por la canción de la barra. Letras de lrclib.net. Requiere cava
+- Probado: limpieza de títulos, LRC, selección y caché con LRCLIB simulado; parches
+- Sin probar: QML, LRCLIB real, Spotify/YouTube reales, cava
+
+## 3. terminal (motor probado con tmux real; interfaz SIN probar)
+- qml/* -> ~/.config/quickshell/ii/modules/ii/terminal/ ; term.py -> ~/.config/lalo-widgets/term.py
+- Sustituye la pestaña Intelligence (IA, incluye Claude) de la barra lateral; se restaura al quitar
+- Atajos: Ctrl+Shift+C/V copiar/pegar, Ctrl+Shift+T nueva, Ctrl+Shift+W cerrar, Shift+RePág/AvPág historial.
+  Con la terminal enfocada, Esc va a la shell (la barra se cierra con Super+A o clic fuera)
+- "Limpiar" borra solo la pestaña activa; confirmaciones con "No" por defecto
+- vista_previa.py = simulación; prueba.py = motor + parches
+- Barra lateral translúcida: parche en SidebarLeft.qml (sin sombra) y reglas de desenfoque; la ventana
+  desacoplada (Ctrl+D) queda sólida. comun/fondo.py = fondo detallado para TODAS las vistas previas
+- Requiere tmux. Memoria mientras la sesión siga iniciada (no sobrevive a reinicios)
+- OJO: SidebarLeftContent.qml ya lo modifica el monitor de temperatura (pestaña Monitor); el parche
+  solo cambia las expresiones de la IA. Verificar contra el archivo real antes de instalar
+
+## Apariencia común
+- comun/Cristal.qml (instalar en modules/ii/lalo/) guarda la transparencia de barra, widgets y barras
+  laterales en ~/.config/lalo-widgets/cristal.json (el instalador debe crear esa carpeta).
+  Desenfoque con ignore_alpha 0.05; sin sombras en barra flotante ni barras laterales
+- Vistas previas: usar siempre comun/fondo.py (fondo detallado)
+
+## 4. ajustes (SIN probar)
+- qml/* -> ~/.config/quickshell/ii/modules/ii/ajustes/
+- Globo "tune" en la barra horizontal; se abre con clic. Deslizadores: Todo, barra, widgets, izquierda, derecha
+- Aquí van los ajustes futuros. La barra vertical no tiene los iconos de la colección
+
+## Regla: lo que sale de la barra
+Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas previas usar fondo.LIQUIDO
+
+## Menús propios de end-4 en líquido (SIN probar)
+- comun/LiquidDrop.qml -> modules/ii/lalo/
+- StyledPopup.qml (reloj, batería, CPU/RAM, clima, bandeja oculta) se sustituye por barra/StyledPopup.qml;
+  el original queda comentado. SysTrayMenu.qml (clic derecho en la bandeja) usa LiquidDrop, sin animación de cierre
+- Las etiquetas de texto pequeñas (tooltips) no se cambiaron. Barra vertical: sin efecto líquido
+
+## 5. sistema (motor probado con datos simulados; interfaz SIN probar)
+- qml/* -> ~/.config/quickshell/ii/modules/ii/sistema/ ; sistema.py -> ~/.config/lalo-widgets/sistema.py
+- Esquina inferior izquierda (6 px). IPC: qs -c ii ipc call barraSistema toggle
+- Mismo tamaño que las barras laterales, una sola columna sin scroll: batería, CPU/RAM/temperaturas, discos (extraer uno o todos: solo USB/SD, nunca sistema,
+  nunca forzado) y apps (4 recientes y luego 6 más usadas por tiempo en primer plano; apps.json local)
+- Revisar al instalar: Config sidebar.cornerOpen.bottom debe ser false (si no, la esquina choca)
+
+## 6. ventanas: clásicas / desplazables (probado con Hyprland SIMULADO)
+- ventanas/lalo-ventanas.lua -> ~/.config/hypr/custom/lalo-ventanas.lua
+- ventanas/ventanas.sh -> ~/.config/lalo-widgets/ventanas.sh
+- Crear ~/.config/lalo-widgets/ventanas con "clasicas" (valor inicial)
+- parches.ventanas añade una línea al final de custom/keybinds.lua
+- ajustes/qml/VentanasState.qml y VentanasSeccion.qml -> modules/ii/ajustes/
+- Botón en Ajustes + "?" con los atajos. Emergencia: Super+Ctrl+Alt+V
+- Cambiar de modo hace "hyprctl reload": se pierden ajustes de Hyprland puestos solo en vivo
+- Sin probar en Hyprland real: layout, mensajes colresize/move/swapcol y gestos
+
+## En espera (no programar hasta que Lalo lo pida)
+- Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

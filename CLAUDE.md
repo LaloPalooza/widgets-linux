@@ -1,0 +1,95 @@
+# Colección de widgets de Lalo: instrucciones para Claude Code
+
+Lee este archivo y `LEEME.md` completos antes de hacer nada.
+
+## Sesión en la nube (si NO estás en la laptop de Lalo)
+En una VM de claude.ai/code no aplican las fases de instalación. Objetivo: **ejecutar de verdad** la interfaz.
+- Usar un contenedor Arch (Docker). Dentro: Quickshell y end-4 (`end-4/dots-hyprland`, commit `21733c3`),
+  con los parches aplicados sobre una copia desechable. Revisar en `sdata/` qué paquetes pide end-4.
+- Intentar primero con Hyprland. Si no arranca sin GPU, probar Quickshell con otro compositor sin
+  pantalla (por ejemplo sway con `WLR_BACKENDS=headless WLR_RENDERER=pixman`) y dibujo por software.
+  Es una idea sin probar; lo que dependa de Hyprland fallará ahí.
+- **Nada de simulaciones ni maquetas HTML:** solo capturas del programa corriendo. Si no arranca, decirlo
+  con el error. Si la red bloquea una descarga, detenerse y avisar.
+- Corregir errores de QML en una rama aparte, sin cambiar el diseño aprobado.
+- Entregar `PRUEBAS-NUBE.md`: qué se ejecutó, qué falló, qué se corrigió y qué sigue sin probar.
+
+## Equipo
+HP ZBook 15 G6 (i7-9850H, 64 GB, Quadro T1000), CachyOS, Hyprland 0.57 con configuración Lua,
+end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en español, shell **fish**.
+
+## Reglas de trabajo (obligatorias)
+- Responder en español, directo, conciso y técnico.
+- Si Lalo dice "solo responde" o "no hagas nada", no cambiar nada.
+- Antes de borrar o sobrescribir, preguntar (por defecto, "No").
+- Después de las pruebas, dejar todo como estaba.
+- Avisar lo que no se pudo probar.
+- No escribir contraseñas ni ejecutar `sudo`: darle el comando y él lo ejecuta.
+- Los comandos que se le entreguen deben funcionar en fish (sin bloques `<<EOF`).
+- El SSD de 512 GB con Windows no se toca. `/mnt/compartido` es un disco NTFS compartido.
+- Los cambios propios de Hyprland van en `~/.config/hypr/custom/`.
+
+## Reglas de diseño
+- Colores del tema de end-4 (`Appearance`), que cambien en vivo.
+- Todo widget se puede agregar al escritorio.
+- Lo que sale de la barra de tareas es "líquido", pegado a la barra.
+- Misma transparencia en todo, controlada desde el panel de Ajustes; ahí van los ajustes futuros.
+
+## Estado real
+**Nada se ha ejecutado en este equipo, ni en Quickshell, ni en un Hyprland real.** Esperar errores.
+- Probado: motor de la terminal con tmux real; parches sobre end-4 commit `21733c3`.
+- Solo con datos o programas simulados: sistema, discos, ecualizador, letras, modo de ventanas.
+- Sin ejecutar nunca: todo el QML; mensajes `colresize`/`move`/`swapcol` y gestos del modo desplazable.
+- Las imágenes y videos que vio Lalo fueron simulaciones en HTML (diseño aprobado, no prueba de funcionamiento).
+
+## Fase 0: reconocimiento y respaldo (no cambiar la configuración)
+1. Anotar versiones de Hyprland y Quickshell, y el commit o versión de end-4.
+2. Comprobar que existen los archivos de `parches.ARCHIVOS` (rutas relativas a `~/.config`) y que
+   cada función de `parches.py` aplica **en memoria** sin error. No escribir.
+3. Revisar `sidebarLeft/SidebarLeftContent.qml`: la app propia de Lalo "Monitor de temperatura" ya lo
+   modifica. El parche de la terminal debe conservar esa pestaña.
+4. Ver si ya existen `~/.config/lalo-widgets/` o archivos con nombres de la colección.
+5. Respaldar en una carpeta nueva con fecha todo lo que se vaya a tocar, con las rutas relativas.
+6. Informar a Lalo y esperar su visto bueno.
+
+## Instalador (escribirlo antes de la fase 1)
+Un solo `instalar.py`, que permita elegir módulos y tenga:
+respaldo, modo de simulación (mostrar cambios sin escribir), `--quitar`, y preguntar antes de
+sobrescribir con "No" por defecto. Crear `~/.config/lalo-widgets/`.
+
+**Atención:** `parches.py` aún NO permite instalar por módulo. `familia()` importa y carga los cinco
+módulos QML, `barra()` pone los iconos de ecualizador y ajustes juntos, y `quitar()` borra todas las
+marcas de un archivo. Hay que separarlo por módulo (para quitar uno: restaurar el archivo y volver a
+aplicar los que siguen instalados). En QML cada módulo solo depende de `comun/` y de sí mismo.
+
+## Orden de instalación (uno por uno; no seguir si el anterior falla)
+Destinos exactos en `LEEME.md`.
+
+1. **Ventanas** sin botón: `ventanas/` + `parches.ventanas`; crear el archivo
+   `~/.config/lalo-widgets/ventanas` con `clasicas`. Cambiar con
+   `sh ~/.config/lalo-widgets/ventanas.sh alternar` o Super+Ctrl+Alt+V. Revisar `hyprctl configerrors`.
+   Probar atajos y gestos con Lalo y volver a clásicas.
+2. **Apariencia común + Ajustes**: `comun/`, `ajustes/`, `barra/StyledPopup.qml`, parches de
+   transparencia, popups líquidos y desenfoque. Con esto se prueba el botón de modo de ventanas.
+3. **Sistema** (barra inferior izquierda). `sidebar.cornerOpen.bottom` debe ser `false`.
+   Extraer discos: probar primero con una USB sin datos importantes y con permiso de Lalo.
+4. **Multimedia** (sustituye MediaControls).
+5. **Ecualizador**: además `python3 eq.py write` y el servicio de usuario `lalo-eq.service`.
+6. **Terminal** al final: reemplaza la pestaña de IA de la barra lateral izquierda.
+
+Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
+para que él la ejecute.
+
+## Cómo probar cada módulo
+- Quickshell recarga solo al cambiar archivos: preparar todo antes y copiar de una vez.
+- Revisar el registro de Quickshell (ver `qs --help`; probablemente `qs -c ii log`).
+- Si la barra no aparece, quitar el módulo o restaurar el respaldo de inmediato
+  (Super+Return sigue abriendo la terminal porque lo maneja Hyprland).
+- Capturas con `grim` solo con permiso: se ve lo que Lalo tenga en pantalla.
+- Pruebas de lógica: usar un clon **limpio** de end-4, nunca `~/.config`:
+  `python3 ventanas/prueba.py RUTA/dots/.config` (igual en las demás carpetas).
+  La de ventanas necesita `texlua`; la de terminal, `tmux`. Leer cada prueba antes de correrla.
+- Anotar en `LEEME.md` cada corrección y lo que quede sin probar.
+
+## No programar todavía
+Barras de espectro en el borde inferior del escritorio.

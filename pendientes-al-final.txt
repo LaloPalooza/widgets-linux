@@ -1,0 +1,6 @@
+# Por hacer al final, al instalar todo (con Lalo frente a su laptop)
+1. Lalo manda ~/.config/quickshell/ii/modules/ii/sidebarLeft/SidebarLeftContent.qml
+   para ajustar el parche de la terminal a su versión (la modifica el monitor de temperatura).
+2. Ejecutar los comandos de sudo-al-final.txt.
+3. Barra de sistema: confirmar que sidebar.cornerOpen.bottom está en false y probar extraer con una USB sin datos importantes primero
+4. Ventanas desplazables: activar, correr 'hyprctl configerrors', probar atajos y gestos, volver a clásicas
