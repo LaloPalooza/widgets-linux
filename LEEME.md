@@ -3,7 +3,7 @@
 ## Instalador
 - Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
 - Crea el lanzador "Instalador de widgets de Lalo" (menú de apps) y abre el instalador en una terminal
-- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal), simular, quitar,
+- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal, fotos, ola), simular, quitar,
   comandos sudo (de sudo-al-final.txt, solo los que faltan), estado y restaurar respaldo
 - Para regenerarlo: `python3 empaquetar.py`
 
@@ -14,8 +14,10 @@
 - Sin probar: todo lo de Hyprland (no arranca sin GPU), desenfoque, PipeWire/EQ real, MPRIS, letras, bandeja, USB
 
 ## Regla para todos los widgets
-- ANULADO: sin widgets propios en el escritorio. comun/DesktopWidget.qml y */qml/*DesktopWidget.qml se conservan,
-  pero no se instalan ni se cargan (parches.familia ya no los añade; sin botones "escritorio" en los paneles)
+- ANULADO: sin widgets propios en el escritorio. */qml/*DesktopWidget.qml se conservan, pero no se instalan ni se cargan
+  (parches.familia ya no los añade; sin botones "escritorio" en los paneles)
+- EXCEPCIÓN autorizada por Lalo: el widget de fotos (fotos/qml/FotosEscritorio.qml). Usa la base comun/DesktopWidget.qml,
+  que por eso sí se instala
 - Colores tomados del tema de end-4 (Appearance), que cambien en vivo; sin colores fijos
 
 ## 1. ecualizador (código listo, SIN probar en el equipo)
@@ -99,6 +101,24 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
 - Botón en Ajustes + "?" con los atajos. Emergencia: Super+Ctrl+Alt+V
 - Cambiar de modo hace "hyprctl reload": se pierden ajustes de Hyprland puestos solo en vivo
 - Sin probar en Hyprland real: layout, mensajes colresize/move/swapcol y gestos
+
+## 7. fotos: gestor + widget en el escritorio (probado en la nube con carpetas locales; Google SIN probar)
+- fotos/qml/*.qml -> modules/ii/fotos/ ; fotos/fotos.py -> ~/.config/lalo-widgets/fotos.py
+- parches.barra_fotos: icono en la barra (antes de la bandeja); parches.familia_fotos: widget en el escritorio
+- Fuentes: carpetas locales (texto o selector del sistema: kdialog/zenity/yad), Google Drive con rclone
+  (remoto `lalo-gdrive`, solo lectura, copia en ~/.cache/lalo-widgets/fotos/drive) y Google Fotos con el selector oficial
+  (Photos Picker API; solo las fotos que Lalo elija). Google Fotos necesita credenciales propias:
+  ~/.config/lalo-widgets/google-cliente.json (ID de cliente OAuth "App de escritorio"); el token queda en
+  ~/.local/share/lalo-widgets/google-token.json (permiso 600). Nada de esto va en el repositorio.
+- Ajustes en el panel de Ajustes (sección "Fotos"); configuración en ~/.config/lalo-widgets/fotos.json
+- Paquete: rclone (sudo-al-final). Prueba: `python3 fotos/prueba.py` (servidor de Google simulado)
+
+## 8. ola: onda pegada a la barra que se mueve con el audio (probada en la nube)
+- ola/qml/*.qml -> modules/ii/ola/ ; ola/ola-cava.conf -> ~/.config/lalo-widgets/ola-cava.conf
+- parches.familia_ola. Audio con cava (paquete en sudo-al-final). Color: el de la barra (tema), acento o blanco
+- Ajustes en el panel de Ajustes (sección "Ola de la barra"): activa, solo con música, simétrica, altura, sensibilidad,
+  suavidad, opacidad y color; se guardan en ~/.config/lalo-widgets/ola.json
+- Las secciones de módulos se registran en comun/Secciones.qml; el panel de Ajustes se desplaza si no cabe
 
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

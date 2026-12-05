@@ -65,6 +65,12 @@ def barra_eq(text):
     return _insert(text, r"^(?P<indent>[ \t]*)Resources \{$", ["BarEq { Layout.alignment: Qt.AlignVCenter }"])
 
 
+def barra_fotos(text):
+    """Icono del gestor de fotos junto al de ajustes (antes de la bandeja)."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.fotos"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarFotos { Layout.alignment: Qt.AlignVCenter }"])
+
+
 def barra_esquinas(text):
     return _swap(_lalo(text), CAPA0_BARRA, EN_BARRA, every=True)
 
@@ -135,6 +141,18 @@ def familia_eq(text):
     """Ventana del analizador RTA (flotante o siempre al frente)."""
     text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.ecualizador"], before=False)
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: RtaVentana {} }"])
+
+
+def familia_fotos(text):
+    """Widget de fotos en el escritorio (excepción autorizada por Lalo)."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.fotos"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: FotosEscritorio {} }"])
+
+
+def familia_ola(text):
+    """Ola que cuelga de la barra y se mueve con el audio."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.ola"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: OlaBarra {} }"])
 
 
 def lateral(text):
@@ -221,6 +239,8 @@ MODULOS = {
     "multimedia": {_II + "bar/Media.qml": cancion, _FAMILIA: familia_multimedia},
     "ecualizador": {_II + "bar/BarContent.qml": barra_eq, _FAMILIA: familia_eq, "hypr/custom/rules.lua": reglas_eq},
     "terminal": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral},
+    "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
+    "ola": {_FAMILIA: familia_ola},
 }
 
 

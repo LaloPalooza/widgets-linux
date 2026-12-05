@@ -22,14 +22,16 @@ copias = {
     "terminal/qml": ii / "terminal",
     "ajustes/qml": ii / "ajustes",
     "sistema/qml": ii / "sistema",
+    "fotos/qml": ii / "fotos",
+    "ola/qml": ii / "ola",
 }
 for src, dst in copias.items():
     dst.mkdir(parents=True, exist_ok=True)
     for f in (repo / src).glob("*.qml"):
-        if f.name.endswith("DesktopWidget.qml"):   # ya no se instalan
+        if f.name != "DesktopWidget.qml" and f.name.endswith("DesktopWidget.qml"):   # ya no se instalan
             continue
         shutil.copy2(f, dst / f.name)
-for f in ("ecualizador/eq.py", "ecualizador/rta.py", "multimedia/lyrics.py", "terminal/term.py", "sistema/sistema.py", "ventanas/ventanas.sh"):
+for f in ("ecualizador/eq.py", "ecualizador/rta.py", "multimedia/lyrics.py", "terminal/term.py", "sistema/sistema.py", "ventanas/ventanas.sh", "fotos/fotos.py", "ola/ola-cava.conf"):
     shutil.copy2(repo / f, lw / Path(f).name)
 shutil.copy2(repo / "ventanas/lalo-ventanas.lua", cfg / "hypr/custom/lalo-ventanas.lua")
 (lw / "ventanas").write_text("clasicas\n")

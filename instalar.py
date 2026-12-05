@@ -40,9 +40,11 @@ NOMBRES = {
     "multimedia": "Menú multimedia (sustituye MediaControls)",
     "ecualizador": "Ecualizador + compresor + analizador RTA",
     "terminal": "Terminal (reemplaza la pestaña de IA de la barra izquierda)",
+    "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
+    "ola": "Ola pegada a la barra que se mueve con el audio",
 }
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola"}
 
 # (origen en el paquete, destino relativo a ~/.config). Un origen con * copia todos los que coincidan.
 COPIAS = {
@@ -54,19 +56,25 @@ COPIAS = {
     "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
                     ("ecualizador/rta.py", f"{LW}/rta.py"), ("ecualizador/lalo-eq.service", "systemd/user/lalo-eq.service")],
     "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
+    "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
+    "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
              "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
              "apariencia": [f"{LW}/cristal.json"],
              "ventanas": [f"{LW}/ventanas"],
-             "terminal": [f"{LW}/tmux.conf"]}
+             "terminal": [f"{LW}/tmux.conf"],
+             "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
+             "ola": [f"{LW}/ola.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
     "ecualizador": [("pkg", "swh-plugins", "sudo pacman -S --needed swh-plugins", "compresor del ecualizador (sin él, el EQ funciona igual)")],
     "multimedia": [("pkg", "cava", "sudo pacman -S --needed cava", "espectro del menú multimedia")],
     "terminal": [("pkg", "tmux", "sudo pacman -S --needed tmux", "motor de la terminal")],
+    "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
+    "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
                 ("archivo", "/etc/modules-load.d/drivetemp.conf",
                  "echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf", "cargar drivetemp al iniciar (temperatura de discos SATA)"),
@@ -135,8 +143,8 @@ def copias_de(modulos):
         for src, dst in COPIAS[m]:
             matches = sorted(AQUI.glob(src)) if "*" in src else [AQUI / src]
             for f in matches:
-                if fnmatch.fnmatch(f.name, "*DesktopWidget.qml"):
-                    continue
+                if f.name != "DesktopWidget.qml" and fnmatch.fnmatch(f.name, "*DesktopWidget.qml"):
+                    continue                  # widgets de escritorio anulados (la base sí, la usa Fotos)
                 result[dst + f.name if dst.endswith("/") else dst] = f
     return result
 

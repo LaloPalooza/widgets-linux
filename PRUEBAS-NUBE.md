@@ -203,3 +203,29 @@ Base: end-4 `21733c3` limpio + una pestaña "Monitor de temperatura" simulada en
   (aquí se respondió "No" a los comandos sudo), el lanzador desde el menú de apps de Hyprland/end-4, la pestaña real del
   monitor de Lalo (solo una simulación con las mismas líneas).
 - Al quitar el ecualizador, mpv se pausó (desapareció su salida de audio); hubo que darle play.
+
+---
+
+# Ronda 5: fotos y ola (5 dic 2026, rama `lalo/sin-escritorio-eq`)
+
+Instalado con `herramientas/montar.py` (todos los módulos) sobre end-4 `21733c3`; mpv sonando por la salida nula.
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Quickshell carga fotos y ola sin errores QML | ✔ | — |
+| Ola pegada a la barra, color de la barra (tema), se mueve con el audio (cava) | ✔ | 01, video |
+| Widget de fotos en el escritorio, cambia al azar, controles al pasar el mouse | ✔ | 01, 04 |
+| Gestor: Galería (filtros por fuente, 19 fotos locales) y Fuentes (carpetas, Drive, Google Fotos) | ✔ | 02, 03 |
+| Ajustes: secciones "Fotos" y "Ola de la barra"; cambiar a blanco y altura 115 se aplica y se guarda | ✔ | 05, 06 |
+| `fotos/prueba.py`: listado local, inicio de sesión PKCE, selector, descargas y token 600 (Google simulado) | ✔ | — |
+| `prueba_instalador.py`: 256 combinaciones x 17 archivos | ✔ | — |
+
+Video real con audio: `ronda5/ola-con-audio.mp4` (10 s).
+
+## Corregido durante la prueba
+- El panel de Ajustes se salía de la pantalla al abrir una sección: ahora se desplaza y solo abre una sección a la vez.
+- Mi error en el contenedor: al preparar fotos borré los fondos de prueba de ~/Imágenes; repuse Coast.png.
+
+## Sin probar
+- Google Drive (rclone) y Google Fotos (selector) reales: la red de la VM bloquea Google y no hay credenciales.
+- Selector de carpetas del sistema (kdialog/zenity) y el instalador real con fotos/ola (solo con montar.py).
+- Hyprland: desenfoque de la ola y del widget, y que la ola no tape clics (aquí sway; su máscara es vacía).

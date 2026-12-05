@@ -1,7 +1,8 @@
 # Comandos con sudo: los ejecuta Lalo, todos juntos al final (compatibles con fish)
 sudo pacman -S --needed swh-plugins   # compresor del ecualizador
-sudo pacman -S --needed cava          # espectro del menú multimedia
+sudo pacman -S --needed cava          # espectro del menú multimedia y ola de la barra
 sudo pacman -S --needed tmux          # mini terminal de la barra lateral
 echo drivetemp | sudo tee /etc/modules-load.d/drivetemp.conf   # temperatura de discos SATA
 sudo modprobe drivetemp
 sudo pacman -S --needed udisks2      # extraer discos externos
+sudo pacman -S --needed rclone        # fotos de Google Drive

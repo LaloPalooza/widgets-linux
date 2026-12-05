@@ -17,6 +17,7 @@ LazyLoader {
     property Item anchorItem
     property Component content
     property string ns: "quickshell:lalo-popup"
+    property int teclado: WlrKeyboardFocus.None      // OnDemand si el contenido tiene campos de texto
     readonly property bool bottom: Config.options.bar.bottom
     readonly property bool hovered: item?.hovered ?? false
     readonly property bool busy: item?.busy ?? false
@@ -42,6 +43,7 @@ LazyLoader {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: root.ns
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.teclado
 
         screen: root.anchorItem?.QsWindow.window?.screen ?? Quickshell.screens[0]
         anchors { left: true; top: !root.bottom; bottom: root.bottom }

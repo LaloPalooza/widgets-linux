@@ -10,7 +10,8 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "comun/*.qml", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "ecualizador/qml/*.qml", "ecualizador/eq.py",
             "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py",
-            "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh"]
+            "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
+            "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/ola-cava.conf"]
 
 
 def version():
@@ -28,7 +29,7 @@ def paquete(ver):
         add("VERSION", (ver + "\n").encode())
         for patron in ARCHIVOS:
             for f in sorted(AQUI.glob(patron)):
-                if f.name.endswith("DesktopWidget.qml"):
+                if f.name != "DesktopWidget.qml" and f.name.endswith("DesktopWidget.qml"):
                     continue
                 rel = f.relative_to(AQUI).as_posix()
                 add(rel, f.read_bytes(), 0o755 if f.suffix in (".sh", ".py") else 0o644)

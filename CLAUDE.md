@@ -33,6 +33,8 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
 - Colores del tema de end-4 (`Appearance`), que cambien en vivo.
 - **Anulada:** ya no hay widgets propios en el escritorio ni opciones para agregarlos. Los archivos
   `*DesktopWidget.qml` se conservan pero no se instalan ni se cargan. Los widgets de end-4 no se tocan.
+  **Excepción autorizada:** el widget de fotos (`fotos/`), que usa la base `comun/DesktopWidget.qml`.
+- Ajustes de módulos nuevos: sección plegable en el panel de Ajustes, registrada en `comun/Secciones.qml`.
 - Lo que sale de la barra de tareas es "líquido", pegado a la barra.
 - Misma transparencia en todo, controlada desde el panel de Ajustes; ahí van los ajustes futuros.
 
@@ -62,7 +64,8 @@ contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de 
 `~/.config/lalo-widgets/respaldos/FECHA/`; pregunta con "No" por defecto; no cierra programas; no instala `*DesktopWidget.qml`.
 `parches.py` ya va por módulo (`MODULOS`, `aplicar()`): cada archivo se recalcula desde su versión limpia
 (`quitar()`) con los módulos instalados, así quitar uno conserva los demás y la pestaña "Monitor de temperatura".
-Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (64 combinaciones).
+Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (256 combinaciones).
+Fotos y ola aún NO están en `dist/` (esperan el visto bueno de Lalo).
 
 ## Orden de instalación (uno por uno; no seguir si el anterior falla)
 Destinos exactos en `LEEME.md`.
@@ -77,7 +80,9 @@ Destinos exactos en `LEEME.md`.
    Extraer discos: probar primero con una USB sin datos importantes y con permiso de Lalo.
 4. **Multimedia** (sustituye MediaControls).
 5. **Ecualizador**: además `python3 eq.py write` y el servicio de usuario `lalo-eq.service`.
-6. **Terminal** al final: reemplaza la pestaña de IA de la barra lateral izquierda.
+6. **Terminal**: reemplaza la pestaña de IA de la barra lateral izquierda.
+7. **Fotos** (gestor + widget en el escritorio; `rclone`). Google Drive/Fotos sin probar: credenciales de Lalo.
+8. **Ola** de la barra (`cava`).
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.
