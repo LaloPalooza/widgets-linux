@@ -167,8 +167,53 @@ def noticias(fuentes, desde):
     return items
 
 
-def preguntar_ia(cfg, avisos, lista, error_prueba):
-    """IA local (Ollama). Devuelve {"conflicto": bool, "motivo": str} o None si no está disponible."""
+# Palabras inglesas que también son nombres de paquete: no sirven para saber de qué paquete habla una noticia
+COMUNES = {"which", "file", "less", "time", "make", "patch", "man", "info", "screen", "tree", "dialog", "pass", "words",
+           "units", "most", "at", "ed", "bc", "core", "base", "links", "lynx", "expect", "dash", "zip", "ack", "fish"}
+# Avisos de seguridad de Arch («Update to X ≥ v to prevent …»): actualizar es justo lo que los resuelve
+AVISO_SEGURIDAD = re.compile(r"^update to .+ to prevent ", re.I)
+
+
+def relevante(noticia, instalados, repo):
+    """¿La noticia toca este equipo? Sí si nombra un paquete instalado; no si solo nombra paquetes que no están;
+    si no nombra ninguno, sí (por precaución). Primero el título; luego los nombres con guion del texto
+    (las palabras sueltas del texto, como «which» o «file», también son paquetes y confundirían)."""
+    titulo = set(re.findall(r"[a-z0-9][a-z0-9+._-]*[a-z0-9+]", noticia["titulo"].lower().replace("`", " "))) - COMUNES
+    texto = {p for p in re.findall(r"[a-z0-9][a-z0-9+._-]*[a-z0-9+]", noticia["texto"].lower()) if "-" in p}
+    for palabras in (titulo, texto):
+        if palabras & instalados:
+            return True
+        if palabras & repo:
+            return False
+    return True
+
+
+def clasificar(cfg, url, noticia):
+    """IA: ¿la noticia pide pasos a mano? Una pregunta corta por noticia (un modelo pequeño la responde bien)."""
+    prompt = ("You review Arch Linux news for an automatic updater.\n"
+              "Question: does this news item require the user to do something by hand (run a command, edit a config, "
+              "replace or remove a package, use --overwrite, migrate data) before or after upgrading?\n"
+              "Simply upgrading the package as usual is manual=false. Informational news (announcements, elections, "
+              "events, features, security advisories that only say to upgrade) is manual=false.\n\n"
+
+              f"Title: {noticia['titulo']}\n{noticia['texto']}\n")
+    cuerpo = json.dumps({"model": cfg["modelo"], "prompt": prompt, "stream": False, "options": {"temperature": 0},
+                         "format": {"type": "object", "properties": {"manual": {"type": "boolean"}}, "required": ["manual"]}})
+    pedido = urllib.request.Request(url + "/api/generate", data=cuerpo.encode(), headers={"Content-Type": "application/json"})
+    for intento in range(15):            # Ollama tarda unos segundos en abrir el puerto al encenderse
+        try:
+            respuesta = json.loads(urllib.request.urlopen(pedido, timeout=300).read())
+            return bool(json.loads(respuesta.get("response", "{}")).get("manual"))
+        except urllib.error.URLError as e:
+            if intento == 14 or "refused" not in str(e):
+                raise
+            time.sleep(2)
+
+
+def preguntar_ia(cfg, avisos):
+    """IA local (Ollama) sobre las noticias que tocan este equipo. None si no está disponible."""
+    if not avisos:
+        return None
     if not shutil.which("ollama") and "LALO_ACT_OLLAMA" not in os.environ:
         return None
     url = os.environ.get("LALO_ACT_OLLAMA", cfg["ollama"])
@@ -176,32 +221,9 @@ def preguntar_ia(cfg, avisos, lista, error_prueba):
     if "LALO_ACT_OLLAMA" not in os.environ and subprocess.run(["systemctl", "is-active", "--quiet", "ollama"]).returncode:
         encendi = subprocess.run(["systemctl", "start", "ollama"]).returncode == 0
     try:
-        resumen = "\n".join(f"- {n}: {a} -> {b}" for n, a, b in lista[:150]) or "(ninguno)"
-        textos = "\n\n".join(f"### {n['titulo']} ({n['fecha'][:10]})\n{n['texto']}" for n in avisos) or "(sin noticias nuevas)"
-        prompt = (
-            "Eres un revisor de actualizaciones de Arch Linux. Responde SOLO con JSON: "
-            '{"conflicto": true|false, "motivo": "frase corta en español"}.\n'
-            "Marca conflicto=true si alguna noticia pide intervención manual que afecte a paquetes de la lista, "
-            "si la prueba de pacman dio error, o si un paquete importante cambia de forma peligrosa "
-            "(reemplazos, cambios de versión mayor de linux, glibc, systemd, mesa o pipewire con aviso en las noticias). "
-            "Si no hay nada de eso, conflicto=false.\n\n"
-            f"Noticias desde la última actualización:\n{textos}\n\n"
-            f"Paquetes a actualizar:\n{resumen}\n\n"
-            f"Prueba en seco de pacman: {error_prueba or 'sin errores'}\n")
-        cuerpo = json.dumps({"model": cfg["modelo"], "prompt": prompt, "format": "json", "stream": False,
-                             "options": {"temperature": 0, "num_ctx": 4096}}).encode()
-        pedido = urllib.request.Request(url + "/api/generate", data=cuerpo, headers={"Content-Type": "application/json"})
-        for intento in range(10):        # Ollama tarda unos segundos en abrir el puerto al encenderse
-            try:
-                respuesta = json.loads(urllib.request.urlopen(pedido, timeout=300).read())
-                break
-            except urllib.error.URLError as e:
-                if intento == 9 or "refused" not in str(e):
-                    raise
-                time.sleep(2)
-        veredicto = json.loads(respuesta.get("response", "{}"))
-        return {"conflicto": bool(veredicto.get("conflicto")), "motivo": str(veredicto.get("motivo", ""))[:300],
-                "modelo": cfg["modelo"]}
+        manuales = [n["titulo"] for n in avisos if clasificar(cfg, url, n)]
+        return {"conflicto": bool(manuales), "modelo": cfg["modelo"], "revisadas": len(avisos),
+                "motivo": ("Pide pasos a mano: «" + "», «".join(manuales) + "»") if manuales else ""}
     except (OSError, ValueError) as e:
         log(f"IA no disponible: {e}")
         return None
@@ -218,18 +240,23 @@ def revisar(cfg, estado):
         todo, _ = pendientes(db)
         fijos = sorted(n for n, _, _ in todo if FIJOS.match(n))
         lista, error = pendientes(db, fijos)
+        repo = set(pac("-Slq", "--dbpath", str(db)).stdout.split())
     finally:
         shutil.rmtree(db, ignore_errors=True)
+    instalados = set(pac("-Qq").stdout.split())
     motivos = []
     if QT & {n for n, _, _ in todo}:
         motivos.append("Llegó un Qt nuevo: la barra (Quickshell) necesita recompilarse. Lo hace Lalo con el instalador.")
     if error:
         motivos.append("pacman no puede actualizar sin ayuda: " + error.splitlines()[-1])
-    avisos = noticias(cfg["noticias"], ultima - dt.timedelta(days=2))
+    todas = noticias(cfg["noticias"], ultima - dt.timedelta(days=2))
+    avisos = [n for n in todas if relevante(n, instalados, repo) and not AVISO_SEGURIDAD.match(n["titulo"])]
+    if len(avisos) < len(todas):
+        log("noticias que no tocan este equipo o se resuelven al actualizar: " + "; ".join(n["titulo"] for n in todas if n not in avisos))
     for n in avisos:
         if CLAVES.search(n["titulo"] + " " + n["texto"]):
             motivos.append(f"Noticia de Arch con pasos a mano: «{n['titulo']}»")
-    ia = preguntar_ia(cfg, avisos, lista, error) if lista else None
+    ia = preguntar_ia(cfg, avisos) if lista else None
     return lista, fijos, motivos, ia, avisos
 
 
@@ -290,7 +317,7 @@ def principal(modo):
                 proxima=(ahora() + dt.timedelta(days=cfg["dias"])).isoformat())
         return 0
     if conflicto:
-        motivo = motivos[0] if motivos else f"La IA encontró un posible conflicto: {ia['motivo']}"
+        motivo = motivos[0] if motivos else f"La IA leyó las noticias. {ia['motivo']}"
         guardar(estado, estado="atencion", mensaje=motivo)
         log("no se actualiza: " + motivo)
         return 0

@@ -432,5 +432,12 @@ Probado en el contenedor Arch:
   leía si el archivo aparecía después de arrancar end-4.
 - `systemd-analyze verify` de las unidades: sin errores. `prueba_instalador.py`: 32 890 combinaciones OK.
 
+IA real (después de permitir archlinux.org y registry.ollama.ai), en una copia desechable con `ollama` 0.40 y `qwen2.5:1.5b`
+(descarga ~10 s): con la primera versión (un solo juicio sobre noticias + paquetes) **se equivocaba**: marcaba conflicto sin
+noticias y copiaba el texto del ejemplo. Rediseño: la IA solo responde, por cada noticia, si pide pasos a mano (salida con esquema
+JSON); las noticias de paquetes no instalados y los avisos de seguridad («Update to X ≥ v to prevent…») se descartan sin IA.
+Con las 11 noticias reales del feed: descarta 9 y frena por 2 (incidente de paquetes maliciosos del AUR, iptables → nft), ~4 s
+por noticia aquí. Con ejemplos en el texto de la pregunta el modelo marcaba todo: se quitaron. Captura `09-actualizador-ia-real.png`.
+
 Sin probar: `instalar-sistema.sh` (sin systemd en el contenedor), el temporizador, polkit y los botones lanzando el servicio, snapper,
-el modelo `qwen2.5:1.5b` en la ASUS (tiempo y memoria), noticias reales de Arch.
+el modelo `qwen2.5:1.5b` en la ASUS (tiempo y memoria).

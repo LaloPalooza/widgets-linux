@@ -128,15 +128,15 @@ Item {
             Layout.fillWidth: true
             spacing: 6
             Fila { simbolo: "history"; titulo: "Última actualización"; valor: ActualizadorState.fecha(root.d.ultima, false) }
-            Fila { simbolo: "event"; titulo: "Próxima"; valor: ActualizadorState.fecha(root.d.proxima, false) }
+            Fila { simbolo: "event"; titulo: "Próxima"; valor: root.d.proxima && new Date(root.d.proxima) < new Date() ? "ya toca" : ActualizadorState.fecha(root.d.proxima, false) }
             Fila { simbolo: "search"; titulo: "Última revisión"; valor: ActualizadorState.fecha(root.d.revision, true) }
             Fila {
                 simbolo: "psychology"
                 titulo: "IA"
                 tinte: root.ia?.conflicto ? Appearance.m3colors.m3error : Appearance.colors.colPrimary
                 valor: !root.d.revision ? "—"
-                     : !root.ia ? (root.lista.length ? "no disponible (decidieron las reglas)" : "no hizo falta")
-                     : root.ia.conflicto ? "posible conflicto" : "sin conflictos"
+                     : !root.ia ? (root.noticias.length && root.lista.length ? "no disponible (decidieron las reglas)" : "sin noticias que revisar")
+                     : root.ia.conflicto ? "pide pasos a mano" : root.ia.revisadas + " noticia(s), sin pasos a mano"
             }
         }
         StyledText {

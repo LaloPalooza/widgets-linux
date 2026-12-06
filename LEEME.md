@@ -228,7 +228,10 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   última actualización → reglas → IA local (Ollama, solo se enciende durante la revisión) → `snapper` (si existe) → `pacman -Syu --noconfirm`.
 - Quedan fijos (`--ignore`, sin tocar `pacman.conf`): `hypr*`, `aquamarine`, `xdg-desktop-portal-hyprland`, `quickshell*`,
   `illogical-impulse-*`. Si llega un Qt nuevo, no actualiza nada y avisa (Quickshell necesita recompilarse con el instalador).
-- La IA solo puede frenar, nunca saltarse una regla. Sin IA, deciden las reglas. Si no se pueden leer las noticias, no actualiza.
+- Noticias: se descartan las de paquetes no instalados (título, luego nombres con guion del texto) y los avisos de seguridad
+  «Update to X ≥ v to prevent…». Las demás pasan por las reglas (palabras clave) y por la IA, una pregunta por noticia:
+  «¿pide pasos a mano?». La IA solo puede frenar, nunca saltarse una regla. Sin IA, deciden las reglas. Si no se pueden leer las
+  noticias, no actualiza.
 - Barra: icono junto a ajustes (punto rosa = listo; rojo = necesita revisión); panel líquido con estado, fechas, veredicto de la IA,
   paquetes, noticias y botones «Revisar» / «Actualizar ahora» (systemctl + polkit, sin contraseña para el grupo wheel). Notificación
   cuando se frena o termina. Estado: `/var/lib/lalo-actualizador/estado.json`; registro: `/var/log/lalo-actualizador.log`.
