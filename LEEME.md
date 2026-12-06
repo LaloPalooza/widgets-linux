@@ -218,5 +218,21 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - Pendiente: fondos según hora/estación/clima, Pixabay, Shadertoy, pausar con ventanas a pantalla completa.
 - El módulo 10 (Wallhaven, imágenes) queda obsoleto; sigue en el instalador grande solo para poder quitarlo.
 
+## 12. actualizador: actualiza el sistema cada 15 días (probado en la nube con pacman real; IA y servicio SIN probar)
+- Archivos: `actualizador/qml/*.qml` → `quickshell/ii/modules/ii/actualizador/`; motor y servicio → `~/.config/lalo-widgets/actualizador/`;
+  `sudo sh ~/.config/lalo-widgets/actualizador/instalar-sistema.sh` los pasa a `/usr/local/lib/lalo-actualizador/`,
+  `/etc/systemd/system/lalo-actualizador@.service` + `.timer` y `/etc/polkit-1/rules.d/50-lalo-actualizador.rules`; instala
+  `ollama` y baja el modelo `qwen2.5:1.5b` (~1 GB). Recomendado en modo optimizado. Quitar: `sudo sh /usr/local/lib/lalo-actualizador/quitar.sh`.
+- Temporizador diario; solo actúa si pasaron 15 días (`/etc/lalo-actualizador.json`: `dias`, `solo_con_cargador`, `modelo`, `noticias`)
+  y hay cargador. Pasos: base de datos de pacman aparte (no toca la real) → prueba en seco con `--print` → noticias de Arch desde la
+  última actualización → reglas → IA local (Ollama, solo se enciende durante la revisión) → `snapper` (si existe) → `pacman -Syu --noconfirm`.
+- Quedan fijos (`--ignore`, sin tocar `pacman.conf`): `hypr*`, `aquamarine`, `xdg-desktop-portal-hyprland`, `quickshell*`,
+  `illogical-impulse-*`. Si llega un Qt nuevo, no actualiza nada y avisa (Quickshell necesita recompilarse con el instalador).
+- La IA solo puede frenar, nunca saltarse una regla. Sin IA, deciden las reglas. Si no se pueden leer las noticias, no actualiza.
+- Barra: icono junto a ajustes (punto rosa = listo; rojo = necesita revisión); panel líquido con estado, fechas, veredicto de la IA,
+  paquetes, noticias y botones «Revisar» / «Actualizar ahora» (systemctl + polkit, sin contraseña para el grupo wheel). Notificación
+  cuando se frena o termina. Estado: `/var/lib/lalo-actualizador/estado.json`; registro: `/var/log/lalo-actualizador.log`.
+- No actualiza paquetes del AUR (Brave, Craft, Chrome): eso sigue con `paru`.
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

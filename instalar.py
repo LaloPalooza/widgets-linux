@@ -52,6 +52,7 @@ NOMBRES = {
     "botones": "Botones de ventana: minimizar, maximizar y cerrar (plugin hyprbars)",
     "rosa": "Tema rosa: los colores siguen al fondo, siempre en tonos rosas o lilas",
     "fondos": "Fondos animados (videos y shaders; se pausan cuando las ventanas tapan el escritorio)",
+    "actualizador": "Actualizador: actualiza el sistema cada 15 días; una IA local revisa conflictos (icono en la barra)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
@@ -64,7 +65,7 @@ MODOS = {
     "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
                "menu", "fondos"],
     "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
-                   "botones", "rosa", "fondos", "iconos", "chrome"],
+                   "botones", "rosa", "fondos", "actualizador", "iconos", "chrome"],
 }
 MODO = CONFIG / LW / "modo"
 
@@ -75,12 +76,14 @@ def leer_modo():
     except OSError:
         return ""
     return m if m in MODOS else ""
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador"}
 # El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
 
 # (origen en el paquete, destino relativo a ~/.config). Un origen con * copia todos los que coincidan.
+ACTUALIZADOR = ["actualizador.py", "lalo-actualizador@.service", "lalo-actualizador.timer", "50-lalo-actualizador.rules",
+                "instalar-sistema.sh", "quitar-sistema.sh"]
 COPIAS = {
     "ventanas": [("ventanas/ventanas.sh", f"{LW}/ventanas.sh"),
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
@@ -101,6 +104,8 @@ COPIAS = {
     "chrome": [("chrome/chrome-flags.conf", "chrome-flags.conf")],
     "fondos": [("fondos-app/shell.qml", f"{FONDOS}/shell.qml"), ("fondos-app/fondos.py", f"{FONDOS}/fondos.py"),
                ("fondos-app/abrir.sh", f"{FONDOS}/abrir.sh"), ("fondos-app/shaders/*", f"{FONDOS}/shaders/")],
+    "actualizador": [("actualizador/qml/*.qml", f"{QS}/actualizador/")]
+                    + [(f"actualizador/{a}", f"{LW}/actualizador/{a}") for a in ACTUALIZADOR],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
@@ -132,6 +137,8 @@ SUDO = {
                 "Chrome como navegador predeterminado (sin sudo)")],
     "fondos": [("pkg", "qt6-multimedia-ffmpeg", "sudo pacman -S --needed qt6-multimedia-ffmpeg ffmpeg",
                 "reproducir los fondos de video")],
+    "actualizador": [("servicio", "actualizador.py", f"sudo sh ~/.config/{LW}/actualizador/instalar-sistema.sh",
+                      "servicio del sistema + Ollama y la IA (~1 GB); también al actualizar el módulo")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -428,6 +435,9 @@ def tiene(tipo, que):
         r = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True) \
             if shutil.which("xdg-settings") else None
         return bool(r and r.stdout.strip() == que)
+    if tipo == "servicio":             # copia del sistema igual a la de ~/.config
+        sistema, propia = Path("/usr/local/lib/lalo-actualizador") / que, CONFIG / LW / "actualizador" / que
+        return sistema.exists() and propia.exists() and sistema.read_bytes() == propia.read_bytes()
     if tipo == "carpetas":
         r = subprocess.run(["papirus-folders", "-l", "--theme", ICONOS], capture_output=True, text=True) \
             if shutil.which("papirus-folders") else None
@@ -462,7 +472,7 @@ def comandos_sudo(modulos, simular):
                 if not run(paso.split()):
                     break
         else:
-            run(cmd.split())
+            run([os.path.expanduser(p) for p in cmd.split()])
 
 
 def tema_iconos(nombre=None):
@@ -582,6 +592,9 @@ def quitar_modulos(simular):
         quitar = [m for m in estado["modulos"] if m not in quedan]
     if "ecualizador" in quitar and not simular:
         run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
+    if "actualizador" in quitar and Path("/usr/local/lib/lalo-actualizador/quitar.sh").exists():
+        say("El servicio del actualizador sigue en el sistema. Para quitarlo (fish):", "a")
+        say("  sudo sh /usr/local/lib/lalo-actualizador/quitar.sh")
     if aplicar(quedan, [], simular) and not simular:
         generados = [g for m in quitar for g in GENERADOS.get(m, []) if (CONFIG / g).exists()]
         if generados:

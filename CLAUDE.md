@@ -89,6 +89,7 @@ Destinos exactos en `LEEME.md`.
 8. **Ola** de la barra (`cava`).
 9. **Tareas** (administrador de tareas en la barra izquierda; necesita Sistema). Sin paquetes nuevos.
 10. **Fondos** (selector de fondos de Wallhaven; versión sencilla, estilo pendiente). Sin paquetes nuevos.
+11. **Actualizador** (cada 15 días; IA local con Ollama). Comando sudo: `instalar-sistema.sh` (ver `LEEME.md`).
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

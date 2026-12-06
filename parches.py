@@ -74,6 +74,12 @@ def barra_fotos(text):
     return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarFotos { Layout.alignment: Qt.AlignVCenter }"])
 
 
+def barra_actualizador(text):
+    """Icono del actualizador junto al de ajustes (antes de la bandeja)."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.actualizador"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarActualizador { Layout.alignment: Qt.AlignVCenter }"])
+
+
 def barra_esquinas(text):
     return _swap(_lalo(text), CAPA0_BARRA, EN_BARRA, every=True)
 
@@ -373,6 +379,7 @@ MODULOS = {
     "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
     "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
     "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
+    "actualizador": {_II + "bar/BarContent.qml": barra_actualizador},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }

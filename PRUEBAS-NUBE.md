@@ -416,3 +416,21 @@ ejecuta si se responde No, recomendados instalados). Actualización: detectó un
 en la laptop), la suite Craft en Hyprland.
 - Opción «fondo pixel art morado rosa»: con otro fondo puesto (Coast), descargó y verificó el 4K y lo aplicó; primario
   `#884b6b` como en las pruebas. Corregido: si `xdg-user-dir` no tiene carpetas configuradas usa `~/Imágenes`.
+
+## Actualizador (6 dic 2026, rama `lalo/ligera`)
+Probado en el contenedor Arch:
+- Revisión real con pacman: base de datos aparte (hubo que dar la carpeta `sync` al usuario `alpm` de pacman 7), 45 paquetes
+  pendientes, 6 de Hyprland quedan fijos, sin errores en la prueba en seco.
+- Reglas: una noticia con «requires manual intervention» frena la actualización (feed local de prueba: la red bloquea archlinux.org).
+  Sin acceso a las noticias, no actualiza (`no pude leer las noticias de Arch`).
+- IA: el pedido a Ollama y la lectura del veredicto, con un servidor de imitación (la red bloquea `registry.ollama.ai`: **el modelo
+  real no se probó**).
+- Actualización real (`ahora`) en una copia desechable del contenedor: 45 paquetes actualizados, Hyprland quedó en 0.57.2, sus
+  bibliotecas y las de Quickshell sin faltantes; la revisión siguiente da 0 pendientes. La copia se borró.
+- Interfaz en end-4: icono, punto de aviso, panel líquido (listo / necesita revisión), botón desactivado si hay conflicto, notificación.
+  Capturas `pruebas-nube/ligera/06..08`. Corregido: el panel no tenía ancho propio (el texto se salía de la gota); el estado no se
+  leía si el archivo aparecía después de arrancar end-4.
+- `systemd-analyze verify` de las unidades: sin errores. `prueba_instalador.py`: 32 890 combinaciones OK.
+
+Sin probar: `instalar-sistema.sh` (sin systemd en el contenedor), el temporizador, polkit y los botones lanzando el servicio, snapper,
+el modelo `qwen2.5:1.5b` en la ASUS (tiempo y memoria), noticias reales de Arch.
