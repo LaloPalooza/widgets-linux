@@ -156,16 +156,23 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
   Wallpapers.apply de end-4, que regenera los colores del tema). Doble clic = aplicar
 - Pendiente: estilo, fondos por hora/estación/clima, efectos interactivos
 
-## 11. fondos-app: Fondos como app independiente (6 dic 2026; probado en la nube, NO en la laptop)
-En la laptop el módulo 10 no cargó (Quickshell de end-4 no registró el destino IPC «fondos»; causa sin confirmar,
-probablemente una recarga fallida). Por eso Fondos pasa a ser su propio Quickshell, sin parches a end-4:
-- `python3 fondos-app/empaquetar.py` -> `dist/lalo-fondos-instalador.sh` (instalar/actualizar/quitar; respaldo en
-  ~/.config/lalo-widgets/respaldos/fondos-FECHA/; pregunta con No por defecto; sin sudo)
-- Instala `~/.config/quickshell/lalo-fondos/{shell.qml,fondos.py}` (fondos.py = fondos/fondos.py) y el lanzador
-  `~/.local/share/applications/lalo-fondos-app.desktop`: abre con `qs -n -d -c lalo-fondos` o, si ya está abierta,
-  `qs -c lalo-fondos ipc call fondos open`. Al cerrar la ventana la app termina.
-- Colores de end-4 leídos en vivo de ~/.local/state/quickshell/user/generated/colors.json; aplicar con switchwall.sh
-- El módulo 10 sigue en el instalador grande solo para poder quitarlo
+## 11. fondos-app: fondos animados e interactivos (app propia `qs -c lalo-fondos`; probado en la nube, NO en la laptop)
+Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de todas las fuentes posibles.
+- `python3 fondos-app/empaquetar.py` -> `dist/lalo-fondos-instalador.sh` (instalar/actualizar/quitar, respaldo en
+  ~/.config/lalo-widgets/respaldos/fondos-FECHA/, sin sudo). Instala ~/.config/quickshell/lalo-fondos/
+  (shell.qml, fondos.py, shaders/), el lanzador lalo-fondos-app.desktop y, si se acepta, en hypr/custom/ el arranque
+  oculto al iniciar sesión (execs.lua) y la regla flotante (rules.lua), líneas marcadas «-- lalo-fondos».
+- Motor (shell.qml): capa Bottom en cada pantalla (detrás de las ventanas, encima del fondo y widgets de end-4) con
+  video en bucle sin sonido (QtMultimedia) o shader (ShaderEffect). Estado en ~/.config/lalo-widgets/fondo-animado.json.
+  Cerrar la ventana no detiene el fondo; sin fondo animado la app termina. Con LALO_FONDOS_OCULTO=1 arranca sin ventana.
+- Colores: 2.5 s después de aplicar captura un cuadro (~/.cache/lalo-fondos, guarda 3) y llama a switchwall.sh.
+- Fuentes (fondos.py): MotionBGs (lee sus páginas; descarga 1080p de /dl/hd/ID; contenido de anime/juegos, uso personal),
+  Wikimedia Commons (API, licencias libres, solo horizontales >= 720p, mejor webm <= 1080p). Videos en ~/Vídeos/Fondos animados.
+  MoeWalls descartado: oculta la descarga con un código. Pixabay y Shadertoy: pendientes (necesitan cuenta y clave de Lalo).
+- Shaders propios (fondos-app/shaders/*.frag -> .frag.qsb con qsb de qt6-shadertools; end-4 ya lo instala): Aurora, Fluido,
+  Estrellas, Ondas. Usan los colores del tema y responden al ratón cuando está sobre el escritorio.
+- Pendiente: fondos según hora/estación/clima, Pixabay, Shadertoy, pausar con ventanas a pantalla completa.
+- El módulo 10 (Wallhaven, imágenes) queda obsoleto; sigue en el instalador grande solo para poder quitarlo.
 
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

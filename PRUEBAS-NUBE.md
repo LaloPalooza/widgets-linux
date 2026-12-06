@@ -324,3 +324,27 @@ desplazarse, la laptop.
 | Opción 2: quita con respaldo, los fondos descargados se quedan | ✔ | — |
 
 Al terminar se quitó la app del contenedor y se volvió a poner Coast.png. Sin probar en la laptop ni en Hyprland.
+
+---
+
+# Ronda 11: fondos animados e interactivos (6 dic 2026)
+
+Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y motionbgs.com.
+| Prueba | Resultado | Captura |
+|---|---|---|
+| MotionBGs: 60 recientes y búsqueda (rain: 36) con miniaturas | ✔ | 01 |
+| Aplicar un video: descarga 1080p (12 MB), se reproduce detrás de las ventanas y end-4 toma sus colores | ✔ | 02 |
+| Cerrar la ventana: el video sigue; reabrir con el lanzador | ✔ (tras corregir) | — |
+| Shaders Aurora, Fluido, Estrellas y Ondas como fondo, con el ratón encima | ✔ | 03 |
+| Wikimedia Commons: búsqueda desde fondos.py (ocean: 26) | ✔ | — |
+| Instalador: instala, añade las líneas a hypr/custom, quita y deja execs.lua idéntico al original | ✔ | — |
+
+## Corregido
+- Reabrir la ventana tras cerrarla no funcionaba (ahora se recrea con LazyLoader y la señal closed).
+- El ratón de los shaders estaba invertido en vertical; fondo de los shaders gris en tema claro.
+- Un shader sin nombre se cargaba al arrancar antes de leer el estado.
+
+## Sin probar
+- La vista previa en video de resultados de internet (en la nube FFmpeg no pasa por el proxy; se ve la miniatura).
+- Wikimedia desde la interfaz, Hyprland (arranque con hl.on("hyprland.start"), regla flotante), rendimiento y batería
+  con la Quadro, varias pantallas, la laptop.
