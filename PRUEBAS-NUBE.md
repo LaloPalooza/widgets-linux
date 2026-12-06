@@ -363,3 +363,5 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
   corriendo, app detenida con `kill -STOP` (colgada) y app cerrada: en los tres casos se abre la ventana.
   La app ya no se cierra sola (salir dejaba a veces la instancia colgada y bloqueaba abrirla). El instalador
   ofrece quitar el ícono viejo `lalo-fondos.desktop` (módulo 10) y reiniciar la app si estaba corriendo.
+- Confirmado por Lalo en la laptop (Hyprland): `vigilar` da `{"eDP-1": 0.96}` con una ventana encima y la app
+  de fondos queda en 0.0 % de CPU (pausada). end-4 (`qs -c ii`) usa por su cuenta ~20-28 %.
