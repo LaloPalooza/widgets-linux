@@ -348,3 +348,10 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
 - La vista previa en video de resultados de internet (en la nube FFmpeg no pasa por el proxy; se ve la miniatura).
 - Wikimedia desde la interfaz, Hyprland (arranque con hl.on("hyprland.start"), regla flotante), rendimiento y batería
   con la Quadro, varias pantallas, la laptop.
+
+## Ronda 12: la app de fondos dejaba la pantalla negra al cambiar de video
+- En la laptop la app no aplicaba el fondo la primera vez: si no existía `fondo-animado.json`, la app no terminaba
+  de cargarlo y nunca creaba la capa del fondo. Corregido. También el error `replace of undefined` en "Mis fondos".
+- Segundo cambio de video = pantalla negra: se cambiaba `source` de un `Video` que ya corría. Ahora se crea un
+  reproductor nuevo por cada video. Probado en la nube con IPC (`qs -c lalo-fondos ipc call fondos video RUTA`):
+  banca → Tokio → banca → Tokio sin negro (`pruebas-nube/ronda12/`). Sin probar en Hyprland.

@@ -155,11 +155,13 @@ ShellRoot {
             Item {
                 id: contenido
                 anchors.fill: parent
-                Loader {
-                    anchors.fill: parent
-                    active: activo.tipo === "video"
-                    sourceComponent: Video {
-                        source: "file://" + activo.ruta
+                // Un reproductor nuevo por cada video: cambiar "source" a uno que ya corre lo dejaba en negro
+                Repeater {
+                    model: activo.tipo === "video" ? [activo.ruta] : []
+                    delegate: Video {
+                        required property string modelData
+                        anchors.fill: parent
+                        source: "file://" + modelData
                         loops: MediaPlayer.Infinite
                         muted: true
                         autoPlay: true
@@ -264,6 +266,7 @@ ShellRoot {
         target: "fondos"
         function open(): void { root.abierta = true }
         function quitar(): void { root.quitarAnimado() }
+        function video(ruta: string): void { root.poner("video", ruta, ruta.split("/").pop()) }
     }
 
     // ---------------------------------------------------------------- interfaz
