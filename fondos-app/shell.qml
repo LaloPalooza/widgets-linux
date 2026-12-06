@@ -81,8 +81,6 @@ ShellRoot {
         archivoActivo.writeAdapter()
         avisar("Fondo animado quitado: queda la imagen de end-4", false)
     }
-    // Sin ventana y sin fondo animado no hay nada que hacer: terminar
-    onCargadoChanged: if (cargado && oculto && !activo.tipo) Qt.callLater(Qt.quit)
 
     // Colores: un cuadro del fondo animado -> switchwall.sh
     Timer {
@@ -316,7 +314,7 @@ ShellRoot {
         implicitHeight: 700
         color: root.fondo
         // Al cerrar: si hay fondo animado la app sigue (es el motor); si no, termina
-        onClosed: { root.abierta = false; if (!activo.tipo) Qt.callLater(Qt.quit) }
+        onClosed: root.abierta = false        // la app sigue en segundo plano (sin fondo animado no gasta CPU)
         Component.onCompleted: { if (!root.resultados.length) root.buscar(""); lista.running = true }
 
         RowLayout {

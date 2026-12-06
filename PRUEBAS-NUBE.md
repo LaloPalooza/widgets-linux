@@ -359,3 +359,7 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
   (Hyprland: socket de eventos + `hyprctl -j clients/monitors`; sway: `swaymsg`). Más de la mitad tapada:
   el video se pausa y el shader deja de animarse. Medido en la nube (decodificación por software):
   ventana encima 0 % CPU; escritorio libre ~159 %; ventana encima otra vez 0 %. La parte de Hyprland, sin probar.
+- Lanzador: ahora `abrir.sh` (abre por IPC; si la app no responde en 3 s la mata y la reinicia). Probado: app
+  corriendo, app detenida con `kill -STOP` (colgada) y app cerrada: en los tres casos se abre la ventana.
+  La app ya no se cierra sola (salir dejaba a veces la instancia colgada y bloqueaba abrirla). El instalador
+  ofrece quitar el ícono viejo `lalo-fondos.desktop` (módulo 10) y reiniciar la app si estaba corriendo.

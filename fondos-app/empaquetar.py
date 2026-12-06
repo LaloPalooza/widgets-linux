@@ -12,7 +12,7 @@ AQUI = Path(__file__).resolve().parent
 
 
 def archivos():
-    lista = {"shell.qml": AQUI / "shell.qml", "fondos.py": AQUI / "fondos.py"}
+    lista = {"shell.qml": AQUI / "shell.qml", "fondos.py": AQUI / "fondos.py", "abrir.sh": AQUI / "abrir.sh"}
     for f in sorted((AQUI / "shaders").glob("*.frag*")):          # fuente .frag y compilado .frag.qsb
         lista[f"shaders/{f.name}"] = f
     return lista
@@ -29,6 +29,7 @@ CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DEST="$CFG/quickshell/lalo-fondos"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 LANZADOR="$APPS/lalo-fondos-app.desktop"
+VIEJO="$APPS/lalo-fondos.desktop"            # ícono del módulo 10 (Wallhaven), ya sin uso
 EXECS="$CFG/hypr/custom/execs.lua"
 REGLAS="$CFG/hypr/custom/rules.lua"
 MARCA="-- lalo-fondos"
@@ -45,7 +46,7 @@ cat > "$TMP/lanzador.desktop" <<FIN
 Type=Application
 Name=Fondos de pantalla
 Comment=Fondos animados e interactivos (videos y shaders)
-Exec=sh -c "qs -c lalo-fondos ipc call fondos open >/dev/null 2>&1 || qs -n -d -c lalo-fondos"
+Exec=sh "$DEST/abrir.sh"
 Icon=preferences-desktop-wallpaper
 Categories=Settings;
 FIN
@@ -70,14 +71,18 @@ instalar() {
     fi
     mkdir -p "$DEST/shaders" "$APPS"
     cambiados=""
-    for f in $(cd "$TMP" && find shell.qml fondos.py shaders -type f); do
+    for f in $(cd "$TMP" && find shell.qml fondos.py abrir.sh shaders -type f); do
         if [ -f "$DEST/$f" ] && ! cmp -s "$TMP/$f" "$DEST/$f"; then respaldar "$DEST/$f"; cambiados="$cambiados $f"; fi
         cp "$TMP/$f" "$DEST/$f"
     done
     [ -n "$cambiados" ] && echo "Actualizado (versión anterior respaldada en $RESPALDO):$cambiados"
-    chmod +x "$DEST/fondos.py"
+    chmod +x "$DEST/fondos.py" "$DEST/abrir.sh"
     cmp -s "$TMP/lanzador.desktop" "$LANZADOR" 2>/dev/null || { [ -f "$LANZADOR" ] && respaldar "$LANZADOR"; cp "$TMP/lanzador.desktop" "$LANZADOR"; }
     echo "Instalado en $DEST. Lanzador: «Fondos de pantalla» en el menú de apps."
+    if [ -f "$VIEJO" ]; then
+        pregunta "Hay otro ícono «Fondos de pantalla» (el del módulo 10, ya sin uso). ¿Quitarlo? (se respalda)" \
+            && respaldar "$VIEJO" && rm -f "$VIEJO" && echo "  quitado"
+    fi
     if ! grep -qF "$MARCA" "$EXECS" 2>/dev/null; then
         echo "Para que el fondo animado vuelva al iniciar sesión hay que añadir una línea a $EXECS"
         echo "  $ARRANQUE"
@@ -90,10 +95,13 @@ instalar() {
         echo "Nota: sigue instalado el módulo 10 (Fondos, Wallhaven) del instalador de widgets. Ya no hace falta:"
         echo "      quítalo con ese instalador, opción 3 «Quitar módulos», número 10."
     fi
-    echo "Si la app ya estaba abierta, ciérrala y vuelve a abrirla para usar esta versión:"
-    echo "  qs kill -c lalo-fondos"
+    if [ -n "$cambiados" ] && pgrep -f '^qs .*-c lalo-fondos$' >/dev/null 2>&1; then
+        pregunta "La app está corriendo con la versión anterior. ¿Reiniciarla ahora?" \
+            && { qs kill -c lalo-fondos >/dev/null 2>&1; pkill -f '^qs .*-c lalo-fondos$' 2>/dev/null; sleep 0.5
+                 LALO_FONDOS_OCULTO=1 qs -n -d -c lalo-fondos >/dev/null 2>&1; }
+    fi
     if pregunta "¿Abrir ahora?"; then
-        qs -c lalo-fondos ipc call fondos open >/dev/null 2>&1 || qs -n -d -c lalo-fondos
+        sh "$DEST/abrir.sh"
     fi
 }
 
