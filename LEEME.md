@@ -37,6 +37,17 @@
   rta.py solo corre mientras se ve. Estado en ~/.config/lalo-widgets/rta.json. RtaVentana se carga desde la familia (parches.familia)
 - Probado: encendido/apagado con systemctl y pw-cli simulados, curva/preamp, generación de configuración, parches sobre end-4 21733c3
 - Sin probar: QML, compresor real, filtro PipeWire, filter.smart, animaciones, MPRIS, desenfoque, orden de capas
+- Corregido (6 dic 2026, medido en la nube con PipeWire 1.6.12 / WirePlumber 0.5.19):
+  - El RTA mostraba el audio SIN ecualizar: con filter.smart, WirePlumber desvía cualquier captura del monitor de la
+    tarjeta a la entrada del ecualizador. rta.py ahora crea su captura sin conexión automática y la enlaza a mano
+    (pw-link) al monitor de la salida por defecto, o a la salida del filtro si se eligió «Ecualizador» como salida;
+    revisa cada 2 s si cambió la salida.
+  - Frecuencias del RTA: con FFT de 8192 un tono de 31 Hz encendía 25, 31.5 y 40 Hz. Ahora los graves (< 250 Hz) usan
+    FFT de 32768 (1.5 Hz por bin); cada tono de 20 Hz a 16 kHz cae en su tercio de octava, vecinas < -45 dB.
+    Las bandas ya no comparten bins.
+  - El filtro en sí estaba bien: cada banda (31…16k) sube exactamente en su frecuencia y la curva medida con tonos
+    coincide con la calculada (diferencia < 0.05 dB). El preamp baja todo lo que sube la curva (Bass: -7 dB) para no
+    recortar; por eso al subir bandas el resto suena más bajo.
 
 ## Común
 - comun/*.qml -> ~/.config/quickshell/ii/modules/ii/lalo/  (ventana líquida)

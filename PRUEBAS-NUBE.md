@@ -260,3 +260,25 @@ Instalado "Tareas" con el instalador (agregó y actualizó Sistema) sobre la ins
 - Servicios de usuario reales (aquí `systemctl --user` es un sustituto), autostart en una sesión real de Hyprland
   (Hyprland no lo ejecuta solo; depende de cómo arranque la sesión en CachyOS), "Ubicación" (abre el gestor de archivos)
   y prioridad baja desde la interfaz (sí en la prueba del motor).
+
+---
+
+# Ronda 7: ecualizador (6 dic 2026)
+
+Filtro real (`pipewire -c lalo-eq.conf`, como el servicio) con mpv sonando. Medición con tonos puros enviados al filtro
+y grabados del monitor de la tarjeta enlazado a mano (`herramientas/medir_eq.py`).
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Cada banda a +12 dB, cambiada en vivo con `eq.py set` (pw-cli): pico en 31, 63, 125… 16k exactos | ✔ | — |
+| Preset Bass: curva medida = calculada en 21 frecuencias (< 0.05 dB; 31 Hz: 0.2 dB, error de medición) | ✔ | — |
+| RTA con tonos de 20 Hz a 16 kHz: cada uno en su tercio de octava, nivel ya ecualizado | ✔ (tras corregir) | — |
+| Panel: clic en Bass, el filtro cambia y el RTA muestra los graves arriba | ✔ | 01 |
+| `ecualizador/prueba.py` | ✔ | — |
+
+## Corregido
+- RTA leía el audio antes del ecualizador (desvío de filter.smart de WirePlumber); ahora enlaza a mano el monitor.
+- RTA en graves: resolución insuficiente (un tono encendía tres bandas); ahora FFT larga por debajo de 250 Hz.
+
+## Sin probar
+- Tarjeta de sonido real, `systemctl --user` real (aquí el filtro se lanzó a mano), compresor con audio real,
+  cambio de salida (audífonos/HDMI) con el RTA abierto en una sesión real.
