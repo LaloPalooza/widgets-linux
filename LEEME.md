@@ -3,7 +3,7 @@
 ## Instalador
 - Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
 - Crea el lanzador "Instalador de widgets de Lalo" (menú de apps) y abre el instalador en una terminal
-- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal, fotos, ola), simular, quitar,
+- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal, fotos, ola, tareas), simular, quitar,
   comandos sudo (de sudo-al-final.txt, solo los que faltan), estado y restaurar respaldo
 - Para regenerarlo: `python3 empaquetar.py`
 
@@ -119,6 +119,20 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
 - Ajustes en el panel de Ajustes (sección "Ola de la barra"): activa, solo con música, simétrica, altura, sensibilidad,
   suavidad, opacidad y color; se guardan en ~/.config/lalo-widgets/ola.json
 - Las secciones de módulos se registran en comun/Secciones.qml; el panel de Ajustes se desplaza si no cabe
+
+## 9. tareas: administrador de tareas (probado en la nube; necesita el módulo sistema)
+- tareas/qml/*.qml -> modules/ii/tareas/ ; tareas/tareas.py -> ~/.config/lalo-widgets/tareas.py
+- parches.lateral_tareas: pestaña "Tareas" en la barra izquierda junto a Terminal y Monitor de temperatura. Si las
+  pestañas no caben, solo la activa muestra su nombre (antes el contenido se salía del área que recibe clics)
+- Procesos: buscar, solo míos, ordenar por CPU/memoria/nombre, finalizar, forzar cierre (doble clic), prioridad baja,
+  abrir ubicación, ejecutar nueva tarea. Sin sudo: los procesos de otros usuarios no se pueden cerrar
+- Rendimiento: batería, CPU (medidores, carga, temperaturas, uso por hilo) y discos (vistas de sistema/)
+- Inicio: Hyprland propio (hypr/custom/execs.lua, se apaga comentando con «-- lalo-off »), Hyprland de end-4
+  (protegido), autostart XDG (Hidden=true en ~/.config/autostart; se omite lo que no corre en Hyprland) y servicios
+  de usuario (systemctl --user enable/disable; los esenciales protegidos). Se aplica al próximo inicio de sesión
+- Prueba: `python3 tareas/prueba.py`
+- Barra de sistema: ya no muestra las barras por hilo (están en Tareas → Rendimiento); apps en una hilera:
+  2 recientes + 2 más usadas
 
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

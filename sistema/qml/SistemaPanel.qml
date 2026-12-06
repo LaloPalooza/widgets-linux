@@ -65,6 +65,7 @@ Rectangle {
         }
         RowLayout {
             visible: section.title.length > 0
+            Layout.fillWidth: true          // sin esto el título limita el ancho de toda la sección
             spacing: 6
             MaterialSymbol { text: section.symbol; iconSize: 18; color: Appearance.colors.colPrimary }
             StyledText { text: section.title; color: Appearance.colors.colOnLayer0 }
@@ -102,7 +103,7 @@ Rectangle {
             order: 1
             symbol: "memory"
             title: "CPU y temperaturas"
-            CpuView { Layout.fillWidth: true }
+            CpuView { Layout.fillWidth: true; hilos: false }   // por hilo: Tareas → Rendimiento
         }
         Hueco {}
         Seccion {
@@ -114,7 +115,7 @@ Rectangle {
         Seccion {
             show: root.shown
             order: 3
-            AppsView { Layout.fillWidth: true }
+            AppsView { Layout.fillWidth: true; compacto: true }
         }
     }
 }

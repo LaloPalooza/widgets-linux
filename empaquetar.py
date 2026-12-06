@@ -11,7 +11,8 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "ecualizador/qml/*.qml", "ecualizador/eq.py",
             "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
-            "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/ola-cava.conf"]
+            "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/ola-cava.conf",
+            "tareas/qml/*.qml", "tareas/tareas.py"]
 
 
 def version():

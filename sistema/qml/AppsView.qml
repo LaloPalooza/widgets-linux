@@ -13,6 +13,12 @@ ColumnLayout {
     id: root
     spacing: 4
 
+    property bool compacto: false      // barra de sistema: una hilera, 2 recientes + 2 más usadas
+    readonly property var cuatro: {
+        const recientes = AppsState.recent.slice(0, 2)
+        return recientes.concat(AppsState.top.filter(a => !recientes.includes(a)).slice(0, 2))
+    }
+
     function spent(seconds) {
         const m = Math.round((seconds ?? 0) / 60)
         return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"
@@ -58,8 +64,23 @@ ColumnLayout {
         }
     }
 
-    StyledText { text: "Recientes"; color: Appearance.colors.colSubtext }
+    StyledText { visible: root.compacto; text: "Recientes y más usadas"; color: Appearance.colors.colSubtext }
     Row {
+        visible: root.compacto
+        spacing: 6
+        Repeater {
+            model: root.cuatro.length
+            delegate: App {
+                required property int index
+                width: (root.width - 18) / 4
+                appId: root.cuatro[index] ?? ""
+                note: index >= Math.min(2, AppsState.recent.length) ? root.spent(AppsState.usage[appId]) : ""
+            }
+        }
+    }
+    StyledText { visible: !root.compacto; text: "Recientes"; color: Appearance.colors.colSubtext }
+    Row {
+        visible: !root.compacto
         spacing: 6
         Repeater {
             model: AppsState.recent.length
@@ -70,8 +91,9 @@ ColumnLayout {
             }
         }
     }
-    StyledText { text: "Más usadas"; color: Appearance.colors.colSubtext }
+    StyledText { visible: !root.compacto; text: "Más usadas"; color: Appearance.colors.colSubtext }
     Row {
+        visible: !root.compacto
         spacing: 5
         Repeater {
             model: AppsState.top.length
@@ -84,7 +106,7 @@ ColumnLayout {
         }
     }
     StyledText {
-        visible: AppsState.top.length === 0
+        visible: AppsState.top.length === 0 && AppsState.recent.length === 0
         text: "Se irá llenando conforme uses tus apps."
         font.pixelSize: Appearance.font.pixelSize.smaller
         color: Appearance.colors.colSubtext

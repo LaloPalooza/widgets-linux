@@ -234,3 +234,29 @@ Video real con audio: `ronda5/ola-con-audio.mp4` (10 s).
 instalar "t" (8 módulos) en kitty: copia fotos, ola y la base DesktopWidget.qml, modifica 17 archivos con respaldo,
 Quickshell carga sin errores QML; ola y widget de fotos visibles (capturas 07 y 08). Comandos sudo respondidos con "No".
 - Hyprland: desenfoque de la ola y del widget, y que la ola no tape clics (aquí sway; su máscara es vacía).
+
+---
+
+# Ronda 6: administrador de tareas y barra de sistema (6 dic 2026)
+
+Instalado "Tareas" con el instalador (agregó y actualizó Sistema) sobre la instalación anterior con el monitor simulado.
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Barra de sistema como antes, sin las barras por hilo; apps en una hilera (2 + 2) | ✔ | 01 |
+| Pestaña "Tareas" junto a Terminal y Monitor; con 4 pestañas se compactan y todo queda clicable | ✔ | 02 |
+| Procesos: buscar "sleep", seleccionar y "Finalizar tarea" (el proceso terminó) | ✔ | 03, 04 |
+| Rendimiento: batería, medidores, carga, uso por hilo y discos | ✔ | 05 |
+| Inicio: apagar una línea de hypr/custom/execs.lua (queda «-- lalo-off ») y protegido lo de end-4 | ✔ | 06 |
+| `tareas/prueba.py` (Hyprland, autostart, servicios, procesos) y `prueba_instalador.py` (512 combinaciones) | ✔ | — |
+
+## Corregido durante la prueba
+- La primera reducción de la barra de sistema quitó demasiado; Lalo pidió volver a lo de antes y quitar solo los hilos.
+- La fila de hilos nunca ocupaba el ancho: el título de la sección y cada columna limitaban el ancho máximo.
+- Con 4 pestañas el contenido de la barra izquierda se salía de su fondo y ahí no llegaban los clics (interruptores).
+- El autostart del usuario no tenía prioridad sobre el del sistema, y un servicio apagado desaparecía de la lista.
+- Docker se detuvo dos veces en la VM; se agregó `herramientas/arrancar.sh` para levantar la sesión de prueba.
+
+## Sin probar
+- Servicios de usuario reales (aquí `systemctl --user` es un sustituto), autostart en una sesión real de Hyprland
+  (Hyprland no lo ejecuta solo; depende de cómo arranque la sesión en CachyOS), "Ubicación" (abre el gestor de archivos)
+  y prioridad baja desde la interfaz (sí en la prueba del motor).

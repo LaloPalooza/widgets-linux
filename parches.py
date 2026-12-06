@@ -169,6 +169,25 @@ def lateral(text):
                    ["Component { id: terminalTab; TerminalPanel {} }"])
 
 
+def lateral_tareas(text):
+    """Pestaña "Tareas" (administrador de tareas) junto a la terminal y al monitor, antes del traductor."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.tareas"], before=False)
+    text = _insert(text, r'^(?P<indent>[ \t]*)\.\.\.\(root\.translatorEnabled \? \[\{"icon"',
+                   ['{"icon": "browse_activity", "name": "Tareas"},'])
+    text = _insert(text, r"^(?P<indent>[ \t]*)\.\.\.\(root\.translatorEnabled \? \[translator\.createObject\(\)\]",
+                   ["tareasTab.createObject(),"])
+    # Si las pestañas no caben (p. ej. con "Monitor de temperatura"), la barra lateral solo recibe clics dentro de su
+    # fondo y el contenido quedaba fuera: entonces solo la pestaña activa muestra su nombre, las demás solo el icono.
+    text = _swap(text, r"tabButtonList: root\.tabButtonList\b", "tabButtonList: root.pestanasVisibles")
+    text = _insert(text, r"^(?P<indent>[ \t]*)property int tabCount: swipeView\.count$", [
+        "ToolbarTabBar { id: medidaPestanas; visible: false; tabButtonList: root.tabButtonList }",
+        "readonly property bool pestanasCompactas: medidaPestanas.implicitWidth > root.width - 2 * root.sidebarPadding - 32",
+        "readonly property var pestanasVisibles: pestanasCompactas ? root.tabButtonList.map((t, i) => "
+        "i === swipeView.currentIndex ? t : ({\"icon\": t.icon, \"name\": \"\"})) : root.tabButtonList"])
+    return _insert(text, r"^(?P<indent>[ \t]*)Component \{\n[ \t]*id: aiChat$",
+                   ["Component { id: tareasTab; TareasPanel {} }"])
+
+
 def lateral_fondo(text):
     """Barra lateral izquierda translúcida (SidebarLeft.qml), sin sombra opaca detrás."""
     text = _swap(_lalo(text), FONDO0, "color: Cristal.fondoIzquierda")
@@ -241,6 +260,7 @@ MODULOS = {
     "terminal": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral},
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
+    "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
 }
 
 

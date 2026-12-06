@@ -9,6 +9,8 @@ import QtQuick.Layouts
 ColumnLayout {
     id: root
 
+    property bool hilos: true          // barras por hilo (la barra de sistema no las muestra)
+
     readonly property var threads: SistemaState.cpu.threads ?? []
     readonly property real ghz: {
         const known = threads.filter(t => t.ghz)
@@ -134,6 +136,7 @@ ColumnLayout {
 
     // Uso y frecuencia de cada hilo
     RowLayout {
+        visible: root.hilos
         Layout.fillWidth: true
         spacing: 2
         Repeater {
@@ -144,6 +147,7 @@ ColumnLayout {
                 readonly property real use: root.threads[index]?.use ?? 0
                 readonly property var ghz: root.threads[index]?.ghz
                 Layout.fillWidth: true
+                Layout.maximumWidth: 10000      // si no, el máximo es el de su contenido y la fila no se reparte
                 spacing: 1
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter

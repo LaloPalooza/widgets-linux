@@ -42,9 +42,12 @@ NOMBRES = {
     "terminal": "Terminal (reemplaza la pestaña de IA de la barra izquierda)",
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
+    "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos, rendimiento, inicio)",
 }
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas"}
+# Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
+DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
 
 # (origen en el paquete, destino relativo a ~/.config). Un origen con * copia todos los que coincidan.
 COPIAS = {
@@ -58,6 +61,7 @@ COPIAS = {
     "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
+    "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
@@ -66,7 +70,8 @@ GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rt
              "ventanas": [f"{LW}/ventanas"],
              "terminal": [f"{LW}/tmux.conf"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
-             "ola": [f"{LW}/ola.json"]}
+             "ola": [f"{LW}/ola.json"],
+             "tareas": [f"{LW}/tareas-apagados.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
@@ -402,9 +407,10 @@ def instalar(simular):
     elegidos = elegir(ORDEN, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)")
     if not elegidos:
         return
-    if NECESITA_APARIENCIA & set(elegidos) and "apariencia" not in elegidos and "apariencia" not in estado["modulos"]:
-        say("Esos módulos necesitan «Apariencia común»; se agrega.", "a")
-        elegidos = ordenar(elegidos + ["apariencia"])
+    faltan = {d for m in elegidos for d in DEPENDE.get(m, ())} - set(elegidos) - set(estado["modulos"])
+    if faltan:
+        say("Esos módulos necesitan " + ", ".join(f"«{NOMBRES[d]}»" for d in ordenar(faltan)) + "; se agregan.", "a")
+        elegidos = ordenar(elegidos + list(faltan))
     modulos = ordenar(set(estado["modulos"]) | set(elegidos))
     aplicar(modulos, elegidos, simular)
 
@@ -418,10 +424,15 @@ def quitar_modulos(simular):
     if not quitar:
         return
     quedan = [m for m in estado["modulos"] if m not in quitar]
-    if "apariencia" in quitar and NECESITA_APARIENCIA & set(quedan):
-        say("Sin «Apariencia común» los demás módulos no cargan; se quitarán también: "
-            + ", ".join(m for m in quedan if m in NECESITA_APARIENCIA), "a")
-        quedan = [m for m in quedan if m not in NECESITA_APARIENCIA]
+    sueltos = []
+    while True:     # lo que depende de algo que se quita, también se quita
+        caen = [m for m in quedan if not DEPENDE.get(m, set()) <= set(quedan)]
+        if not caen:
+            break
+        sueltos += caen
+        quedan = [m for m in quedan if m not in caen]
+    if sueltos:
+        say("Sin lo que quitas estos módulos no cargan; se quitarán también: " + ", ".join(sueltos), "a")
         quitar = [m for m in estado["modulos"] if m not in quedan]
     if aplicar(quedan, [], simular) and not simular:
         if "ecualizador" in quitar:
