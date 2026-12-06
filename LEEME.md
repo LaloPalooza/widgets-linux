@@ -7,7 +7,7 @@
   respaldos, comandos sudo, paquetes básicos).
 - Opción **4) Fondo pixel art morado rosa**: descarga el original 4K de Wallhaven (9mjoy1, autor en ArtStation EaDPkK),
   comprueba su sha256, lo guarda en `~/Imágenes/Wallpapers/lalo-pixel-morado-rosa.png` y lo aplica con `switchwall.sh`;
-  sin el módulo rosa fija el color `#d790b3` para dar la misma combinación (primario `#884b6b`).
+  luego fija el color `#d790b3` (primario `#884b6b`) para que la combinación salga idéntica; «Fondo» en Ajustes → Colores lo vuelve automático.
 - Paquetes básicos (comandos que ejecuta Lalo): pacman → loupe, gnome-calculator, spotify-launcher, celluloid,
   file-roller, gnome-text-editor, papers, noto-fonts-emoji; AUR (paru) → brave-bin, localsend-bin y la suite Craft
   (artcraft-photocraft/vectorcraft/lightcraft/filmcraft-prebuilt/soundcraft/pdfcraft-bin, versiones tempranas).

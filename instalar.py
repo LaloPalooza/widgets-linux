@@ -877,8 +877,8 @@ def fondo_pixel(simular):
     if not run(["bash", str(switchwall), "--image", str(destino)]):
         say("switchwall.sh falló; el fondo quedó descargado.", "r")
         return
-    if "rosa" not in cargar_estado()["modulos"]:      # sin el módulo rosa, fijar el mismo color a mano
-        run(["bash", str(switchwall), "--color", FONDO_PIXEL["color"]])
+    # Siempre el mismo color, para que la combinación salga idéntica (en Ajustes → Colores, «Fondo» lo vuelve automático)
+    run(["bash", str(switchwall), "--color", FONDO_PIXEL["color"]])
     try:
         animado = json.loads((CONFIG / LW / "fondo-animado.json").read_text()).get("tipo")
     except (OSError, ValueError):
