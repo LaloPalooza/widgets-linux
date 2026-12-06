@@ -164,6 +164,8 @@ ShellRoot {
                         muted: true
                         autoPlay: true
                         fillMode: VideoOutput.PreserveAspectCrop
+                        onErrorOccurred: (codigo, texto) => root.avisar("No se pudo reproducir el video: " + texto
+                            + ". ¿Falta qt6-multimedia-ffmpeg?", true)
                     }
                 }
                 Loader {

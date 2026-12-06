@@ -64,6 +64,10 @@ quitar_lineas() { [ -f "$1" ] && grep -q -- "$MARCA\$" "$1" && respaldar "$1" &&
 instalar() {
     if ! command -v qs >/dev/null 2>&1; then echo "No encuentro Quickshell (qs). No se instaló nada."; return 1; fi
     [ -x "$CFG/quickshell/ii/scripts/colors/switchwall.sh" ] || echo "Aviso: no encontré switchwall.sh de end-4; los colores no seguirán al fondo."
+    if command -v pacman >/dev/null 2>&1 && ! pacman -Q qt6-multimedia-ffmpeg >/dev/null 2>&1; then
+        echo "Falta el motor de video de Qt (sin él los fondos de video no se ven). Ejecútalo tú:"
+        echo "  sudo pacman -S --needed qt6-multimedia-ffmpeg"
+    fi
     mkdir -p "$DEST/shaders" "$APPS"
     cambiados=""
     for f in $(cd "$TMP" && find shell.qml fondos.py shaders -type f); do
