@@ -40,8 +40,11 @@ Singleton {
             onRead: data => {
                 const crudos = data.split(";").filter(p => p.length).map(p => Math.min(1, saved.sensibilidad * parseFloat(p) / 1000))
                 const antes = root.niveles
-                const s = saved.suavidad
-                root.niveles = crudos.map((v, i) => isNaN(v) ? 0 : (antes[i] ?? 0) * s + v * (1 - s))
+                const s = saved.suavidad * saved.suavidad      // a 30 cuadros/s: misma sensación que «suavidad» a 60
+                const nuevos = crudos.map((v, i) => isNaN(v) ? 0 : (antes[i] ?? 0) * s + v * (1 - s))
+                // Sin cambio visible (silencio, pausa entre pistas): no redibujar la barra
+                if (nuevos.length === antes.length && nuevos.every((v, i) => Math.abs(v - antes[i]) < 0.004)) return
+                root.niveles = nuevos
             }
         }
     }

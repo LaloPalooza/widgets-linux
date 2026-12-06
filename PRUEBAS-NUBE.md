@@ -365,3 +365,6 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
   ofrece quitar el ícono viejo `lalo-fondos.desktop` (módulo 10) y reiniciar la app si estaba corriendo.
 - Confirmado por Lalo en la laptop (Hyprland): `vigilar` da `{"eDP-1": 0.96}` con una ventana encima y la app
   de fondos queda en 0.0 % de CPU (pausada). end-4 (`qs -c ii`) usa por su cuenta ~20-28 %.
+- Consumo de end-4 en la laptop con música: hilo principal ~10 % + dibujo ~5 %, por la ola (cava a 60 cuadros/s).
+  Cambio: cava a 30 cuadros/s (la suavidad se ajusta para que se sienta igual) y no se redibuja si los niveles
+  no cambian. En la nube, con música: end-4 de 18.6 % a 10.7 % de CPU. La ola se sigue viendo (`ronda12/05`).
