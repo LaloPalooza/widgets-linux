@@ -25,6 +25,9 @@ terminate called after throwing an instance of 'std::runtime_error'
   what():  CBackend::create() failed!
 ```
 La VM (Firecracker) no tiene `/dev/dri` ni módulos del kernel (no hay `vkms`), y sin un dispositivo DRM Aquamarine no tiene backend.
+Reintento (6 dic 2026) como usuario `lalo`, anidado en sway: DRM falla (sin seat ni `/dev/dri`) y el backend Wayland
+da `Missing protocols` / `Cannot open backend: no allocator available` (sway con pixman no ofrece dmabuf). El kernel de la VM
+no tiene DRM (`/sys/class/drm` no existe), así que no hay forma de darle un asignador. Los botones de ventana (hyprbars) siguen sin probar.
 `Hyprland --verify-config` sí corre: la configuración Lua **con** los parches da `config ok`.
 
 ## Qué se ejecutó y resultado
