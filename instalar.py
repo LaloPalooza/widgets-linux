@@ -14,6 +14,7 @@ import difflib
 import fnmatch
 import hashlib
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -42,9 +43,11 @@ NOMBRES = {
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
     "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos e inicio)",
+    "menu": "Menú de apps estilo Windows 11 (tecla Super, centrado)",
+    "botones": "Botones de ventana: minimizar, maximizar y cerrar (plugin hyprbars)",
 }
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu"}
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
 
@@ -59,6 +62,8 @@ COPIAS = {
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
+    "menu": [("menu/qml/*.qml", f"{QS}/menu/")],
+    "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
@@ -71,6 +76,9 @@ GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
     "multimedia": [("pkg", "cava", "sudo pacman -S --needed cava", "espectro del menú multimedia")],
+    "botones": [("pkg", "cmake", "sudo pacman -S --needed cmake meson cpio pkgconf git gcc", "compilar el plugin hyprbars"),
+                ("hyprbars", "hyprbars", "hyprpm update; and hyprpm add https://github.com/hyprwm/hyprland-plugins; and hyprpm enable hyprbars",
+                 "plugin de barras de título (hyprpm pide la contraseña)")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -335,6 +343,9 @@ def tiene(tipo, que):
         return subprocess.run(["pacman", "-Q", que], capture_output=True).returncode == 0
     if tipo == "archivo":
         return Path(que).exists()
+    if tipo == "hyprbars":
+        r = subprocess.run(["hyprpm", "list"], capture_output=True, text=True) if shutil.which("hyprpm") else None
+        return bool(r and re.search(r"hyprbars\W+enabled:\W+(true|✔)", re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)))
     return Path(f"/sys/module/{que}").exists()
 
 
@@ -355,6 +366,10 @@ def comandos_sudo(modulos, simular):
             continue
         if tipo == "archivo":
             run(["sudo", "tee", que], input=b"drivetemp\n", stdout=subprocess.DEVNULL)
+        elif tipo == "hyprbars":           # hyprpm compila el plugin y pide la contraseña él mismo
+            for paso in cmd.split("; and "):
+                if not run(paso.split()):
+                    break
         else:
             run(cmd.split())
 

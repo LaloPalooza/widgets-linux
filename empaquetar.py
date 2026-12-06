@@ -12,7 +12,7 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "noticias/qml/*.qml", "noticias/noticias.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
             "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf",
-            "tareas/qml/*.qml", "tareas/tareas.py"]
+            "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh"]
 
 
 def version():

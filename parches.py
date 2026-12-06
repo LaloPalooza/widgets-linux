@@ -149,6 +149,18 @@ def familia_fotos(text):
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: FotosEscritorio {} }"])
 
 
+def familia_menu(text):
+    """Menú de apps estilo Windows 11 (centrado)."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.menu"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: MenuApps {} }"])
+
+
+def vista_sin_super(text):
+    """La tecla Super abre el menú de apps: la vista general de end-4 suelta el IPC "search"
+    (sigue con Super+Tab y sus atajos globales)."""
+    return _swap(text, r'target: "search"', 'target: "vistaGeneral"')
+
+
 def familia_ola(text):
     """Ola que cuelga de la barra y se mueve con el audio."""
     text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.ola"], before=False)
@@ -239,6 +251,22 @@ def ventanas(text):
                    f'print(e) end end {LUA_MARK}\n')
 
 
+def botones(text):
+    """Barra de título con minimizar/maximizar/cerrar (hyprbars) al final de ~/.config/hypr/custom/keybinds.lua."""
+    if text and not text.endswith("\n"):
+        text += "\n"
+    return text + ('do local ok, e = pcall(require, "custom.lalo-botones"); if not ok then print(e) end end '
+                   f'{LUA_MARK}\n')
+
+
+def botones_arranque(text):
+    """Carga el plugin hyprbars al iniciar Hyprland (hyprpm) y recarga la configuración para que tome los botones."""
+    if text and not text.endswith("\n"):
+        text += "\n"
+    return text + ('hl.on("hyprland.start", function () hl.exec_cmd("hyprpm reload -n && hyprctl reload") end) '
+                   f'{LUA_MARK}\n')
+
+
 def quitar(text):
     kept = "".join(l for l in text.splitlines(True) if not l.rstrip().endswith((MARK, LUA_MARK)))
     return kept.replace(OFF, "")
@@ -269,6 +297,8 @@ MODULOS = {
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
+    "menu": {_FAMILIA: familia_menu, _II + "overview/Overview.qml": vista_sin_super},
+    "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
 }
 
 
