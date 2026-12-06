@@ -243,5 +243,17 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   cuando se frena o termina. Estado: `/var/lib/lalo-actualizador/estado.json`; registro: `/var/log/lalo-actualizador.log`.
 - No actualiza paquetes del AUR (Brave, Craft, Chrome): eso sigue con `paru`.
 
+## 13. asistente: Luna, solo para la ZBook (probada en la nube; NO va todavía en el paquete)
+- `luna.py` (servicio de usuario `lalo-luna`), panel en la barra superior (`BarLuna`, `LunaPanel`, `LunaAjustes`),
+  Super+Alt+L. Oye «Oye Luna» (Vosk), transcribe con faster-whisper, piensa con Ollama (`qwen3:8b`, sin modo «pensar»)
+  y habla con Piper. Apagar el micrófono apaga la voz.
+- Herramientas: buscar_paquete, buscar_web, leer_pagina, abrir, ejecutar. Ejecutar siempre pide permiso (botón o «sí» por
+  voz); lo que necesita root usa `pkexec` (el diálogo de contraseña del sistema). La contraseña nunca se guarda.
+- El historial guarda también las llamadas a herramientas y sus resultados (si solo guardara el texto, el modelo aprendía a
+  decir «ya lo hice» sin hacerlo). Si aun así dice que hizo algo sin herramienta, se le avisa una vez; si insiste, Luna
+  responde «No llegué a hacerlo» y lo inventado no se guarda.
+- Voz: `entrenar-voz.sh` entrena la voz de Marlene en la GPU (8 a 12 h; se puede cortar y continuar). En piper1-gpl
+  `71d01e8` se apaga UTMOS y se quita el guardado por `val_mos`: si UTMOS no carga, ese guardado detenía el entrenamiento.
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

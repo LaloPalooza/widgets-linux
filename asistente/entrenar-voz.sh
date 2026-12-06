@@ -26,7 +26,19 @@ if [ ! -d "$D/piper1-gpl/.git" ]; then
     git clone https://github.com/OHF-Voice/piper1-gpl "$D/piper1-gpl"
 fi
 git -C "$D/piper1-gpl" fetch -q --depth 1 origin "$PIPER_COMMIT" 2>/dev/null || true
-git -C "$D/piper1-gpl" checkout -q "$PIPER_COMMIT"
+git -C "$D/piper1-gpl" checkout -q --force "$PIPER_COMMIT"
+# En esta versión, si el evaluador UTMOS no carga (se baja de GitHub con torch.hub), el guardado por «val_mos» detiene
+# el entrenamiento al final de la primera época. Se apaga UTMOS y se quita ese guardado; quedan los 5 mejores por
+# «val_mel» y el último (last.ckpt).
+"${PYTHON:-python3}" - "$D/piper1-gpl/src/piper_tts/train/__main__.py" <<'PY'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+n = re.sub(r"\n        ModelCheckpoint\(\n            monitor=\"val_mos\",.*?\n        \),", "", s, count=1, flags=re.S)
+if n == s and 'monitor="val_mos"' in s:
+    sys.exit("No pude quitar el guardado por val_mos de Piper")
+open(p, "w").write(n)
+PY
 
 paso "2/6 Entorno de Python (PyTorch con CUDA; la primera vez descarga ~3 GB)"
 for c in cmake ninja gcc git; do
@@ -65,7 +77,7 @@ ULTIMO=$(ls -t "$SALIDA"/lightning_logs/version_*/checkpoints/last.ckpt 2>/dev/n
 set -- --data.voice_name luna --data.csv_path "$CSV" --data.audio_dir "$ORIGEN/marlene" \
        --data.espeak_voice es-419 --data.cache_dir "$D/cache" --data.config_path "$D/luna.onnx.json" \
        --data.batch_size "$LOTE" --model.sample_rate 22050 --trainer.default_root_dir "$SALIDA" \
-       --trainer.max_epochs "$EPOCAS"
+       --trainer.max_epochs "$EPOCAS" --model.mos_metric none
 if [ "$PRUEBA" = 1 ]; then
     set -- "$@" --trainer.accelerator cpu --trainer.max_epochs 1 --data.batch_size 4 --data.num_workers 1
 else

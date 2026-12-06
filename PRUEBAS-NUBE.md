@@ -441,3 +441,32 @@ por noticia aquí. Con ejemplos en el texto de la pregunta el modelo marcaba tod
 
 Sin probar: `instalar-sistema.sh` (sin systemd en el contenedor), el temporizador, polkit y los botones lanzando el servicio, snapper,
 el modelo `qwen2.5:1.5b` en la ASUS (tiempo y memoria).
+
+## Instalador maestro y Luna (6-7 dic 2026, rama `lalo/ligera`)
+Instalador maestro (CachyOS nuevo con KDE → end-4 → colección):
+- Contenedor Arch limpio (sin end-4), usuario normal, respuestas tecleadas por una pty: el menú detecta que falta end-4,
+  lo descarga en `21733c3` (con su submódulo) y abre `./setup install`; end-4 detecta Arch, pide sudo y empieza las
+  dependencias.
+- **Detenido por la red de la nube:** los paquetes del AUR de end-4 bajan archivos de GitHub (archive/raw, que redirigen a otros
+  servidores) y de `events.ccc.de`; el proxy responde 403 (18 paquetes). No llegó a instalar Hyprland ni Quickshell. En la laptop
+  esos servidores no están bloqueados. El contenedor se borró.
+- Corregido: sin entrada (terminal cerrada) el instalador repetía «Elige 1 o 2» para siempre; ahora sale. Si se abre como root
+  avisa (end-4 se niega).
+- El paquete no lleva ningún archivo de Luna. `prueba_instalador.py`: 65 674 combinaciones OK.
+- Sin probar: la instalación completa de end-4, KDE y SDDM, Hyprland después de instalar.
+
+Luna en end-4 (contenedor `arch`):
+- Panel: escribir, enviar, tarjeta de permiso, «Permitir» → «Ejecutando» → resultado; dos acciones seguidas en la misma
+  conversación (crear `/tmp/luna-prueba.txt` y agregarle una línea): el archivo quedó con «hola» y «mundo».
+  Capturas `pruebas-nube/luna/01-permiso.png` y `02-segunda-accion.png`.
+- Corregido: qwen2.5:7b decía «He añadido la línea» sin llamar a la herramienta (el historial solo guardaba textos). Comparación
+  con historial limpio, 3 intentos por pedido: qwen2.5:7b usó la herramienta en 9 de 15 casos, qwen3:8b en 15 de 15 (y no la usó
+  para «¿Qué hora es?»). Modelo por defecto: `qwen3:8b`.
+- Corregido: el recuadro del resultado anterior seguía visible con una petición nueva.
+- Entrenamiento de voz (`PRUEBA=1`, CPU, 24 frases, 1 época): completo hasta exportar `luna-prueba.onnx`, que genera audio.
+  Corregido: el guardado por `val_mos` detenía el entrenamiento (UTMOS no se pudo bajar desde la nube).
+- Nota de la prueba: `wtype` pierde la primera letra y un clic sin mover antes el puntero no lo toma el botón; con teclado y
+  ratón reales no pasa (en la tercera petición se escribió un espacio inicial).
+- Sin probar: GPU, el entrenamiento real (horas), `pkexec`, la búsqueda web desde la nube, el servicio de systemd,
+  la velocidad de qwen3:8b en la Quadro T1000 (4 GB: parte del modelo va en la CPU).
+

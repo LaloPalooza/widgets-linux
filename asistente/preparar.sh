@@ -4,8 +4,8 @@
 set -eu
 ORIGEN=$(cd "$(dirname "$0")" && pwd)
 DATOS=${XDG_DATA_HOME:-$HOME/.local/share}/lalo-widgets/luna
-MODELO=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('modelo','qwen2.5:7b'))" \
-         "$HOME/.config/lalo-widgets/luna.json" 2>/dev/null || echo qwen2.5:7b)
+MODELO=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1])).get('modelo','qwen3:8b'))" \
+         "$HOME/.config/lalo-widgets/luna.json" 2>/dev/null || echo qwen3:8b)
 mkdir -p "$DATOS/vosk" "$DATOS/voz" "$DATOS/saludos"
 
 echo "== Entorno de Python (Vosk, Whisper, Piper)"

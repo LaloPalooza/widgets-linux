@@ -41,7 +41,7 @@ DEFECTO = {
     "nombre": "Lalo",
     "escucha": True,            # «Oye Luna» (además del micrófono encendido)
     "voz": "hablado",           # siempre | hablado (solo si le hablaste) | nunca
-    "modelo": "qwen2.5:7b",
+    "modelo": "qwen3:8b",
     "whisper": "small",
     "bienvenida": True,         # primer inicio del día
     "volumen": 0.9,
@@ -474,6 +474,21 @@ def rms(pcm):
 
 # ---------------------------------------------------------------- Luna
 
+_HECHOS = ("cread|abiert|instalad|borrad|eliminad|ejecutad|escrit|añadid|agregad|guardad|movid|copiad|descargad|"
+           "cambiad|configurad|reiniciad|actualizad|apagad|encendid|cerrad|renombrad|desinstalad|activad|desactivad")
+NARRA_ACCION = re.compile(
+    r"\b(abriendo|creando|escribiendo|instalando|ejecutando|borrando|eliminando|moviendo|copiando|descargando|"
+    r"añadiendo|agregando|guardando|cambiando|configurando|reiniciando|desinstalando)\b|"
+    r"\blo (crear|abrir|instalar|borrar|ejecutar|agregar|añadir)[eé]\b|"
+    r"\bvoy a (crear|abrir|instalar|borrar|ejecutar|escribir|cambiar|agregar|añadir)\b|"
+    r"\b(listo|ya|he|hemos|ya he|lo he|la he|los he|las he|te he|se ha)[,.]?\s+(" + _HECHOS + r")[oa]s?\b|"
+    r"\b(ya )?(quedó|está) (cread|abiert|instalad|borrad|listo)", re.I)
+NO_HECHO = "No llegué a hacerlo: no se ejecutó nada. ¿Me lo pides otra vez con otras palabras?"
+AVISO_SIN_HERRAMIENTA = ("[Aviso del sistema, no del usuario] No llamaste a ninguna herramienta, así que no se hizo nada. "
+                         "Si te pidieron una acción en la laptop, llama ahora a la herramienta (ejecutar o abrir) con el "
+                         "comando exacto. Si no hacía falta ninguna acción, responde otra vez sin decir que hiciste algo.")
+
+
 class Luna:
     def __init__(self):
         self.clientes = set()
@@ -515,13 +530,14 @@ class Luna:
 
     def _cargar_historial(self):
         try:
-            return json.loads(HISTORIAL.read_text())[-40:]
+            return json.loads(HISTORIAL.read_text())[-60:]
         except (OSError, ValueError):
             return []
 
     def _guardar_historial(self):
         HISTORIAL.parent.mkdir(parents=True, exist_ok=True)
-        HISTORIAL.write_text(json.dumps(self.historial[-40:], ensure_ascii=False))
+        self.historial = self.historial[-60:]
+        HISTORIAL.write_text(json.dumps(self.historial, ensure_ascii=False))
 
     def saludo_panel(self, conexion):
         visibles = [m for m in self.historial if m["role"] in ("user", "assistant") and m.get("content")]
@@ -563,7 +579,8 @@ class Luna:
             self.estado("pensando")
             hablar = {"siempre": True, "nunca": False}.get(ajustes()["voz"], por_voz)
             try:
-                respuesta = self._conversar(por_voz)
+                respuesta, turno = self._conversar(por_voz)
+                self.historial += turno
             except Exception as e:
                 log("cerebro:", e)
                 respuesta = f"Perdón, no pude pensar la respuesta: {e}"
@@ -595,7 +612,8 @@ class Luna:
         cuerpo = json.dumps({"model": a["modelo"], "messages": mensajes, "stream": True,
                              "tools": [h for h in HERRAMIENTAS if a["internet"] or "web" not in h["function"]["name"]
                                        and h["function"]["name"] != "leer_pagina"],
-                             "options": {"temperature": 0.4, "num_ctx": 8192}, "keep_alive": "20m"}).encode()
+                             "options": {"temperature": 0.4, "num_ctx": 8192}, "keep_alive": "20m",
+                             "think": False}).encode()       # qwen3 «piensa» antes de responder: más lento y no sirve aquí
         pedido = urllib.request.Request(a["ollama"] + "/api/chat", data=cuerpo, headers={"Content-Type": "application/json"})
         texto, llamadas = "", []
         with urllib.request.urlopen(pedido, timeout=600) as r:
@@ -612,18 +630,39 @@ class Luna:
         return texto, llamadas
 
     def _conversar(self, por_voz):
-        mensajes = [{"role": "system", "content": self.sistema()}] + self.historial[-20:]
+        """Devuelve (respuesta, mensajes de herramientas de este turno). Las llamadas y sus resultados se guardan en el
+        historial: si solo quedara el texto («Listo, lo creé»), el modelo aprendería a narrar sin usar herramientas."""
+        previos = self.historial[-24:]
+        while previos and previos[0]["role"] != "user":       # no empezar a media llamada a herramienta
+            previos = previos[1:]
+        mensajes = [{"role": "system", "content": self.sistema()}] + previos
+        turno = []
+        usadas, avisada = False, False
         for _ in range(6):
             texto, llamadas = self._ollama(mensajes, transmitir=True)
             if not llamadas:
-                return texto.strip()
-            mensajes.append({"role": "assistant", "content": texto, "tool_calls": llamadas})
+                # Los modelos pequeños a veces narran la acción («Abriendo el archivo…», «Listo, lo creé») sin llamar a
+                # ninguna herramienta: no se hizo nada. Se les avisa una vez para que llamen a la herramienta.
+                if not usadas and NARRA_ACCION.search(texto):
+                    if avisada:                 # insistió: no se guarda lo inventado para que no lo imite después
+                        log("volvió a narrar:", texto[:120])
+                        return NO_HECHO, turno
+                    avisada = True
+                    log("narró sin herramienta:", texto[:120])
+                    mensajes.append({"role": "assistant", "content": texto})
+                    mensajes.append({"role": "user", "content": AVISO_SIN_HERRAMIENTA})
+                    continue
+                return texto.strip(), turno
+            usadas = True
+            nuevos = [{"role": "assistant", "content": texto, "tool_calls": llamadas}]
             for llamada in llamadas:
                 f = llamada.get("function", {})
                 resultado = self._herramienta(f.get("name", ""), f.get("arguments") or {}, por_voz)
-                mensajes.append({"role": "tool", "content": json.dumps(resultado, ensure_ascii=False)[:6000],
-                                 "tool_name": f.get("name", "")})
-        return "Me enredé con demasiados pasos. ¿Lo intentamos de otra forma?"
+                nuevos.append({"role": "tool", "content": json.dumps(resultado, ensure_ascii=False)[:6000],
+                               "tool_name": f.get("name", "")})
+            mensajes += nuevos
+            turno += [dict(m, content=m["content"][:1500]) if m["role"] == "tool" else m for m in nuevos]
+        return "Me enredé con demasiados pasos. ¿Lo intentamos de otra forma?", turno
 
     def _herramienta(self, nombre, args, por_voz):
         log("herramienta:", nombre, args)

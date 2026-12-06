@@ -113,7 +113,7 @@ ColumnLayout {
         Layout.fillHeight: false
         Layout.fillWidth: true
         implicitHeight: 36
-        text: root.a.modelo ?? "qwen2.5:7b"
+        text: root.a.modelo ?? "qwen3:8b"
         onEditingFinished: if (text.trim()) LunaState.guardarAjuste("modelo", text.trim())
     }
     StyledText {

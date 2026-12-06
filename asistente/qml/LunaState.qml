@@ -66,6 +66,7 @@ Singleton {
             break
         case "mensaje":
             parcial = ""; herramienta = ""
+            if (m.rol === "usuario") resultado = null       // el resultado anterior no es de esta petición
             mensajesModelo.append({ rol: m.rol, texto: m.texto })
             break
         case "parcial": parcial = m.texto; break

@@ -600,7 +600,7 @@ def despues(modulos, nuevos, simular):
         subprocess.Popen(["qs", "-n", "-d", "-c", "lalo-fondos"], env=dict(os.environ, LALO_FONDOS_OCULTO="1"),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "asistente" in nuevos and not simular:
-        say("Luna: bajar sus modelos (~1 GB de voz y oído + ~4.7 GB de la IA) y encender su servicio (sin sudo).", "b")
+        say("Luna: bajar sus modelos (~1 GB de voz y oído + ~5.2 GB de la IA) y encender su servicio (sin sudo).", "b")
         say("Necesita Ollama: si aún no lo instalas, primero los comandos con sudo de abajo y luego la opción 5 → 7.", "g")
         if ask("¿Preparar Luna ahora?"):
             run(["sh", str(lw / "asistente/preparar.sh")])
