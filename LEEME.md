@@ -148,7 +148,8 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
 ## 10. fondos (versión sencilla, sin estilo definitivo; probado en la nube, NO en la laptop)
 - qml/* -> ~/.config/quickshell/ii/modules/ii/fondos/ ; fondos.py -> ~/.config/lalo-widgets/fondos.py
 - parches.familia_fondos (carga FondosVentana) y parches.reglas_fondos (ventana "Fondos de pantalla" flotante y centrada)
-- Abrir: `qs -c ii ipc call fondos toggle` (falta lanzador o atajo: pendiente de aprobación)
+- Abrir: lanzador «Fondos de pantalla» del menú de apps (~/.local/share/applications/lalo-fondos.desktop, lo crea
+  el instalador y lo borra al quitar el módulo) o `qs -c ii ipc call fondos toggle`
 - Internet: Wallhaven (sin cuenta, solo contenido apto, categorías general y anime, mínimo 1920x1080); vacío = más populares;
   al llegar al final carga la página siguiente. Mis fondos: ~/Imágenes/Wallpapers (la carpeta del selector de end-4)
 - Vista previa con miniatura, resolución, peso y colores; Descargar (original) y Aplicar (descarga si hace falta y usa

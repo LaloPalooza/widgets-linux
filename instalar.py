@@ -75,6 +75,12 @@ GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rt
              "ola": [f"{LW}/ola.json"],
              "tareas": [f"{LW}/tareas-apagados.json"]}
 
+# Lanzador del selector de fondos en el menú de apps (fuera de ~/.config)
+LANZADOR_FONDOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications/lalo-fondos.desktop"
+TEXTO_LANZADOR_FONDOS = ("[Desktop Entry]\nType=Application\nName=Fondos de pantalla\n"
+                         "Comment=Buscar, previsualizar y aplicar fondos (Wallhaven)\n"
+                         "Exec=qs -c ii ipc call fondos toggle\nIcon=preferences-desktop-wallpaper\nCategories=Settings;\n")
+
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
     "ecualizador": [("pkg", "swh-plugins", "sudo pacman -S --needed swh-plugins", "compresor del ecualizador (sin él, el EQ funciona igual)")],
@@ -382,6 +388,10 @@ def despues(modulos, nuevos, simular):
             run([sys.executable, str(lw / "eq.py"), "write"])
             run(["systemctl", "--user", "daemon-reload"])
             run(["systemctl", "--user", "enable", "--now", "lalo-eq"])
+    if "fondos" in modulos and not simular and not LANZADOR_FONDOS.exists():
+        LANZADOR_FONDOS.parent.mkdir(parents=True, exist_ok=True)
+        LANZADOR_FONDOS.write_text(TEXTO_LANZADOR_FONDOS)
+        say("Lanzador «Fondos de pantalla» agregado al menú de apps.", "v")
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
         say("Errores de configuración de Hyprland (debe salir vacío o «no errors»):", "b")
         run(["hyprctl", "configerrors"])
@@ -439,6 +449,8 @@ def quitar_modulos(simular):
     if aplicar(quedan, [], simular) and not simular:
         if "ecualizador" in quitar:
             run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
+        if "fondos" in quitar and LANZADOR_FONDOS.exists() and LANZADOR_FONDOS.read_text() == TEXTO_LANZADOR_FONDOS:
+            LANZADOR_FONDOS.unlink()        # solo el nuestro; los fondos descargados no se tocan
         generados = [g for m in quitar for g in GENERADOS.get(m, []) if (CONFIG / g).exists()]
         if generados:
             say("Archivos generados al usar estos módulos (tus ajustes guardados):")
