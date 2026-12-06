@@ -65,7 +65,7 @@ contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de 
 `parches.py` ya va por módulo (`MODULOS`, `aplicar()`): cada archivo se recalcula desde su versión limpia
 (`quitar()`) con los módulos instalados, así quitar uno conserva los demás y la pestaña "Monitor de temperatura".
 Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (256 combinaciones).
-Fotos y ola aún NO están en `dist/` (esperan el visto bueno de Lalo).
+Fotos y ola ya están en `dist/` (aprobados por Lalo el 6 dic 2026).
 
 ## Orden de instalación (uno por uno; no seguir si el anterior falla)
 Destinos exactos en `LEEME.md`.

@@ -227,5 +227,10 @@ Video real con audio: `ronda5/ola-con-audio.mp4` (10 s).
 
 ## Sin probar
 - Google Drive (rclone) y Google Fotos (selector) reales: la red de la VM bloquea Google y no hay credenciales.
-- Selector de carpetas del sistema (kdialog/zenity) y el instalador real con fotos/ola (solo con montar.py).
+- Selector de carpetas del sistema (kdialog/zenity).
+
+## Instalador con fotos y ola (6 dic 2026)
+`dist/lalo-widgets-instalador.sh` regenerado. Prueba real: end-4 limpio + monitor simulado, abrir el archivo descargado,
+instalar "t" (8 módulos) en kitty: copia fotos, ola y la base DesktopWidget.qml, modifica 17 archivos con respaldo,
+Quickshell carga sin errores QML; ola y widget de fotos visibles (capturas 07 y 08). Comandos sudo respondidos con "No".
 - Hyprland: desenfoque de la ola y del widget, y que la ola no tape clics (aquí sway; su máscara es vacía).
