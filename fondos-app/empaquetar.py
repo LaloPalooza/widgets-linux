@@ -9,69 +9,99 @@ import time
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-ARCHIVOS = {"shell.qml": AQUI / "shell.qml", "fondos.py": AQUI.parent / "fondos/fondos.py"}   # el motor es el mismo del módulo
+
+
+def archivos():
+    lista = {"shell.qml": AQUI / "shell.qml", "fondos.py": AQUI / "fondos.py"}
+    for f in sorted((AQUI / "shaders").glob("*.frag*")):          # fuente .frag y compilado .frag.qsb
+        lista[f"shaders/{f.name}"] = f
+    return lista
+
 
 CABECERA = r'''#!/bin/sh
-# Instalador de «Fondos de pantalla» (app independiente: qs -c lalo-fondos) · versión @VERSION@
-# Instala en ~/.config/quickshell/lalo-fondos/ y crea el lanzador en el menú de apps. Sin sudo.
-# Pregunta antes de sobrescribir o borrar (por defecto No) y respalda lo que reemplaza.
+# Instalador de «Fondos de pantalla» (fondos animados e interactivos; app propia: qs -c lalo-fondos) · versión @VERSION@
+# Instala en ~/.config/quickshell/lalo-fondos/, crea el lanzador en el menú de apps y, si aceptas, añade a
+# ~/.config/hypr/custom/ el arranque al iniciar sesión y la regla de ventana flotante (líneas marcadas «-- lalo-fondos»).
+# Sin sudo. Pregunta antes de sobrescribir o borrar (por defecto No) y respalda lo que cambia.
 set -eu
 VERSION="@VERSION@"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DEST="$CFG/quickshell/lalo-fondos"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 LANZADOR="$APPS/lalo-fondos-app.desktop"
+EXECS="$CFG/hypr/custom/execs.lua"
+REGLAS="$CFG/hypr/custom/rules.lua"
+MARCA="-- lalo-fondos"
 RESPALDO="$CFG/lalo-widgets/respaldos/fondos-$(date +%Y-%m-%d_%H%M%S)"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 pregunta() { printf '%s [s/N] ' "$1"; read -r r || r=""; case "$r" in s|S|si|sí|Si|Sí) return 0;; *) return 1;; esac; }
+respaldar() { mkdir -p "$RESPALDO"; cp -p "$1" "$RESPALDO/$(echo "$1" | sed "s|^$HOME/||; s|/|_|g")"; }
 
 sed '1,/^__PAQUETE__$/d' "$0" | base64 -d | tar -xzf - -C "$TMP"
 cat > "$TMP/lanzador.desktop" <<FIN
 [Desktop Entry]
 Type=Application
 Name=Fondos de pantalla
-Comment=Buscar, previsualizar y aplicar fondos (Wallhaven)
+Comment=Fondos animados e interactivos (videos y shaders)
 Exec=sh -c "qs -c lalo-fondos ipc call fondos open >/dev/null 2>&1 || qs -n -d -c lalo-fondos"
 Icon=preferences-desktop-wallpaper
 Categories=Settings;
 FIN
+ARRANQUE='hl.on("hyprland.start", function () hl.exec_cmd("LALO_FONDOS_OCULTO=1 qs -n -d -c lalo-fondos") end) '"$MARCA"
+REGLA1='hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, float = true }) '"$MARCA"
+REGLA2='hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true }) '"$MARCA"
 
-respaldar() { mkdir -p "$RESPALDO"; cp -p "$1" "$RESPALDO/"; echo "  respaldo: $RESPALDO/$(basename "$1")"; }
+poner_lineas() {   # archivo línea...  (añade al final las que falten)
+    f="$1"; shift
+    [ -f "$f" ] && respaldar "$f"
+    mkdir -p "$(dirname "$f")"; touch "$f"
+    for l in "$@"; do grep -qxF "$l" "$f" || printf '%s\n' "$l" >> "$f"; done
+}
+quitar_lineas() { [ -f "$1" ] && grep -q -- "$MARCA\$" "$1" && respaldar "$1" && sed -i "/ $MARCA\$/d" "$1" || true; }
 
 instalar() {
     if ! command -v qs >/dev/null 2>&1; then echo "No encuentro Quickshell (qs). No se instaló nada."; return 1; fi
-    [ -x "$CFG/quickshell/ii/scripts/colors/switchwall.sh" ] || echo "Aviso: no encontré switchwall.sh de end-4; «Aplicar» dará error."
-    mkdir -p "$DEST" "$APPS"
-    for f in shell.qml fondos.py; do
-        if [ -f "$DEST/$f" ] && ! cmp -s "$TMP/$f" "$DEST/$f"; then
-            if pregunta "Ya existe $DEST/$f y es distinto. ¿Sobrescribirlo? (se respalda)"; then respaldar "$DEST/$f"; else echo "  se deja: $f"; continue; fi
-        fi
+    [ -x "$CFG/quickshell/ii/scripts/colors/switchwall.sh" ] || echo "Aviso: no encontré switchwall.sh de end-4; los colores no seguirán al fondo."
+    mkdir -p "$DEST/shaders" "$APPS"
+    cambiados=""
+    for f in $(cd "$TMP" && find shell.qml fondos.py shaders -type f); do
+        if [ -f "$DEST/$f" ] && ! cmp -s "$TMP/$f" "$DEST/$f"; then respaldar "$DEST/$f"; cambiados="$cambiados $f"; fi
         cp "$TMP/$f" "$DEST/$f"
     done
+    [ -n "$cambiados" ] && echo "Actualizado (versión anterior respaldada en $RESPALDO):$cambiados"
     chmod +x "$DEST/fondos.py"
-    if [ -f "$LANZADOR" ] && ! cmp -s "$TMP/lanzador.desktop" "$LANZADOR"; then
-        if pregunta "El lanzador ya existe y es distinto. ¿Sobrescribirlo? (se respalda)"; then respaldar "$LANZADOR"; cp "$TMP/lanzador.desktop" "$LANZADOR"; fi
-    else
-        cp "$TMP/lanzador.desktop" "$LANZADOR"
+    cmp -s "$TMP/lanzador.desktop" "$LANZADOR" 2>/dev/null || { [ -f "$LANZADOR" ] && respaldar "$LANZADOR"; cp "$TMP/lanzador.desktop" "$LANZADOR"; }
+    echo "Instalado en $DEST. Lanzador: «Fondos de pantalla» en el menú de apps."
+    if ! grep -qF "$MARCA" "$EXECS" 2>/dev/null; then
+        echo "Para que el fondo animado vuelva al iniciar sesión hay que añadir una línea a $EXECS"
+        echo "  $ARRANQUE"
+        pregunta "¿Añadirla? (se respalda el archivo)" && poner_lineas "$EXECS" "$ARRANQUE" && echo "  añadida"
     fi
-    echo "Instalado. Ábrelo desde el menú de apps: «Fondos de pantalla»."
+    if ! grep -qF "$MARCA" "$REGLAS" 2>/dev/null; then
+        pregunta "¿Añadir a $REGLAS la regla para que la ventana salga flotante y centrada?" && poner_lineas "$REGLAS" "$REGLA1" "$REGLA2" && echo "  añadida"
+    fi
     if [ -d "$CFG/quickshell/ii/modules/ii/fondos" ]; then
-        echo "Nota: sigue instalado el módulo 10 (Fondos) del instalador de widgets. Ya no hace falta: quítalo con"
-        echo "      ese instalador, opción 3 «Quitar módulos», número 10."
+        echo "Nota: sigue instalado el módulo 10 (Fondos, Wallhaven) del instalador de widgets. Ya no hace falta:"
+        echo "      quítalo con ese instalador, opción 3 «Quitar módulos», número 10."
     fi
+    echo "Si la app ya estaba abierta, ciérrala y vuelve a abrirla para usar esta versión:"
+    echo "  qs kill -c lalo-fondos"
     if pregunta "¿Abrir ahora?"; then
         qs -c lalo-fondos ipc call fondos open >/dev/null 2>&1 || qs -n -d -c lalo-fondos
     fi
 }
 
 quitar() {
-    echo "Se borrarán $DEST (shell.qml, fondos.py) y $LANZADOR. Tus fondos descargados no se tocan."
+    echo "Se borrarán $DEST y $LANZADOR, y las líneas «$MARCA» de hypr/custom. Tus videos descargados no se tocan."
     pregunta "¿Seguir?" || { echo "No se borró nada."; return 0; }
-    for f in "$DEST/shell.qml" "$DEST/fondos.py" "$LANZADOR"; do [ -f "$f" ] && respaldar "$f" && rm -f "$f"; done
-    rmdir "$DEST" 2>/dev/null || true
-    echo "Quitado."
+    qs kill -c lalo-fondos >/dev/null 2>&1 || true
+    for f in $(cd "$DEST" 2>/dev/null && find . -type f | sed 's|^\./||'); do respaldar "$DEST/$f"; done
+    rm -rf "$DEST"
+    [ -f "$LANZADOR" ] && respaldar "$LANZADOR" && rm -f "$LANZADOR"
+    quitar_lineas "$EXECS"; quitar_lineas "$REGLAS"
+    echo "Quitado (respaldo en $RESPALDO). El fondo vuelve a ser la imagen de end-4."
 }
 
 echo "Fondos de pantalla · instalador $VERSION"
@@ -89,7 +119,7 @@ def main():
     h = hashlib.sha256()
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz", compresslevel=9) as tar:
-        for nombre, origen in ARCHIVOS.items():
+        for nombre, origen in archivos().items():
             data = origen.read_bytes()
             h.update(nombre.encode() + b"\0" + data)
             info = tarfile.TarInfo(nombre)
