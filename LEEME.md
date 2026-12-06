@@ -137,13 +137,13 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
   pestañas no caben, solo la activa muestra su nombre (antes el contenido se salía del área que recibe clics)
 - Procesos: buscar, solo míos, ordenar por CPU/memoria/nombre, finalizar, forzar cierre (doble clic), prioridad baja,
   abrir ubicación, ejecutar nueva tarea. Sin sudo: los procesos de otros usuarios no se pueden cerrar
-- Rendimiento: batería, CPU (medidores, carga, temperaturas, uso por hilo) y discos (vistas de sistema/)
 - Inicio: Hyprland propio (hypr/custom/execs.lua, se apaga comentando con «-- lalo-off »), Hyprland de end-4
   (protegido), autostart XDG (Hidden=true en ~/.config/autostart; se omite lo que no corre en Hyprland) y servicios
   de usuario (systemctl --user enable/disable; los esenciales protegidos). Se aplica al próximo inicio de sesión
 - Prueba: `python3 tareas/prueba.py`
-- Barra de sistema: ya no muestra las barras por hilo (están en Tareas → Rendimiento); apps en una hilera:
-  2 recientes + 2 más usadas
+- Barra de sistema (6 dic 2026, a pedido de Lalo): ahora muestra lo que era Tareas → Rendimiento (batería, CPU con
+  medidores, carga, temperaturas y uso por hilo, y discos), con desplazamiento si no cabe. Tareas queda con
+  Procesos e Inicio. AppsView.qml ya no se usa (se conserva)
 
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

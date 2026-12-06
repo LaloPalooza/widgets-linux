@@ -282,3 +282,15 @@ y grabados del monitor de la tarjeta enlazado a mano (`herramientas/medir_eq.py`
 ## Sin probar
 - Tarjeta de sonido real, `systemctl --user` real (aquí el filtro se lanzó a mano), compresor con audio real,
   cambio de salida (audífonos/HDMI) con el RTA abierto en una sesión real.
+
+---
+
+# Ronda 8: rendimiento en la barra de sistema (6 dic 2026)
+
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Esquina inferior izquierda: el panel muestra batería, CPU con uso por hilo y discos (vista de Rendimiento) | ✔ | 01 |
+| Tareas solo con Procesos e Inicio | ✔ | 02 |
+| Registro de Quickshell sin errores de sistema/ ni tareas/ | ✔ | — |
+
+Sin probar: batería y temperaturas reales (la VM no tiene), en la laptop.

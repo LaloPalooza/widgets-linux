@@ -4,7 +4,6 @@ import qs
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.ii.lalo
-import qs.modules.ii.sistema
 import qs.modules.ii.tareas
 import QtQuick
 import QtQuick.Controls
@@ -12,18 +11,17 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 
-// Administrador de tareas: Procesos, Rendimiento e Inicio. Pestaña de la barra lateral izquierda.
+// Administrador de tareas: Procesos e Inicio (el rendimiento está en la barra de sistema). Pestaña de la barra lateral izquierda.
 Item {
     id: root
 
     property bool shown: GlobalStates.sidebarLeftOpen && SwipeView.isCurrentItem
-    property int pestana: 0                 // 0 procesos, 1 rendimiento, 2 inicio
+    property int pestana: 0                 // 0 procesos, 1 inicio
     property int elegido: -1                // pid seleccionado
     property string orden: "cpu"            // cpu, ram, nombre
     property bool soloMios: true
     property string confirmar: ""           // "forzar" tras el primer clic
     property bool contandoProcesos: false
-    property bool contandoSistema: false
 
     readonly property var filtrados: {
         const q = buscar.text.trim().toLowerCase()
@@ -53,10 +51,9 @@ Item {
         return m >= 1024 ? (m / 1024).toFixed(1) + " GB" : Math.round(m) + " MB"
     }
     function contar() {
-        const p = shown && pestana === 0, s = shown && pestana === 1
+        const p = shown && pestana === 0
         if (p !== contandoProcesos) { contandoProcesos = p; TareasState.viewers += p ? 1 : -1 }
-        if (s !== contandoSistema) { contandoSistema = s; SistemaState.viewers += s ? 1 : -1 }
-        if (shown && pestana === 2 && !TareasState.inicio.length) TareasState.cargarInicio()
+        if (shown && pestana === 1 && !TareasState.inicio.length) TareasState.cargarInicio()
     }
     onShownChanged: contar()
     onPestanaChanged: contar()
@@ -111,7 +108,7 @@ Item {
             Layout.fillWidth: true
             spacing: 6
             Repeater {
-                model: [["list_alt", "Procesos"], ["monitoring", "Rendimiento"], ["rocket_launch", "Inicio"]]
+                model: [["list_alt", "Procesos"], ["rocket_launch", "Inicio"]]
                 delegate: Boton {
                     required property var modelData
                     required property int index
@@ -290,28 +287,9 @@ Item {
             }
         }
 
-        // ------------------------------------------------------------ Rendimiento
-        Flickable {
-            visible: root.pestana === 1
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            contentHeight: rendimiento.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: !SistemaState.ejecting
-            ColumnLayout {
-                id: rendimiento
-                width: parent.width
-                spacing: 14
-                BateriaView { Layout.fillWidth: true; live: root.shown && root.pestana === 1 }
-                CpuView { Layout.fillWidth: true }
-                DiscosView { Layout.fillWidth: true }
-            }
-        }
-
         // ------------------------------------------------------------ Inicio
         ColumnLayout {
-            visible: root.pestana === 2
+            visible: root.pestana === 1
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 6
