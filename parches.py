@@ -5,6 +5,7 @@ from pathlib import Path
 MARK = "// lalo"
 OFF = "// lalo-off "          # línea original desactivada
 LUA_MARK = "-- lalo"
+SH_MARK = "# lalo"
 
 
 def _find(text, anchor):
@@ -45,6 +46,8 @@ def _lalo(text):
 SERVICES = r"^import qs\.services$"
 # Expresiones de color de end-4
 CAPA0_BARRA = r"Appearance\.colors\.colLayer0(?= : )"
+# Fondo desenfocado prerenderizado bajo el color translúcido del panel (z -1: queda detrás del color y del borde)
+VIDRIO = "Vidrio { z: -1; anchors.fill: parent; radius: parent.radius; bajoBarra: true"
 FONDO0 = r"(?<![\w.])color: Appearance\.colors\.colLayer0\b"
 FONDO1 = r"(?<![\w.])color: Appearance\.colors\.colLayer1\b"
 EN_BARRA = "Cristal.enBarra(Appearance.colors.colLayer0)"
@@ -87,6 +90,7 @@ def _recuadros_derecha(text):
 def derecha(text):
     """Barra lateral derecha: fondo, recuadros y sin sombra."""
     text = _swap(_lalo(text), FONDO0, "color: Cristal.enDerecha(Appearance.colors.colLayer0)")
+    text = _insert(text, r"^(?P<indent>[ \t]*)color: Cristal\.enDerecha\(", [VIDRIO + "; derecha: true }"])
     text = _insert(text, r"^(?P<indent>[ \t]*)target: sidebarRightBackground$", ["visible: false"])
     return _recuadros_derecha(text)
 
@@ -206,12 +210,15 @@ def lateral_tareas(text):
 def lateral_fondo(text):
     """Barra lateral izquierda translúcida (SidebarLeft.qml), sin sombra opaca detrás."""
     text = _swap(_lalo(text), FONDO0, "color: Cristal.fondoIzquierda")
+    # Hermano detrás del fondo: el fondo cambia sus "children" al mover el contenido de la barra
+    text = _insert(text, r"^(?P<indent>[ \t]*)Rectangle \{\n[ \t]*id: sidebarLeftBackground$",
+                   ["Vidrio { anchors.fill: sidebarLeftBackground; radius: sidebarLeftBackground.radius; bajoBarra: true }"])
     text = _swap(text, r"border\.color: Appearance\.colors\.colLayer0Border\b", "border.color: Cristal.borde")
     return _insert(text, r"^(?P<indent>[ \t]*)target: sidebarLeftBackground$", ["visible: false"])
 
 
-# end-4 ignora alfas menores a 0.79: con 0.05 todo lo translúcido se desenfoca
-BASE = [("blur", "true"), ("ignore_alpha", "0.05")]
+# Sin desenfoque en vivo de Hyprland (cuesta GPU en cada cuadro): los paneles usan Vidrio (imagen prerenderizada)
+BASE = [("blur", "false")]
 REGLAS = [("lalo-.*", BASE + [("xray", "false"), ("no_anim", "true")]),
           ("sidebarLeft", BASE + [("xray", "false")]),
           ("sidebarRight", BASE + [("xray", "false")]),
@@ -267,8 +274,31 @@ def botones_arranque(text):
                    f'{LUA_MARK}\n')
 
 
+def rosa(text):
+    """switchwall.sh de end-4: el color base sale del fondo pero con el matiz llevado al rosa (rosa.py)."""
+    bloque = [
+        'lalo_rosa="$XDG_CONFIG_HOME/lalo-widgets/rosa.py"; lalo_img=""',
+        'for ((i=0; i<${#matugen_args[@]}; i++)); do [[ "${matugen_args[i]}" == image ]] && lalo_img="${matugen_args[i+1]}"; done',
+        'if [[ -n "$lalo_img" && -f "$lalo_rosa" ]]; then',
+        '    lalo_hex=$("$(eval echo $ILLOGICAL_IMPULSE_VIRTUAL_ENV)/bin/python" "$lalo_rosa" "$lalo_img" 2>/dev/null)',
+        '    if [[ "$lalo_hex" =~ ^#[0-9a-f]{6}$ ]]; then',
+        '        lalo_args=(); for ((i=0; i<${#matugen_args[@]}; i++)); do',
+        '            if [[ "${matugen_args[i]}" == image ]]; then lalo_args+=(color hex "$lalo_hex"); i=$((i+1)); else lalo_args+=("${matugen_args[i]}"); fi',
+        '        done; matugen_args=("${lalo_args[@]}")',
+        '        lalo_args=(); for ((i=0; i<${#generate_colors_material_args[@]}; i++)); do',
+        '            if [[ "${generate_colors_material_args[i]}" == --path ]]; then lalo_args+=(--color "$lalo_hex"); i=$((i+1)); else lalo_args+=("${generate_colors_material_args[i]}"); fi',
+        '        done; generate_colors_material_args=("${lalo_args[@]}")',
+        '    fi',
+        'fi',
+    ]
+    found = _find(text, r'^(?P<indent>[ \t]*)matugen "\$\{matugen_args\[@\]\}"$')
+    indent = found.group("indent")
+    lineas = "".join(f"{indent}{l} {SH_MARK}\n" for l in bloque)
+    return text[:found.start()] + lineas + text[found.start():]
+
+
 def quitar(text):
-    kept = "".join(l for l in text.splitlines(True) if not l.rstrip().endswith((MARK, LUA_MARK)))
+    kept = "".join(l for l in text.splitlines(True) if not l.rstrip().endswith((MARK, LUA_MARK, SH_MARK)))
     return kept.replace(OFF, "")
 
 
@@ -299,11 +329,12 @@ MODULOS = {
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
     "menu": {_FAMILIA: familia_menu, _II + "overview/Overview.qml": vista_sin_super},
     "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
+    "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
 }
 
 
 def marcado(text):
-    return any(l.rstrip().endswith((MARK, LUA_MARK)) for l in text.splitlines())
+    return any(l.rstrip().endswith((MARK, LUA_MARK, SH_MARK)) for l in text.splitlines())
 
 
 def aplicar(rel, text, modulos):

@@ -8,11 +8,11 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final.txt", "barra/StyledPopup.qml",
-            "comun/*.qml", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
+            "comun/*.qml", "comun/desenfoque.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "noticias/qml/*.qml", "noticias/noticias.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
             "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf",
-            "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh"]
+            "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh", "rosa/rosa.py"]
 
 
 def version():

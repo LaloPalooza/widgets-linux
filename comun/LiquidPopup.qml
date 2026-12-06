@@ -116,6 +116,40 @@ LazyLoader {
             }
         }
 
+        // Vidrio: el fondo desenfocado prerenderizado (Desenfoque) rellena la gota; el color translúcido va encima
+        Image {
+            id: vidrio
+            visible: false
+            source: Desenfoque.ruta
+            width: popup.screen?.width ?? 1920
+            height: popup.screen?.height ?? 1080
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Shape {
+            anchors.fill: parent
+            visible: Desenfoque.ruta !== "" && vidrio.status === Image.Ready
+            preferredRendererType: Shape.CurveRenderer
+            transform: Scale { origin.y: drop.height / 2; yScale: root.bottom ? -1 : 1 }
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillItem: vidrio
+                // De la textura (coordenadas de pantalla) a las de la gota (sin voltear)
+                fillTransform: root.bottom
+                    ? Qt.matrix4x4(1, 0, 0, -popup.margins.left, 0, -1, 0, vidrio.height - popup.edge, 0, 0, 1, 0, 0, 0, 0, 1)
+                    : Qt.matrix4x4(1, 0, 0, -popup.margins.left, 0, 1, 0, -popup.edge, 0, 0, 1, 0, 0, 0, 0, 1)
+                startX: drop.x0 - drop.neck; startY: 0
+                PathQuad { controlX: drop.x0; controlY: 0; x: drop.x0; y: drop.neck }
+                PathLine { x: drop.x0; y: drop.h - drop.r }
+                PathQuad { controlX: drop.x0; controlY: drop.h; x: drop.x0 + drop.r; y: drop.h }
+                PathQuad { controlX: drop.cx; controlY: drop.h + 2 * drop.sag; x: drop.x1 - drop.r; y: drop.h }
+                PathQuad { controlX: drop.x1; controlY: drop.h; x: drop.x1; y: drop.h - drop.r }
+                PathLine { x: drop.x1; y: drop.neck }
+                PathQuad { controlX: drop.x1; controlY: 0; x: drop.x1 + drop.neck; y: 0 }
+            }
+        }
+
         Shape {
             id: drop
             anchors.fill: parent

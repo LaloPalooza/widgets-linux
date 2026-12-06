@@ -70,6 +70,7 @@ Scope {
                 color: Cristal.fondo
                 border.width: 1
                 border.color: Cristal.borde
+                Vidrio { z: -1; anchors.fill: parent; radius: parent.radius }
                 // Aparece con un pequeño salto (solo opacidad y escala: barato para la GPU)
                 opacity: 0
                 scale: 0.94

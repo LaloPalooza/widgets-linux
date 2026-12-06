@@ -45,6 +45,7 @@ NOMBRES = {
     "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos e inicio)",
     "menu": "Menú de apps estilo Windows 11 (tecla Super, centrado)",
     "botones": "Botones de ventana: minimizar, maximizar y cerrar (plugin hyprbars)",
+    "rosa": "Tema rosa: los colores siguen al fondo, siempre en tonos rosas o lilas",
 }
 ORDEN = list(parches.MODULOS)
 NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu"}
@@ -55,7 +56,7 @@ DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"aparie
 COPIAS = {
     "ventanas": [("ventanas/ventanas.sh", f"{LW}/ventanas.sh"),
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
-    "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
+    "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
     "noticias": [("noticias/qml/*.qml", f"{QS}/noticias/"), ("noticias/noticias.py", f"{LW}/noticias.py")],
@@ -63,6 +64,7 @@ COPIAS = {
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
     "menu": [("menu/qml/*.qml", f"{QS}/menu/")],
+    "rosa": [("rosa/rosa.py", f"{LW}/rosa.py")],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)

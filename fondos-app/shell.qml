@@ -23,6 +23,7 @@ ShellRoot {
     function ruta(url) { return decodeURIComponent(url.toString().replace("file://", "")) }
     readonly property string script: ruta(Qt.resolvedUrl("fondos.py"))
     readonly property string switchwall: cfg + "/quickshell/ii/scripts/colors/switchwall.sh"
+    readonly property string python: (Quickshell.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV") || home + "/.local/state/quickshell/.venv") + "/bin/python"
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || home + "/.cache") + "/lalo-fondos"
     readonly property string iconos: "Material Symbols Rounded"
     readonly property bool oculto: Quickshell.env("LALO_FONDOS_OCULTO") === "1"
@@ -98,6 +99,7 @@ ShellRoot {
             })
         }
     }
+    Process { id: vidrio }
     Process {
         id: preparar
         running: true
@@ -155,6 +157,13 @@ ShellRoot {
             required property var modelData
             // Pausa si las ventanas tapan la mayor parte de esta pantalla (no gasta CPU/GPU en lo que no se ve)
             readonly property bool pausado: (root.tapado[modelData.name] ?? 0) > root.umbralPausa
+            // Al taparse: el cuadro que quedó visible pasa a ser el "vidrio" desenfocado de los paneles
+            onPausadoChanged: if (pausado && modelData === Quickshell.screens[0]) contenido.grabToImage(r => {
+                const archivo = root.cache + "/cuadro-pausa.png"
+                if (!r.saveToFile(archivo)) return
+                vidrio.command = [root.python, root.cfg + "/lalo-widgets/desenfoque.py", archivo]
+                vidrio.running = true
+            })
             property alias contenido: contenido
             screen: modelData
             WlrLayershell.layer: WlrLayer.Bottom
