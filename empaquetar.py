@@ -2,6 +2,7 @@
 """Genera dist/lalo-widgets-instalador.sh: un solo archivo que se descarga y se abre con
     sh ~/Descargas/lalo-widgets-instalador.sh
 Lleva dentro el instalador y los módulos (sin *DesktopWidget.qml)."""
+import hashlib
 import base64, io, subprocess, tarfile, time
 from pathlib import Path
 
@@ -16,8 +17,13 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
 
 
 def version():
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=AQUI, capture_output=True, text=True).stdout.strip()
-    return time.strftime("%Y-%m-%d") + (f"+{commit}" if commit else "")
+    """Fecha + huella del contenido: cambia siempre que cambie un archivo (antes usaba el commit y dos paquetes
+    distintos podían llevar la misma versión; el instalador ya copiado creía estar «al día» y no se actualizaba)."""
+    h = hashlib.sha256()
+    for patron in ARCHIVOS:
+        for f in sorted(AQUI.glob(patron)):
+            h.update(f.relative_to(AQUI).as_posix().encode() + b"\0" + f.read_bytes())
+    return time.strftime("%Y-%m-%d") + "+" + h.hexdigest()[:8]
 
 
 def paquete(ver):
