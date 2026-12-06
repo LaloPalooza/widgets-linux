@@ -1,9 +1,28 @@
 # Colección de widgets de Lalo (CachyOS + Hyprland + end-4)
 
+## Rama `lalo/ligera` (ASUS F556UA: i5-6200U, HD 520): versión optimizada y "girly"
+Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuevos o cambiados:
+- **noticias**: pestaña "Noticias" (ícono corazón) en lugar de la IA; RSS de Vogue/Glamour México, Elle, Cosmopolitan,
+  ¡Hola!, Quién, Infobae Teleshow (`noticias/noticias.py`, caché 30 min). Fuentes propias: `~/.config/lalo-widgets/noticias-fuentes.json`.
+- **menu**: menú de apps estilo Windows 11 al centro (tecla Super); fila de ventanas minimizadas; buscar.
+- **botones**: minimizar/maximizar/cerrar sobre cada ventana (plugin hyprbars vía hyprpm; Super+Alt+M muestra las minimizadas).
+- **rosa**: `switchwall.sh` pasa a matugen un rosa derivado del fondo (`rosa/rosa.py`).
+- **apariencia**: desenfoque PRERENDERIZADO (`comun/desenfoque.py`, `Desenfoque.qml`, `Vidrio.qml`): una imagen fija que
+  se rehace solo al cambiar el fondo; Hyprland ya no desenfoca en vivo (blur false en las capas). Barras laterales, menú y
+  popups líquidos la usan. Con fondo animado: se rehace con el cuadro visible cuando las ventanas tapan el escritorio.
+- **fondos**: la app de fondos animados (antes instalador aparte) entra en el instalador único; lanzador "Fondos de pantalla".
+- **iconos**: Papirus-Light con carpetas rosas (papirus-folders, AUR); guarda y restaura el tema anterior.
+- **chrome**: `~/.config/chrome-flags.conf` (Wayland, VA-API) + Chrome (AUR) como predeterminado.
+- Refrescos más bajos: sistema 2 s/6 s, tareas 3 s, posición del reproductor 0.5 s, batería 20 fps, cava 24 fps.
+- Probado en la nube (end-4 real en sway): noticias (RSS de prueba), menú, tema rosa, vidrio en barras/menú/reproductor,
+  iconos Papirus, pasos del instalador de fondos/iconos/chrome. SIN probar: Hyprland real (hyprbars, minimizar, blur off),
+  carpetas rosas, Chrome/VA-API, fuentes reales de noticias (la red de la nube las bloquea), barra vertical o abajo con el vidrio.
+
 ## Instalador
 - Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
 - Crea el lanzador "Instalador de widgets de Lalo" (menú de apps) y abre el instalador en una terminal
-- Instalar por módulo (orden: ventanas, apariencia, sistema, multimedia, ecualizador, terminal, fotos, ola, tareas), simular, quitar,
+- Instalar por módulo (orden en la rama ligera: ventanas, apariencia, sistema, multimedia, noticias, fotos, ola, tareas, menu,
+  botones, rosa, fondos, iconos, chrome), simular, quitar,
   comandos sudo (de sudo-al-final.txt, solo los que faltan), estado y restaurar respaldo
 - Para regenerarlo: `python3 empaquetar.py`
 

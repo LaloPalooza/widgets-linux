@@ -378,3 +378,17 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
   modelo); ahora recupera la posición. Probado arrastrando hasta cargar 321 resultados: sigue abajo (`ronda12/07`).
   Vista previa: igual que el fondo, cambiar `source` de un Video que ya corre no cargaba el segundo; ahora un
   reproductor por elemento y aviso si falla. Dos previas seguidas de MotionBGs cargan y se mueven.
+
+## Rama ligera (6 dic 2026): end-4 real en el contenedor (sway sin pantalla, Quickshell 0.3.2, Qt 6.12)
+Ejecutado: pestaña Noticias con un RSS de prueba (los medios reales están bloqueados por la red de la nube), menú
+Windows 11 con Super (IPC `search`), tema rosa con un fondo de cerezos (`rosa.py` → `#d790b3`), desenfoque
+prerenderizado en ambas barras laterales, el menú y el reproductor (con música sonando en mpv), Papirus-Light
+(forzado con `QS_ICON_THEME`; en la laptop lo toma de kdeglobals). Video: `pruebas-nube/ligera/03-*.mp4`.
+Corregido:
+- La barra izquierda reemplaza los hijos de su fondo (`children = [...]`) y el vidrio quedaba sin padre: ahora va como
+  hermano detrás del fondo.
+- El reproductor sin el desenfoque de Hyprland era ilegible: la gota líquida se rellena con la imagen desenfocada
+  (`ShapePath.fillItem` + `fillTransform`, Qt ≥ 6.8).
+- Prueba del instalador: los módulos sin parches (iconos, chrome) ya no multiplican las combinaciones.
+Sin probar: hyprbars, minimizar/restaurar, la regla `blur = false` en Hyprland, papirus-folders (no se pudo bajar el
+script aquí), Chrome/VA-API, la barra abajo o vertical con el vidrio, el cuadro de pausa de la app de fondos.

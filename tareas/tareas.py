@@ -92,7 +92,7 @@ def procesos():
     m = Muestreo()
     m.leer()
     while True:
-        time.sleep(2)
+        time.sleep(3)
         emit(procesos=m.leer(), nucleos=m.nucleos)
 
 

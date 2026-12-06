@@ -328,11 +328,11 @@ def main():
             usage = cpu.usage()
             emit(cpu=usage, memory=memory(), temps=temps + ([extra] if extra else []), batteries=batteries(),
                  load=load(), procs=procs.read(len(usage["threads"])))
-            next_fast = now + 1.5
+            next_fast = now + 2
         if now >= next_slow:
             emit(drives=drives())
-            next_slow = now + 3
-        if select.select([fd], [], [], 0.2)[0]:
+            next_slow = now + 6
+        if select.select([fd], [], [], 0.5)[0]:
             chunk = os.read(fd, 4096)
             if not chunk:
                 break

@@ -100,10 +100,10 @@ RowLayout {
             onInkChanged: requestPaint()
 
             Timer {
-                interval: 33
+                interval: 50
                 repeat: true
                 running: root.live && root.visible
-                onTriggered: { wave.phase += root.charging ? 0.11 : 0.04; wave.requestPaint() }
+                onTriggered: { wave.phase += root.charging ? 0.165 : 0.06; wave.requestPaint() }
             }
             onPaint: {
                 const ctx = getContext("2d")

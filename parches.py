@@ -274,6 +274,14 @@ def botones_arranque(text):
                    f'{LUA_MARK}\n')
 
 
+def fondos_arranque(text):
+    """Arranca oculta la app de fondos animados al iniciar Hyprland (vuelve a poner el fondo animado)."""
+    if text and not text.endswith("\n"):
+        text += "\n"
+    return text + ('hl.on("hyprland.start", function () hl.exec_cmd("LALO_FONDOS_OCULTO=1 qs -n -d -c lalo-fondos") end) '
+                   f'{LUA_MARK}\n')
+
+
 def rosa(text):
     """switchwall.sh de end-4: el color base sale del fondo pero con el matiz llevado al rosa (rosa.py)."""
     bloque = [
@@ -330,6 +338,9 @@ MODULOS = {
     "menu": {_FAMILIA: familia_menu, _II + "overview/Overview.qml": vista_sin_super},
     "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
     "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
+    "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
+    "iconos": {},           # solo cambia el tema de iconos (instalar.py)
+    "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }
 
 

@@ -7,7 +7,8 @@ import parches
 
 root = Path(sys.argv[1])
 textos = {rel: (root / rel).read_text() if (root / rel).exists() else "" for rel in parches.archivos(parches.MODULOS)}
-combos = [set(c) for n in range(len(parches.MODULOS) + 1) for c in itertools.combinations(parches.MODULOS, n)]
+con_parches = [m for m in parches.MODULOS if parches.MODULOS[m]]     # los que no parchean nada no cambian el resultado
+combos = [set(c) for n in range(len(con_parches) + 1) for c in itertools.combinations(con_parches, n)]
 for combo in combos:
     for rel, original in textos.items():
         nuevo = parches.aplicar(rel, original, combo)

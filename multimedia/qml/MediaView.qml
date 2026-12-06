@@ -46,7 +46,7 @@ Item {
 
     Timer {
         running: root.shown && (root.player?.isPlaying ?? false)
-        interval: 250
+        interval: 500
         repeat: true
         onTriggered: root.player.positionChanged()
     }

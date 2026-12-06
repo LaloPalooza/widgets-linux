@@ -33,6 +33,9 @@ LW = "lalo-widgets"
 ESTADO = CONFIG / LW / "instalado.json"
 RESPALDOS = CONFIG / LW / "respaldos"
 QS = "quickshell/ii/modules/ii"
+FONDOS = "quickshell/lalo-fondos"        # app aparte: qs -c lalo-fondos
+APPS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
+LANZADOR_FONDOS = APPS / "lalo-fondos-app.desktop"
 
 NOMBRES = {
     "ventanas": "Ventanas (modo clásico/desplazable, Super+Ctrl+Alt+V)",
@@ -46,7 +49,11 @@ NOMBRES = {
     "menu": "Menú de apps estilo Windows 11 (tecla Super, centrado)",
     "botones": "Botones de ventana: minimizar, maximizar y cerrar (plugin hyprbars)",
     "rosa": "Tema rosa: los colores siguen al fondo, siempre en tonos rosas o lilas",
+    "fondos": "Fondos animados (videos y shaders; se pausan cuando las ventanas tapan el escritorio)",
+    "iconos": "Iconos Papirus con carpetas rosas",
+    "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
+ICONOS = "Papirus-Light"
 ORDEN = list(parches.MODULOS)
 NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu"}
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
@@ -65,6 +72,9 @@ COPIAS = {
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
     "menu": [("menu/qml/*.qml", f"{QS}/menu/")],
     "rosa": [("rosa/rosa.py", f"{LW}/rosa.py")],
+    "chrome": [("chrome/chrome-flags.conf", "chrome-flags.conf")],
+    "fondos": [("fondos-app/shell.qml", f"{FONDOS}/shell.qml"), ("fondos-app/fondos.py", f"{FONDOS}/fondos.py"),
+               ("fondos-app/abrir.sh", f"{FONDOS}/abrir.sh"), ("fondos-app/shaders/*", f"{FONDOS}/shaders/")],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
@@ -73,7 +83,8 @@ GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
              "ventanas": [f"{LW}/ventanas"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
              "ola": [f"{LW}/ola.json"],
-             "tareas": [f"{LW}/tareas-apagados.json"]}
+             "tareas": [f"{LW}/tareas-apagados.json"],
+             "fondos": [f"{LW}/fondo-animado.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
@@ -81,6 +92,16 @@ SUDO = {
     "botones": [("pkg", "cmake", "sudo pacman -S --needed cmake meson cpio pkgconf git gcc", "compilar el plugin hyprbars"),
                 ("hyprbars", "hyprbars", "hyprpm update; and hyprpm add https://github.com/hyprwm/hyprland-plugins; and hyprpm enable hyprbars",
                  "plugin de barras de título (hyprpm pide la contraseña)")],
+    "iconos": [("pkg", "papirus-icon-theme", "sudo pacman -S --needed papirus-icon-theme", "tema de iconos Papirus"),
+               ("pkg", "papirus-folders", "paru -S --needed papirus-folders", "herramienta para teñir las carpetas (AUR)"),
+               ("carpetas", "pink", f"papirus-folders -C pink --theme {ICONOS}", "carpetas rosas (pide la contraseña)")],
+    "chrome": [("pkg", "intel-media-driver", "sudo pacman -S --needed intel-media-driver libva-utils",
+                "video por hardware en la Intel HD 520"),
+               ("pkg", "google-chrome", "paru -S --needed google-chrome", "Google Chrome (AUR; paru pide la contraseña)"),
+               ("navegador", "google-chrome.desktop", "xdg-settings set default-web-browser google-chrome.desktop",
+                "Chrome como navegador predeterminado (sin sudo)")],
+    "fondos": [("pkg", "qt6-multimedia-ffmpeg", "sudo pacman -S --needed qt6-multimedia-ffmpeg ffmpeg",
+                "reproducir los fondos de video")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -148,7 +169,7 @@ def copias_de(modulos):
     """{destino relativo: origen} de los módulos dados (sin widgets de escritorio)."""
     result = {}
     for m in ordenar(modulos):
-        for src, dst in COPIAS[m]:
+        for src, dst in COPIAS.get(m, []):
             matches = sorted(AQUI.glob(src)) if "*" in src else [AQUI / src]
             for f in matches:
                 if f.name != "DesktopWidget.qml" and fnmatch.fnmatch(f.name, "*DesktopWidget.qml"):
@@ -342,19 +363,32 @@ def run(cmd, **kw):
 
 def tiene(tipo, que):
     if tipo == "pkg":
-        return subprocess.run(["pacman", "-Q", que], capture_output=True).returncode == 0
+        return bool(shutil.which("pacman")) and subprocess.run(["pacman", "-Q", que], capture_output=True).returncode == 0
     if tipo == "archivo":
         return Path(que).exists()
     if tipo == "hyprbars":
         r = subprocess.run(["hyprpm", "list"], capture_output=True, text=True) if shutil.which("hyprpm") else None
         return bool(r and re.search(r"hyprbars\W+enabled:\W+(true|✔)", re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)))
+    if tipo == "navegador":
+        r = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True) \
+            if shutil.which("xdg-settings") else None
+        return bool(r and r.stdout.strip() == que)
+    if tipo == "carpetas":
+        r = subprocess.run(["papirus-folders", "-l", "--theme", ICONOS], capture_output=True, text=True) \
+            if shutil.which("papirus-folders") else None
+        return bool(r and re.search(rf">\s*{que}\b", r.stdout))
     return Path(f"/sys/module/{que}").exists()
 
 
 def comandos_sudo(modulos, simular):
     if not modulos:
         return
-    faltan = [(t, q, cmd, para) for m in ordenar(modulos) for t, q, cmd, para in SUDO.get(m, []) if not tiene(t, q)]
+    faltan, vistos = [], set()
+    for m in ordenar(modulos):
+        for t, q, cmd, para in SUDO.get(m, []):
+            if cmd not in vistos and not tiene(t, q):      # cava lo piden dos módulos: una sola vez
+                vistos.add(cmd)
+                faltan.append((t, q, cmd, para))
     if not faltan:
         say("Comandos con sudo: no hace falta ninguno.", "v")
         return
@@ -376,8 +410,47 @@ def comandos_sudo(modulos, simular):
             run(cmd.split())
 
 
+def tema_iconos(nombre=None):
+    """Lee (sin nombre) o cambia el tema de iconos de Qt/KDE (kdeglobals) y de GTK (gsettings)."""
+    kde = CONFIG / "kdeglobals"
+    texto = kde.read_text() if kde.exists() else ""
+    actual = re.search(r"^\[Icons\]\n(?:.*\n)*?Theme=(.*)$", texto, re.M)
+    if nombre is None:
+        return actual.group(1).strip() if actual else ""
+    if actual:
+        texto = texto[:actual.start(1)] + nombre + texto[actual.end(1):]
+    else:
+        texto = texto.rstrip("\n") + f"\n\n[Icons]\nTheme={nombre}\n"
+    escribir(kde, texto)
+    if shutil.which("gsettings"):
+        run(["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", nombre])
+
+
 def despues(modulos, nuevos, simular):
     lw = CONFIG / LW
+    antes = lw / "iconos-antes"
+    if "iconos" in nuevos and not simular:
+        if not antes.exists():
+            escribir(antes, tema_iconos() + "\n")
+        tema_iconos(ICONOS)
+        say(f"Tema de iconos: {ICONOS} (las apps abiertas lo toman al reiniciarse).", "v")
+    if "iconos" not in modulos and antes.exists() and not simular:
+        tema_iconos(antes.read_text().strip() or "breeze-dark")
+        antes.unlink()
+        say("Tema de iconos restaurado.", "v")
+    if "fondos" in modulos and not simular:
+        escribir(LANZADOR_FONDOS, "[Desktop Entry]\nType=Application\nName=Fondos de pantalla\n"
+                 "Comment=Fondos animados (videos y shaders)\n"
+                 f'Exec=sh "{CONFIG / FONDOS}/abrir.sh"\nIcon=preferences-desktop-wallpaper\nCategories=Settings;\n')
+    elif LANZADOR_FONDOS.exists() and not simular:
+        subprocess.run(["qs", "kill", "-c", "lalo-fondos"], capture_output=True)   # la app es aparte de end-4
+        LANZADOR_FONDOS.unlink()
+    if "fondos" in nuevos and not simular and shutil.which("qs") \
+            and subprocess.run(["pgrep", "-f", "^qs .*-c lalo-fondos$"], capture_output=True).returncode == 0:
+        say("La app de fondos estaba abierta: se reinicia para tomar la versión nueva.", "g")
+        subprocess.run(["qs", "kill", "-c", "lalo-fondos"], capture_output=True)
+        subprocess.Popen(["qs", "-n", "-d", "-c", "lalo-fondos"], env=dict(os.environ, LALO_FONDOS_OCULTO="1"),
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia"} & set(nuevos)):
@@ -457,7 +530,11 @@ def aplicar(modulos, nuevos, simular):
         return False
     if not (plan["parches"] or plan["copias"] or plan["borrar"]):
         say("Ya está todo al día: no hay nada que cambiar.", "v")
-        if nuevos:
+        estado = cargar_estado()
+        if not simular and estado["modulos"] != ordenar(modulos):     # módulos sin archivos (iconos)
+            estado["modulos"] = ordenar(modulos)
+            escribir(ESTADO, json.dumps(estado, indent=1, ensure_ascii=False))
+        if nuevos or not simular:
             despues(modulos, nuevos, simular)
             comandos_sudo(nuevos, simular)
         return True
