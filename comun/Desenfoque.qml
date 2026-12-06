@@ -15,25 +15,50 @@ Singleton {
     readonly property string cache: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/lalo-widgets"
     readonly property string python: (Quickshell.env("ILLOGICAL_IMPULSE_VIRTUAL_ENV") || (Quickshell.env("HOME") + "/.local/state/quickshell/.venv")) + "/bin/python"
     property string ruta: ""                    // imagen lista para usar ("" = aún no hay)
+    property string origen: ""                  // imagen de la que salió (fondo o cuadro del fondo animado)
+    property real hecho: -1                     // nivel con el que se hizo
     readonly property string fondo: Config.options?.background?.wallpaperPath ?? ""
 
-    function rehacer(origen) {
-        if (!origen) return
-        generador.command = [python, cfg + "/lalo-widgets/desenfoque.py", origen.replace(/^file:\/\//, "")]
+    function rehacer(desde) {
+        if (!desde) return
+        if (generador.running) { pendiente = desde; return }       // se rehace al terminar el actual
+        generador.command = [python, cfg + "/lalo-widgets/desenfoque.py", desde.replace(/^file:\/\//, ""),
+                             String(Cristal.desenfoque)]
         generador.running = true
     }
+    property string pendiente: ""
     onFondoChanged: rehacer(fondo)
+    // Deslizador de Ajustes: rehacer con el nivel nuevo cuando se deja de mover
+    Connections {
+        target: Cristal
+        function onDesenfoqueChanged() { cambioNivel.restart() }
+    }
+    Timer {
+        id: cambioNivel
+        interval: 300
+        onTriggered: if (Math.abs(Cristal.desenfoque - root.hecho) > 0.004) root.rehacer(root.origen || root.fondo)
+    }
 
     Process {
         id: generador
-        onExited: (codigo) => { if (codigo === 0) estado.reload() }
+        onExited: (codigo) => {
+            if (codigo === 0) estado.reload()
+            if (root.pendiente) { const p = root.pendiente; root.pendiente = ""; root.rehacer(p) }
+        }
     }
     FileView {
         id: estado
         path: root.cache + "/desenfoque.json"
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: { try { root.ruta = "file://" + JSON.parse(text()).ruta } catch (e) {} }
+        onLoaded: {
+            try {
+                const d = JSON.parse(text())
+                root.ruta = "file://" + d.ruta
+                root.origen = d.origen ?? ""
+                root.hecho = d.nivel ?? 0.4
+            } catch (e) {}
+        }
         onLoadFailed: root.rehacer(root.fondo)
     }
 }

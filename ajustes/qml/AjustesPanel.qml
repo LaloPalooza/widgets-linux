@@ -17,6 +17,7 @@ Rectangle {
     property bool ocupados: false      // un deslizador de una sección extra está presionado
     property int abierta: -1           // sección extra abierta (solo una a la vez)
     readonly property bool busy: ocupados || todo.pressed || barra.pressed || widgets.pressed || izquierda.pressed || derecha.pressed || inferior.pressed
+                                || desenfoque.pressed || colores.busy
 
     implicitWidth: 360
     implicitHeight: Math.min(column.implicitHeight + 32, Screen.height - 120)   // si no cabe, se desplaza
@@ -30,6 +31,7 @@ Rectangle {
         property string symbol
         property string label
         property real value
+        property real tope: Cristal.maximo
         readonly property bool pressed: slider.pressed
         signal moved(real t)
         spacing: 0
@@ -48,8 +50,8 @@ Rectangle {
             id: slider
             configuration: StyledSlider.Configuration.S
             from: 0
-            to: Cristal.maximo
-            stopIndicatorValues: [Cristal.maximo]   // end-4 lo pone en 1: con to < 1 quedaba fuera
+            to: zona.tope
+            stopIndicatorValues: [zona.tope]   // end-4 lo pone en 1: con to < 1 quedaba fuera
             value: zona.value
             usePercentTooltip: false
             tooltipContent: Math.round(value * 100) + "%"
@@ -123,6 +125,15 @@ Rectangle {
                 value: Cristal.tInferior
                 onMoved: t => Cristal.poner("inferior", t)
             }
+            Zona {
+                id: desenfoque
+                symbol: "blur_on"; label: "Desenfoque"
+                tope: 1
+                value: Cristal.desenfoque
+                onMoved: t => Cristal.ponerDesenfoque(t)
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Appearance.colors.colOutlineVariant }
+            ColoresSeccion { id: colores; Layout.fillWidth: true }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Appearance.colors.colOutlineVariant }
             VentanasSeccion { Layout.fillWidth: true }
 
