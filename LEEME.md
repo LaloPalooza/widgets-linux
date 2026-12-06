@@ -156,5 +156,16 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
   Wallpapers.apply de end-4, que regenera los colores del tema). Doble clic = aplicar
 - Pendiente: estilo, fondos por hora/estación/clima, efectos interactivos
 
+## 11. fondos-app: Fondos como app independiente (6 dic 2026; probado en la nube, NO en la laptop)
+En la laptop el módulo 10 no cargó (Quickshell de end-4 no registró el destino IPC «fondos»; causa sin confirmar,
+probablemente una recarga fallida). Por eso Fondos pasa a ser su propio Quickshell, sin parches a end-4:
+- `python3 fondos-app/empaquetar.py` -> `dist/lalo-fondos-instalador.sh` (instalar/actualizar/quitar; respaldo en
+  ~/.config/lalo-widgets/respaldos/fondos-FECHA/; pregunta con No por defecto; sin sudo)
+- Instala `~/.config/quickshell/lalo-fondos/{shell.qml,fondos.py}` (fondos.py = fondos/fondos.py) y el lanzador
+  `~/.local/share/applications/lalo-fondos-app.desktop`: abre con `qs -n -d -c lalo-fondos` o, si ya está abierta,
+  `qs -c lalo-fondos ipc call fondos open`. Al cerrar la ventana la app termina.
+- Colores de end-4 leídos en vivo de ~/.local/state/quickshell/user/generated/colors.json; aplicar con switchwall.sh
+- El módulo 10 sigue en el instalador grande solo para poder quitarlo
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

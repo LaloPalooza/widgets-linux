@@ -311,3 +311,16 @@ th.wallhaven.cc y w.wallhaven.cc en el entorno de la nube.
 Al terminar se volvió a poner el fondo anterior (Coast.png). En sway la ventana sale en mosaico; en Hyprland la regla
 la deja flotante (sin probar). Sin probar: búsqueda con texto y "Mis fondos" desde la interfaz, página siguiente al
 desplazarse, la laptop.
+
+---
+
+# Ronda 10: Fondos como app independiente (6 dic 2026)
+
+| Prueba | Resultado | Captura |
+|---|---|---|
+| `dist/lalo-fondos-instalador.sh` opción 1: instala, crea el lanzador, abre la app | ✔ | 01 |
+| Elegir y aplicar: switchwall.sh cambia el fondo; la app toma los colores nuevos en vivo | ✔ | 02 |
+| Comando del lanzador con la app abierta (no abre otra) | ✔ (rc 0, una instancia) | — |
+| Opción 2: quita con respaldo, los fondos descargados se quedan | ✔ | — |
+
+Al terminar se quitó la app del contenedor y se volvió a poner Coast.png. Sin probar en la laptop ni en Hyprland.
