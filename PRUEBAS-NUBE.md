@@ -405,3 +405,9 @@ script aquí), Chrome/VA-API, la barra abajo o vertical con el vidrio, el cuadro
   mismo segundo compartían carpeta; a Ajustes le faltaba `QtQuick.Controls`.
 - Prueba: 16 491 combinaciones en los dos modos; cambiar de modo solo cambia `hypr/custom/rules.lua`.
 - Sin probar: Super+Z en Hyprland real, desenfoque en vivo del modo normal (no hay Hyprland aquí), servicio del ecualizador.
+
+## Instalador por secciones (6 dic 2026)
+Sobre end-4 limpio en el contenedor: primera instalación (optimizado, paquetes básicos: muestra los comandos y no los
+ejecuta si se responde No, recomendados instalados). Actualización: detectó un archivo modificado del menú
+(«1 archivo(s) por actualizar») y lo repuso con respaldo. Sin probar: instalar los paquetes básicos de verdad (pacman/paru
+en la laptop), la suite Craft en Hyprland.

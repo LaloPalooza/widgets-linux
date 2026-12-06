@@ -140,6 +140,18 @@ SUDO = {
                 ("kmod", "drivetemp", "sudo modprobe drivetemp", "temperatura de discos SATA ahora mismo")],
 }
 
+# Paquetes básicos de la primera instalación (opcionales): (paquete, para qué). Repositorios oficiales y AUR (paru).
+BASICOS = [("loupe", "visor de fotos (Loupe)"), ("gnome-calculator", "calculadora"), ("spotify-launcher", "Spotify"),
+           ("celluloid", "videos (Celluloid, sobre mpv)"), ("file-roller", "archivos comprimidos zip/rar/7z"),
+           ("gnome-text-editor", "editor de texto"), ("papers", "visor de PDF"), ("noto-fonts-emoji", "emojis")]
+BASICOS_AUR = [("brave-bin", "navegador Brave"), ("localsend-bin", "pasar archivos al celular (LocalSend)"),
+               ("artcraft-photocraft-bin", "PhotoCraft: fotos por capas (como Photoshop)"),
+               ("artcraft-vectorcraft-bin", "VectorCraft: ilustración vectorial (como Illustrator)"),
+               ("artcraft-lightcraft-bin", "LightCraft: biblioteca y revelado de fotos (como Lightroom)"),
+               ("artcraft-filmcraft-prebuilt-bin", "FilmCraft: editor de video (como Premiere)"),
+               ("artcraft-soundcraft-bin", "SoundCraft: estudio de audio (como Pro Tools)"),
+               ("artcraft-pdfcraft-bin", "PDFCraft: editar PDF (como Acrobat)")]
+
 C = {"b": "\033[1m", "v": "\033[32m", "a": "\033[33m", "r": "\033[31m", "g": "\033[2m", "0": "\033[0m"}
 if not sys.stdout.isatty():
     C = {k: "" for k in C}
@@ -633,22 +645,6 @@ def elegir_modo(actual=""):
     return {"1": "normal", "2": "optimizado"}.get(texto, actual)
 
 
-def cambiar_modo(simular):
-    estado = cargar_estado()
-    nuevo = elegir_modo(parches.MODO)
-    if not nuevo or nuevo == parches.MODO:
-        return
-    antes, parches.MODO = parches.MODO, nuevo
-    if estado["modulos"]:
-        say("Se rehacen los parches con el modo nuevo (cambian las reglas de desenfoque de Hyprland).")
-        if not aplicar(estado["modulos"], [], simular) or simular:
-            parches.MODO = antes          # no se cambió nada (o era simulación)
-            return
-    elif not simular:
-        escribir(MODO, nuevo + "\n")
-    say(f"Modo {nuevo}. Recomendados: " + ", ".join(MODOS[nuevo]), "v")
-
-
 def estado_y_respaldos():
     estado = cargar_estado()
     say("Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "b")
@@ -670,6 +666,163 @@ def estado_y_respaldos():
             say("Restaurado.", "v")
 
 
+def paquetes_basicos(simular):
+    """Apps para un primer inicio. Solo se instalan si Lalo dice que sí; los comandos los ejecuta él (sudo/paru)."""
+    faltan = [(q, para) for q, para in BASICOS if not tiene("pkg", q)]
+    faltan_aur = [(q, para) for q, para in BASICOS_AUR if not tiene("pkg", q)]
+    if not (faltan or faltan_aur):
+        say("Paquetes básicos: ya están todos instalados.", "v")
+        return
+    say("Paquetes básicos para un primer inicio:", "b")
+    for q, para in faltan + faltan_aur:
+        say(f"  {q:34} {para}")
+    say("  (La suite Craft son las alternativas libres a Adobe; sus versiones aún son tempranas.)", "g")
+    if not ask("¿Instalar los paquetes básicos?"):
+        return
+    comandos = []
+    if faltan:
+        comandos.append("sudo pacman -S --needed " + " ".join(q for q, _ in faltan))
+    if faltan_aur:
+        ayudante = "paru" if shutil.which("paru") or not shutil.which("yay") else "yay"
+        comandos.append(f"{ayudante} -S --needed " + " ".join(q for q, _ in faltan_aur))
+    say("Comandos (funcionan en fish; puedes copiarlos):", "b")
+    for c in comandos:
+        say(f"  {c}")
+    if simular:
+        return
+    for c in comandos:
+        if ask(f"¿Ejecutar ahora «{c.split(' --needed')[0]} …»? (pedirá tu contraseña)"):
+            run(c.split())
+
+
+def pedir_modo(actual=""):
+    """Modo obligatorio en la primera instalación; en la actualización, Enter conserva el actual."""
+    while True:
+        modo = elegir_modo(actual)
+        if modo:
+            return modo
+        say("Elige 1 o 2.", "a")
+
+
+def poner_modo(nuevo, simular):
+    """Cambia el modo; si hay módulos instalados, rehace sus parches (reglas de desenfoque). False si no se pudo."""
+    if nuevo == parches.MODO:
+        return True
+    estado = cargar_estado()
+    antes, parches.MODO = parches.MODO, nuevo
+    if estado["modulos"]:
+        say(f"Modo {nuevo}: se rehacen los parches (cambian las reglas de desenfoque de Hyprland).")
+        if not aplicar(estado["modulos"], [], simular) or simular:
+            parches.MODO = antes
+            return simular
+    elif not simular:
+        escribir(MODO, nuevo + "\n")
+    return True
+
+
+def con_dependencias(elegidos, instalados):
+    faltan = {d for m in elegidos for d in DEPENDE.get(m, ())} - set(elegidos) - set(instalados)
+    if faltan:
+        say("Esos módulos necesitan " + ", ".join(f"«{NOMBRES[d]}»" for d in ordenar(faltan)) + "; se agregan.", "a")
+    return ordenar(set(elegidos) | faltan)
+
+
+def primera_instalacion(simular):
+    estado = cargar_estado()
+    if estado["modulos"]:
+        say("Ya hay módulos instalados: " + ", ".join(estado["modulos"]) + ". Para cambiarlos o ponerlos al día usa "
+            "«Actualización» (así no se mezclan versiones).", "a")
+        if not ask("¿Seguir con la primera instalación de todos modos?"):
+            return
+    say("Primera instalación", "b")
+    modo = pedir_modo()
+    parches.MODO = modo
+    if not simular:
+        escribir(MODO, modo + "\n")
+    paquetes_basicos(simular)
+    recomendados = MODOS[modo]
+    say(f"Módulos recomendados del modo {modo}:", "b")
+    for m in recomendados:
+        say(f"  · {NOMBRES[m]}")
+    if ask("¿Instalar los recomendados?", default=True):
+        elegidos = list(recomendados)
+    else:
+        elegidos = elegir(ORDEN, "¿Qué módulos instalar?", recomendados)
+    if elegidos:
+        elegidos = con_dependencias(elegidos, estado["modulos"])
+        aplicar(ordenar(set(estado["modulos"]) | set(elegidos)), elegidos, simular)
+
+
+def cambios_de(m, instalados):
+    """Archivos del módulo que cambiarían al actualizar (copias distintas o parches por rehacer)."""
+    n = 0
+    for dst, src in copias_de([m]).items():
+        d = CONFIG / dst
+        n += not d.exists() or d.read_bytes() != src.read_bytes()
+    for rel in parches.MODULOS[m]:
+        f = CONFIG / rel
+        actual = f.read_text() if f.exists() else ""
+        try:
+            n += parches.aplicar(rel, actual, set(instalados)) != actual
+        except ValueError:
+            n += 1
+    return n
+
+
+def actualizacion(simular):
+    say("Actualización", "b")
+    if not poner_modo(pedir_modo(parches.MODO), simular):
+        return
+    estado = cargar_estado()
+    instalados = estado["modulos"]
+    recomendados = MODOS[parches.MODO]
+    say("Módulos (★ recomendado en este modo):", "b")
+    for i, m in enumerate(ORDEN, 1):
+        if m in instalados:
+            n = cambios_de(m, instalados)
+            situacion = f"instalado · {n} archivo(s) por actualizar" if n else "instalado · al día"
+            color = "a" if n else "v"
+        else:
+            situacion, color = "sin instalar", None
+        say(f"  {i:2}) {NOMBRES[m]}{' ★' if m in recomendados else ''}")
+        say(f"      {situacion}", color or "g")
+    say("  u) actualizar los instalados   r) los recomendados   Enter) cancelar")
+    texto = read_line("Números separados por espacios: ").lower()
+    if texto == "u":
+        elegidos = list(instalados)
+    elif texto == "r":
+        elegidos = list(recomendados)
+    else:
+        elegidos = [ORDEN[int(x) - 1] for x in texto.replace(",", " ").split() if x.isdigit() and 1 <= int(x) <= len(ORDEN)]
+    if not elegidos:
+        return
+    elegidos = con_dependencias(elegidos, instalados)
+    aplicar(ordenar(set(instalados) | set(elegidos)), elegidos, simular)
+
+
+def mas_opciones(simular):
+    estado = cargar_estado()
+    say("Más opciones", "b")
+    say("  1) Simular una instalación      2) Simular quitar módulos")
+    say("  3) Quitar módulos               4) Comandos con sudo de los módulos instalados")
+    say("  5) Estado y restaurar un respaldo")
+    say("  6) Paquetes básicos (navegador, fotos, calculadora, Spotify, suite Craft…)")
+    say("  Enter) volver")
+    opcion = read_line("Opción: ")
+    if opcion == "1":
+        instalar(True)
+    elif opcion == "2":
+        quitar_modulos(True)
+    elif opcion == "3":
+        quitar_modulos(simular)
+    elif opcion == "4":
+        comandos_sudo(estado["modulos"], simular)
+    elif opcion == "5":
+        estado_y_respaldos()
+    elif opcion == "6":
+        paquetes_basicos(simular)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
@@ -679,40 +832,27 @@ def main():
     parches.MODO = leer_modo()
     if not parches.MODO:
         # sin modo guardado: si ya había módulos (instalador anterior), eran del modo normal
-        parches.MODO = "normal" if cargar_estado()["modulos"] else (elegir_modo() or "optimizado")
-        if not args.simular:
-            escribir(MODO, parches.MODO + "\n")
+        parches.MODO = "normal" if cargar_estado()["modulos"] else "optimizado"
     while True:
         estado = cargar_estado()
         say()
         say(f"Modo: {parches.MODO}   Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "g")
-        say("  1) Instalar o actualizar módulos")
-        say("  2) Simular (ver los cambios sin escribir nada)")
-        say("  3) Quitar módulos")
-        say("  4) Comandos con sudo de los módulos instalados")
-        say("  5) Estado y restaurar un respaldo")
-        say("  6) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
-        say("  7) Cambiar de modo (normal / optimizado)")
+        say("  1) Primera instalación (modo, paquetes básicos y módulos)")
+        say("  2) Actualización (modo y módulos a la última versión)")
+        say("  3) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
+        say("  4) Más opciones (quitar, simular, respaldos, comandos sudo, paquetes básicos)")
         say("  0) Salir")
         opcion = read_line("Opción: ")
         if opcion == "1":
-            instalar(args.simular)
+            primera_instalacion(args.simular)
         elif opcion == "2":
-            sub = read_line("Simular  1) instalar  2) quitar: ")
-            instalar(True) if sub == "1" else quitar_modulos(True) if sub == "2" else None
+            actualizacion(args.simular)
         elif opcion == "3":
-            quitar_modulos(args.simular)
-        elif opcion == "4":
-            comandos_sudo(estado["modulos"], args.simular)
-        elif opcion == "5":
-            estado_y_respaldos()
-        elif opcion == "6":
             aplicar(ordenar(set(estado["modulos"]) | {"menu"}), ["menu"], args.simular)
-        elif opcion == "7":
-            cambiar_modo(args.simular)
+        elif opcion == "4":
+            mas_opciones(args.simular)
         elif opcion in ("0", ""):
             return 0
-
 
 if __name__ == "__main__":
     try:

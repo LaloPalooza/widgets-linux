@@ -1,6 +1,13 @@
 # Colección de widgets de Lalo (CachyOS + Hyprland + end-4)
 
 ## Modos del instalador (rama `lalo/ligera`): normal u optimizado
+- Menú principal: **1) Primera instalación** (elige modo → ¿paquetes básicos? [No por defecto] → módulos recomendados del
+  modo), **2) Actualización** (modo, Enter = el actual → lista de módulos con «al día» / «N archivo(s) por actualizar» /
+  «sin instalar»; «u» pone al día los instalados), **3) Solo el menú de apps**, **4) Más opciones** (simular, quitar,
+  respaldos, comandos sudo, paquetes básicos).
+- Paquetes básicos (comandos que ejecuta Lalo): pacman → loupe, gnome-calculator, spotify-launcher, celluloid,
+  file-roller, gnome-text-editor, papers, noto-fonts-emoji; AUR (paru) → brave-bin, localsend-bin y la suite Craft
+  (artcraft-photocraft/vectorcraft/lightcraft/filmcraft-prebuilt/soundcraft/pdfcraft-bin, versiones tempranas).
 - El instalador pregunta el modo la primera vez (opción 7 para cambiarlo) y lo guarda en `~/.config/lalo-widgets/modo`.
   Si ya había módulos instalados sin modo (instalador anterior, la ZBook), queda en **normal**.
 - **Normal** (ZBook): desenfoque en vivo de Hyprland, refrescos rápidos (sistema 1.5 s/3 s, tareas 2 s, reproductor
