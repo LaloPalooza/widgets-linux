@@ -159,10 +159,17 @@ def familia_menu(text):
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: MenuApps {} }"])
 
 
-def vista_sin_super(text):
-    """La tecla Super abre el menú de apps: la vista general de end-4 suelta el IPC "search"
-    (sigue con Super+Tab y sus atajos globales)."""
-    return _swap(text, r'target: "search"', 'target: "vistaGeneral"')
+def barra_menu(text):
+    """Botón de apps en la barra, junto al botón de la barra lateral izquierda."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.menu"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)ActiveWindow \{$",
+                   ["BotonMenu { Layout.alignment: Qt.AlignVCenter; Layout.leftMargin: 4 }"])
+
+
+def menu_atajo(text):
+    """Super+Z abre el menú de apps (~/.config/hypr/custom/keybinds.lua)."""
+    return _al_final(text, ['hl.bind("SUPER + Z", hl.dsp.exec_cmd("qs -c ii ipc call menuApps toggle"), '
+                            '{ description = "Menú de apps" })'])
 
 
 def familia_ola(text):
@@ -335,7 +342,7 @@ MODULOS = {
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
-    "menu": {_FAMILIA: familia_menu, _II + "overview/Overview.qml": vista_sin_super},
+    "menu": {_FAMILIA: familia_menu, _II + "bar/BarContent.qml": barra_menu, "hypr/custom/keybinds.lua": menu_atajo},
     "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
     "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
     "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},

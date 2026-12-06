@@ -46,7 +46,7 @@ NOMBRES = {
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
     "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos e inicio)",
-    "menu": "Menú de apps estilo Windows 11 (tecla Super, centrado)",
+    "menu": "Menú de apps estilo Windows 11 (Super+Z o botón en la barra, centrado)",
     "botones": "Botones de ventana: minimizar, maximizar y cerrar (plugin hyprbars)",
     "rosa": "Tema rosa: los colores siguen al fondo, siempre en tonos rosas o lilas",
     "fondos": "Fondos animados (videos y shaders; se pausan cuando las ventanas tapan el escritorio)",
@@ -55,7 +55,8 @@ NOMBRES = {
 }
 ICONOS = "Papirus-Light"
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas"}
+# El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
 
@@ -70,7 +71,8 @@ COPIAS = {
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
-    "menu": [("menu/qml/*.qml", f"{QS}/menu/")],
+    "menu": [("menu/qml/*.qml", f"{QS}/menu/"), ("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
+             ("botones/ventana.sh", f"{LW}/ventana.sh")],
     "rosa": [("rosa/rosa.py", f"{LW}/rosa.py")],
     "chrome": [("chrome/chrome-flags.conf", "chrome-flags.conf")],
     "fondos": [("fondos-app/shell.qml", f"{FONDOS}/shell.qml"), ("fondos-app/fondos.py", f"{FONDOS}/fondos.py"),
@@ -603,6 +605,7 @@ def main():
         say("  3) Quitar módulos")
         say("  4) Comandos con sudo de los módulos instalados")
         say("  5) Estado y restaurar un respaldo")
+        say("  6) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
         say("  0) Salir")
         opcion = read_line("Opción: ")
         if opcion == "1":
@@ -616,6 +619,8 @@ def main():
             comandos_sudo(estado["modulos"], args.simular)
         elif opcion == "5":
             estado_y_respaldos()
+        elif opcion == "6":
+            aplicar(ordenar(set(estado["modulos"]) | {"menu"}), ["menu"], args.simular)
         elif opcion in ("0", ""):
             return 0
 

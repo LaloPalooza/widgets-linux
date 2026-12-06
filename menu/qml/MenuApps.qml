@@ -14,25 +14,24 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 
 // Menú de apps estilo Windows 11: ventana pequeña en el centro con buscador y todas las apps.
-// Se abre con la tecla Super (toma el IPC "search" que usaba la vista general de end-4).
+// Se abre con Super+Z (IPC "menuApps") o con el botón de la barra; la tecla Super sigue siendo de end-4.
 Scope {
     id: root
-    property bool abierto: false
     readonly property string script: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lalo-widgets/ventana.sh"
-    onAbiertoChanged: if (abierto) Hyprland.refreshToplevels()
+    Connections {
+        target: MenuState
+        function onAbiertoChanged() { if (MenuState.abierto) Hyprland.refreshToplevels() }
+    }
 
     IpcHandler {
-        target: "search"
-        function toggle(): void { root.abierto = !root.abierto }
-        function open(): void { root.abierto = true }
-        function close(): void { root.abierto = false }
-        function toggleReleaseInterrupt(): void { GlobalStates.superReleaseMightTrigger = false }
-        function workspacesToggle(): void { GlobalStates.overviewOpen = !GlobalStates.overviewOpen }
-        function clipboardToggle(): void { GlobalStates.overviewOpen = true }
+        target: "menuApps"
+        function toggle(): void { MenuState.abierto = !MenuState.abierto }
+        function open(): void { MenuState.abierto = true }
+        function close(): void { MenuState.abierto = false }
     }
 
     Loader {
-        active: root.abierto
+        active: MenuState.abierto
         sourceComponent: PanelWindow {
             id: ventana
             color: "transparent"
@@ -52,13 +51,13 @@ Scope {
             function lanzar(app) {
                 if (!app) return
                 app.execute()
-                root.abierto = false
+                MenuState.abierto = false
             }
 
             // Clic fuera de la ventana: cerrar
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.abierto = false
+                onClicked: MenuState.abierto = false
             }
 
             Rectangle {
@@ -103,7 +102,7 @@ Scope {
                                 placeholderTextColor: Appearance.colors.colSubtext
                                 background: null
                                 font.pixelSize: Appearance.font.pixelSize.normal
-                                Keys.onEscapePressed: root.abierto = false
+                                Keys.onEscapePressed: MenuState.abierto = false
                                 Keys.onDownPressed: rejilla.forceActiveFocus()
                                 onAccepted: ventana.lanzar(ventana.apps[0])
                             }
@@ -135,7 +134,7 @@ Scope {
                                     colBackgroundHover: Appearance.colors.colSecondaryContainerHover
                                     onClicked: {
                                         Quickshell.execDetached(["sh", root.script, "restaurar", String(min.modelData.address)])
-                                        root.abierto = false
+                                        MenuState.abierto = false
                                     }
                                     contentItem: RowLayout {
                                         id: filaMin
@@ -189,7 +188,7 @@ Scope {
                         cacheBuffer: 0
                         ScrollBar.vertical: ScrollBar {}
                         Keys.onReturnPressed: ventana.lanzar(ventana.apps[currentIndex])
-                        Keys.onEscapePressed: root.abierto = false
+                        Keys.onEscapePressed: MenuState.abierto = false
                         delegate: RippleButton {
                             id: boton
                             required property var modelData
@@ -239,7 +238,7 @@ Scope {
                             implicitWidth: 38
                             implicitHeight: 38
                             buttonRadius: Appearance.rounding.full
-                            onClicked: { root.abierto = false; GlobalStates.sessionOpen = true }
+                            onClicked: { MenuState.abierto = false; GlobalStates.sessionOpen = true }
                             contentItem: MaterialSymbol {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: "power_settings_new"
