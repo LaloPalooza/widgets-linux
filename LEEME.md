@@ -44,6 +44,12 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
 
 ## Instalador
 - Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
+- **Instalador maestro (CachyOS recién instalado con KDE):** «1) Primera instalación» comprueba si está end-4; si no,
+  lo descarga en `~/.cache/lalo-widgets/dots-hyprland` (commit `21733c3`, el de las pruebas) y abre su instalador
+  oficial (`./setup install`, como usuario; él pide la contraseña de sudo y hace preguntas: responder «y»). Después
+  sigue con modo, paquetes básicos, módulos y comandos sudo. Al final: cerrar sesión de KDE y elegir «Hyprland» en SDDM.
+  También en «Más opciones → 9) Instalar o reparar end-4». KDE no se borra.
+- Luna (`asistente/`) todavía **no** va en el paquete: el instalador oculta los módulos cuyos archivos no vienen.
 - Crea el lanzador "Instalador de widgets de Lalo" (menú de apps) y abre el instalador en una terminal
 - Instalar por módulo (orden en la rama ligera: ventanas, apariencia, sistema, multimedia, noticias, fotos, ola, tareas, menu,
   botones, rosa, fondos, iconos, chrome), simular, quitar,

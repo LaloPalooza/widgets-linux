@@ -53,6 +53,7 @@ NOMBRES = {
     "rosa": "Tema rosa: los colores siguen al fondo, siempre en tonos rosas o lilas",
     "fondos": "Fondos animados (videos y shaders; se pausan cuando las ventanas tapan el escritorio)",
     "actualizador": "Actualizador: actualiza el sistema cada 15 días; una IA local revisa conflictos (icono en la barra)",
+    "asistente": "Luna: asistente de voz local («Oye Luna», Ollama, búsqueda web; pensado para la ZBook)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
@@ -63,11 +64,16 @@ ORDEN = list(parches.MODULOS)
 #   optimizado → vidrio prerenderizado, refrescos más bajos (laptops modestas, p. ej. la ASUS)
 MODOS = {
     "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
-               "menu", "fondos"],
+               "menu", "fondos", "asistente"],
     "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
                    "botones", "rosa", "fondos", "actualizador", "iconos", "chrome"],
 }
 MODO = CONFIG / LW / "modo"
+
+
+def _disponible(m):
+    origenes = [src for src, _ in COPIAS.get(m, [])]
+    return not origenes or any(AQUI.glob(src) if "*" in src else (AQUI / src).exists() for src in origenes)
 
 
 def leer_modo():
@@ -76,7 +82,7 @@ def leer_modo():
     except OSError:
         return ""
     return m if m in MODOS else ""
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador", "asistente"}
 # El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
@@ -106,6 +112,11 @@ COPIAS = {
                ("fondos-app/abrir.sh", f"{FONDOS}/abrir.sh"), ("fondos-app/shaders/*", f"{FONDOS}/shaders/")],
     "actualizador": [("actualizador/qml/*.qml", f"{QS}/actualizador/")]
                     + [(f"actualizador/{a}", f"{LW}/actualizador/{a}") for a in ACTUALIZADOR],
+    "asistente": [("asistente/qml/*.qml", f"{QS}/asistente/"), ("asistente/luna.py", f"{LW}/luna.py"),
+                  ("asistente/lalo-luna.service", "systemd/user/lalo-luna.service"),
+                  ("asistente/preparar.sh", f"{LW}/asistente/preparar.sh"),
+                  ("asistente/entrenar-voz.sh", f"{LW}/asistente/entrenar-voz.sh"),
+                  ("asistente/voz/marlene/*", f"{LW}/asistente/marlene/")],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
@@ -139,6 +150,9 @@ SUDO = {
                 "reproducir los fondos de video")],
     "actualizador": [("servicio", "actualizador.py", f"sudo sh ~/.config/{LW}/actualizador/instalar-sistema.sh",
                       "servicio del sistema + Ollama y la IA (~1 GB); también al actualizar el módulo")],
+    "asistente": [("pkg", "ollama-cuda", "sudo pacman -S --needed ollama-cuda", "IA local de Luna (usa la Quadro T1000)"),
+                  ("unidad", "ollama", "sudo systemctl enable --now ollama", "encender Ollama al iniciar"),
+                  ("pkg", "cmake", "sudo pacman -S --needed cmake ninja gcc git", "entrenar la voz de Luna (una sola vez)")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -193,7 +207,7 @@ def read_line(prompt):
         return input(prompt).strip()
     except EOFError:
         print()
-        return ""
+        raise SystemExit(0)            # sin entrada (terminal cerrada): salir en vez de repetir la pregunta
 
 
 def sha(data):
@@ -236,6 +250,10 @@ def copias_de(modulos):
     return result
 
 
+OCULTOS = {m for m in ORDEN if not _disponible(m)}     # p. ej. Luna: aún no se reparte en el paquete
+ORDEN = [m for m in ORDEN if m not in OCULTOS]
+MODOS = {k: [m for m in v if m not in OCULTOS] for k, v in MODOS.items()}
+
 # ---------- Comprobaciones ----------
 
 def version(cmd):
@@ -246,15 +264,66 @@ def version(cmd):
         return "no encontrado"
 
 
+END4_REPO = "https://github.com/end-4/dots-hyprland"
+END4_COMMIT = "21733c3ca7f4edc20faafedea844dc96002c6f7f"     # la versión con la que se probaron los parches
+END4_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / LW / "dots-hyprland"
+
+
+def hay_end4():
+    return (CONFIG / "quickshell/ii/shell.qml").exists() and (CONFIG / QS).is_dir()
+
+
+def instalar_end4(simular):
+    """Instala Hyprland + Quickshell + end-4 (illogical-impulse) con su propio instalador, en la versión probada.
+    Pensado para un CachyOS recién instalado con KDE: KDE se queda; Hyprland aparece como otra sesión."""
+    say("Instalar end-4 (Hyprland + Quickshell + illogical-impulse)", "b")
+    say(f"  Versión: commit {END4_COMMIT[:7]} (con la que se probaron los parches de la colección)", "g")
+    say(f"  Se descarga en: {END4_DIR}", "g")
+    say("  Lo instala el instalador oficial de end-4 (./setup install): actualiza el sistema, instala paquetes")
+    say("  (pedirá tu contraseña de sudo él mismo), y copia su configuración a ~/.config respaldando lo que choque.")
+    say("  Te hará preguntas: responde «y» (sí) a cada paso. KDE no se borra.", "g")
+    if simular:
+        say("  (simulación: no se descarga ni se instala nada)", "g")
+        return False
+    if os.geteuid() == 0:
+        say("No abras este instalador con sudo ni como root: end-4 se niega. Ábrelo como tu usuario.", "r")
+        return False
+    if not ask("¿Instalar end-4 ahora? (tarda de 15 a 40 min según internet)"):
+        return False
+    if not shutil.which("git"):
+        say("Falta git. Comando: sudo pacman -S --needed git", "a")
+        if not (ask("¿Ejecutarlo ahora? (pedirá tu contraseña)") and run(["sudo", "pacman", "-S", "--needed", "git"])):
+            return False
+    if (END4_DIR / ".git").is_dir():
+        ok = run(["git", "-C", str(END4_DIR), "fetch", "-q", "origin"])
+    else:
+        END4_DIR.parent.mkdir(parents=True, exist_ok=True)
+        ok = run(["git", "clone", "-q", END4_REPO, str(END4_DIR)])
+    ok = ok and run(["git", "-C", str(END4_DIR), "checkout", "-q", "--force", "--detach", END4_COMMIT]) \
+        and run(["git", "-C", str(END4_DIR), "submodule", "update", "-q", "--init", "--recursive"])
+    if not ok:
+        say("No se pudo descargar end-4 (¿internet?). No se cambió nada.", "r")
+        return False
+    say("Abriendo el instalador de end-4…", "b")
+    run(["./setup", "install"], cwd=END4_DIR)
+    if not hay_end4():
+        say("end-4 no quedó instalado (revisa los mensajes de arriba). Puedes volver a intentarlo: continúa "
+            "donde se quedó.", "r")
+        return False
+    say("end-4 instalado.", "v")
+    return True
+
+
 def reconocer():
     say(f"Instalador de la colección de widgets de Lalo · versión {VERSION}", "b")
     say(f"Configuración: {CONFIG}")
     say(f"Hyprland:   {version(['hyprctl', 'version'])}")
     say(f"Quickshell: {version(['qs', '--version'])}")
-    ok = (CONFIG / "quickshell/ii/shell.qml").exists() and (CONFIG / QS).is_dir()
+    ok = hay_end4()
     if not ok:
-        say("No encontré end-4 (illogical-impulse) en ~/.config/quickshell/ii. No se puede instalar.", "r")
-    if not (CONFIG / "hypr/custom").is_dir():
+        say("No encontré end-4 (illogical-impulse) en ~/.config/quickshell/ii: la primera instalación lo instala "
+            "primero.", "a")
+    elif not (CONFIG / "hypr/custom").is_dir():
         say("Aviso: no existe ~/.config/hypr/custom (se creará si hace falta).", "a")
     try:
         cfg = json.loads((CONFIG / "illogical-impulse/config.json").read_text())
@@ -438,6 +507,8 @@ def tiene(tipo, que):
     if tipo == "servicio":             # copia del sistema igual a la de ~/.config
         sistema, propia = Path("/usr/local/lib/lalo-actualizador") / que, CONFIG / LW / "actualizador" / que
         return sistema.exists() and propia.exists() and sistema.read_bytes() == propia.read_bytes()
+    if tipo == "unidad":
+        return subprocess.run(["systemctl", "is-enabled", "--quiet", que]).returncode == 0 if shutil.which("systemctl") else False
     if tipo == "carpetas":
         r = subprocess.run(["papirus-folders", "-l", "--theme", ICONOS], capture_output=True, text=True) \
             if shutil.which("papirus-folders") else None
@@ -528,6 +599,11 @@ def despues(modulos, nuevos, simular):
         subprocess.run(["qs", "kill", "-c", "lalo-fondos"], capture_output=True)
         subprocess.Popen(["qs", "-n", "-d", "-c", "lalo-fondos"], env=dict(os.environ, LALO_FONDOS_OCULTO="1"),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if "asistente" in nuevos and not simular:
+        say("Luna: bajar sus modelos (~1 GB de voz y oído + ~4.7 GB de la IA) y encender su servicio (sin sudo).", "b")
+        say("Necesita Ollama: si aún no lo instalas, primero los comandos con sudo de abajo y luego la opción 5 → 7.", "g")
+        if ask("¿Preparar Luna ahora?"):
+            run(["sh", str(lw / "asistente/preparar.sh")])
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
@@ -592,6 +668,9 @@ def quitar_modulos(simular):
         quitar = [m for m in estado["modulos"] if m not in quedan]
     if "ecualizador" in quitar and not simular:
         run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
+    if "asistente" in quitar and not simular:
+        run(["systemctl", "--user", "disable", "--now", "lalo-luna"])
+        say("Los modelos de Luna quedan en ~/.local/share/lalo-widgets/luna (bórralos a mano si quieres el espacio).", "g")
     if "actualizador" in quitar and Path("/usr/local/lib/lalo-actualizador/quitar.sh").exists():
         say("El servicio del actualizador sigue en el sistema. Para quitarlo (fish):", "a")
         say("  sudo sh /usr/local/lib/lalo-actualizador/quitar.sh")
@@ -757,6 +836,15 @@ def primera_instalacion(simular):
         if not ask("¿Seguir con la primera instalación de todos modos?"):
             return
     say("Primera instalación", "b")
+    end4_nuevo = False
+    if not hay_end4():
+        say("Paso 1: end-4 no está instalado; va primero (los widgets se montan sobre él).", "a")
+        if not instalar_end4(simular):
+            if simular:
+                say("Sin end-4 no se pueden simular los módulos (los parches se calculan sobre sus archivos).", "g")
+            return
+        else:
+            end4_nuevo = True
     modo = pedir_modo()
     parches.MODO = modo
     if not simular:
@@ -773,6 +861,12 @@ def primera_instalacion(simular):
     if elegidos:
         elegidos = con_dependencias(elegidos, estado["modulos"])
         aplicar(ordenar(set(estado["modulos"]) | set(elegidos)), elegidos, simular)
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        say("Siguiente paso: cierra la sesión de KDE y, en la pantalla de inicio (SDDM), elige la sesión «Hyprland» "
+            "(menú abajo a la izquierda) antes de escribir tu contraseña.", "b")
+        if end4_nuevo:
+            say("La primera vez end-4 tarda unos segundos en generar sus colores. Luego abre de nuevo este instalador "
+                "(menú de apps → «Instalador de widgets de Lalo») → 4) para el fondo pixel art.", "g")
 
 
 def cambios_de(m, instalados):
@@ -829,6 +923,9 @@ def mas_opciones(simular):
     say("  3) Quitar módulos               4) Comandos con sudo de los módulos instalados")
     say("  5) Estado y restaurar un respaldo")
     say("  6) Paquetes básicos (navegador, fotos, calculadora, Spotify, suite Craft…)")
+    if "asistente" not in OCULTOS:
+        say("  7) Preparar Luna (modelos y servicio)     8) Entrenar la voz de Luna (Marlene; horas, en la GPU)")
+    say("  9) Instalar o reparar end-4 (versión probada)")
     say("  Enter) volver")
     opcion = read_line("Opción: ")
     if opcion == "1":
@@ -843,6 +940,19 @@ def mas_opciones(simular):
         estado_y_respaldos()
     elif opcion == "6":
         paquetes_basicos(simular)
+    elif opcion == "9":
+        instalar_end4(simular)
+    elif opcion in ("7", "8") and not simular and "asistente" not in OCULTOS:
+        if "asistente" not in estado["modulos"]:
+            say("Primero instala el módulo asistente (Actualización → asistente).", "a")
+            return
+        script = CONFIG / LW / "asistente" / ("preparar.sh" if opcion == "7" else "entrenar-voz.sh")
+        if opcion == "8":
+            say("Entrenar tarda unas 8 a 12 horas en la Quadro T1000 (déjala conectada al cargador).", "b")
+            say("Puedes cerrarlo con Ctrl+C y volver a elegir esta opción: continúa donde se quedó.", "g")
+            if not ask("¿Empezar?"):
+                return
+        run(["sh", str(script)])
 
 
 def carpeta_fondos():
@@ -905,8 +1015,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
     args = parser.parse_args()
-    if not reconocer():
-        return 1
+    reconocer()
     parches.MODO = leer_modo()
     if not parches.MODO:
         # sin modo guardado: si ya había módulos (instalador anterior), eran del modo normal
@@ -919,10 +1028,12 @@ def main():
         say("  2) Actualización (modo y módulos a la última versión)")
         say("  3) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
         say("  4) Instalar fondo pixel art morado rosa (con sus colores)")
-        say("  5) Más opciones (quitar, simular, respaldos, comandos sudo, paquetes básicos)")
+        say("  5) Más opciones (quitar, simular, respaldos, comandos sudo, paquetes básicos, end-4)")
         say("  0) Salir")
         opcion = read_line("Opción: ")
-        if opcion == "1":
+        if opcion in ("2", "3", "4") and not hay_end4():
+            say("Primero instala end-4: opción 1 (Primera instalación).", "a")
+        elif opcion == "1":
             primera_instalacion(args.simular)
         elif opcion == "2":
             actualizacion(args.simular)

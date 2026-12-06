@@ -66,6 +66,8 @@ contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de 
 (`quitar()`) con los módulos instalados, así quitar uno conserva los demás y la pestaña "Monitor de temperatura".
 Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (1024 combinaciones).
 Fotos, ola, tareas y fondos (versión sencilla, se modificará) ya están en `dist/` (6 dic 2026).
+Instalador maestro: en un CachyOS nuevo con KDE, «Primera instalación» instala primero end-4 (commit `21733c3`, con su
+`./setup install`) y luego la colección. Luna (`asistente/`) aún NO se empaqueta (lo excluye `empaquetar.py`).
 
 ## Rama `lalo/ligera`: modos normal (ZBook) y optimizado (ASUS F556UA)
 Ver `LEEME.md` («Modos del instalador»). El modo vive en `~/.config/lalo-widgets/modo`; `parches.MODO` cambia las

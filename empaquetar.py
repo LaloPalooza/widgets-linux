@@ -16,6 +16,7 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh", "rosa/rosa.py",
             "fondos-app/shell.qml", "fondos-app/fondos.py", "fondos-app/abrir.sh", "fondos-app/shaders/*", "chrome/chrome-flags.conf", "actualizador/qml/*.qml", "actualizador/*.py",
             "actualizador/*.sh", "actualizador/*.service", "actualizador/*.timer", "actualizador/*.rules"]
+# Luna (asistente/) todavía NO se reparte: el instalador oculta los módulos cuyos archivos no vienen en el paquete.
 
 
 def version():
@@ -50,7 +51,8 @@ CABECERA = r'''#!/bin/sh
 # Uso (fish o bash):   sh ~/Descargas/lalo-widgets-instalador.sh
 # 1) Copia el instalador a ~/.local/share/lalo-widgets/instalador
 # 2) Crea el lanzador «Instalador de widgets de Lalo» en el menú de apps
-# 3) Lo abre. Este archivo NO modifica end-4: eso lo hace el instalador, preguntando antes y con respaldo.
+# 3) Lo abre. Este archivo no cambia nada más: el instalador pregunta antes de cada paso
+#    (en un CachyOS recién instalado con KDE, «Primera instalación» instala primero end-4 y luego la colección).
 set -eu
 VERSION="@VERSION@"
 DATOS="${XDG_DATA_HOME:-$HOME/.local/share}"
