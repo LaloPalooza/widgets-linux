@@ -152,6 +152,15 @@ BASICOS_AUR = [("brave-bin", "navegador Brave"), ("localsend-bin", "pasar archiv
                ("artcraft-soundcraft-bin", "SoundCraft: estudio de audio (como Pro Tools)"),
                ("artcraft-pdfcraft-bin", "PDFCraft: editar PDF (como Acrobat)")]
 
+# Fondo "pixel art morado rosa" (torii con cerezos y monte Fuji) y su combinación de colores
+FONDO_PIXEL = {
+    "url": "https://w.wallhaven.cc/full/9m/wallhaven-9mjoy1.png",       # wallhaven.cc/w/9mjoy1, 3840x2160
+    "sha256": "100c947de1aa5ae36ffa5be2f4f559c8686fbf5e394bdf445a01d00c591a730d",
+    "archivo": "lalo-pixel-morado-rosa.png",
+    "autor": "artstation.com/artwork/EaDPkK",
+    "color": "#d790b3",          # el rosa que saca rosa.py de este fondo (primario #884b6b)
+}
+
 C = {"b": "\033[1m", "v": "\033[32m", "a": "\033[33m", "r": "\033[31m", "g": "\033[2m", "0": "\033[0m"}
 if not sys.stdout.isatty():
     C = {k: "" for k in C}
@@ -823,6 +832,62 @@ def mas_opciones(simular):
         paquetes_basicos(simular)
 
 
+def carpeta_fondos():
+    try:
+        fotos = subprocess.run(["xdg-user-dir", "PICTURES"], capture_output=True, text=True).stdout.strip()
+    except OSError:
+        fotos = ""
+    if not fotos or Path(fotos) == Path.home():      # sin carpetas de usuario configuradas
+        fotos = Path.home() / "Imágenes"
+    return Path(fotos) / "Wallpapers"
+
+
+def fondo_pixel(simular):
+    """Descarga el fondo pixel art morado/rosa (verifica su huella) y lo aplica con su combinación de colores."""
+    destino = carpeta_fondos() / FONDO_PIXEL["archivo"]
+    say("Fondo pixel art morado rosa: torii con cerezos y el monte Fuji (4K, ~16 MB).", "b")
+    say(f"  Origen: {FONDO_PIXEL['url']}  (autor: {FONDO_PIXEL['autor']})", "g")
+    say(f"  Se guarda en: {destino}", "g")
+    say(f"  Colores: rosa {FONDO_PIXEL['color']} (como en las pruebas)", "g")
+    if simular or not ask("¿Descargarlo y aplicarlo?", default=True):
+        return
+    listo = destino.exists() and sha(destino.read_bytes()) == FONDO_PIXEL["sha256"]
+    if not listo:
+        if destino.exists() and not ask(f"Ya existe {destino.name} y es distinto. ¿Reemplazarlo?"):
+            return
+        say("Descargando…")
+        try:
+            import urllib.request
+            req = urllib.request.Request(FONDO_PIXEL["url"], headers={"User-Agent": "lalo-widgets-instalador"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                datos = r.read()
+        except OSError as error:
+            say(f"No se pudo descargar: {error}. No se cambió nada.", "r")
+            return
+        if sha(datos) != FONDO_PIXEL["sha256"]:
+            say("La descarga no coincide con el archivo esperado (huella distinta). No se cambió nada.", "r")
+            return
+        escribir(destino, datos)
+        say("Descargado y verificado.", "v")
+    switchwall = CONFIG / "quickshell/ii/scripts/colors/switchwall.sh"
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        say("Hyprland no está corriendo en esta terminal: el fondo quedó descargado; aplícalo desde el selector de "
+            "fondos de end-4 o abre este instalador dentro de tu sesión.", "a")
+        return
+    if not run(["bash", str(switchwall), "--image", str(destino)]):
+        say("switchwall.sh falló; el fondo quedó descargado.", "r")
+        return
+    if "rosa" not in cargar_estado()["modulos"]:      # sin el módulo rosa, fijar el mismo color a mano
+        run(["bash", str(switchwall), "--color", FONDO_PIXEL["color"]])
+    try:
+        animado = json.loads((CONFIG / LW / "fondo-animado.json").read_text()).get("tipo")
+    except (OSError, ValueError):
+        animado = ""
+    if animado:
+        say("Ojo: hay un fondo animado activo encima; quítalo en la app «Fondos de pantalla» para ver este.", "a")
+    say("Listo: fondo y colores aplicados.", "v")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
@@ -840,7 +905,8 @@ def main():
         say("  1) Primera instalación (modo, paquetes básicos y módulos)")
         say("  2) Actualización (modo y módulos a la última versión)")
         say("  3) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
-        say("  4) Más opciones (quitar, simular, respaldos, comandos sudo, paquetes básicos)")
+        say("  4) Instalar fondo pixel art morado rosa (con sus colores)")
+        say("  5) Más opciones (quitar, simular, respaldos, comandos sudo, paquetes básicos)")
         say("  0) Salir")
         opcion = read_line("Opción: ")
         if opcion == "1":
@@ -850,6 +916,8 @@ def main():
         elif opcion == "3":
             aplicar(ordenar(set(estado["modulos"]) | {"menu"}), ["menu"], args.simular)
         elif opcion == "4":
+            fondo_pixel(args.simular)
+        elif opcion == "5":
             mas_opciones(args.simular)
         elif opcion in ("0", ""):
             return 0

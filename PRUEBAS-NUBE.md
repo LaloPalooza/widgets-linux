@@ -411,3 +411,5 @@ Sobre end-4 limpio en el contenedor: primera instalación (optimizado, paquetes 
 ejecuta si se responde No, recomendados instalados). Actualización: detectó un archivo modificado del menú
 («1 archivo(s) por actualizar») y lo repuso con respaldo. Sin probar: instalar los paquetes básicos de verdad (pacman/paru
 en la laptop), la suite Craft en Hyprland.
+- Opción «fondo pixel art morado rosa»: con otro fondo puesto (Coast), descargó y verificó el 4K y lo aplicó; primario
+  `#884b6b` como en las pruebas. Corregido: si `xdg-user-dir` no tiene carpetas configuradas usa `~/Imágenes`.

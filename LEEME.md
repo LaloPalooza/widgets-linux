@@ -5,6 +5,9 @@
   modo), **2) Actualización** (modo, Enter = el actual → lista de módulos con «al día» / «N archivo(s) por actualizar» /
   «sin instalar»; «u» pone al día los instalados), **3) Solo el menú de apps**, **4) Más opciones** (simular, quitar,
   respaldos, comandos sudo, paquetes básicos).
+- Opción **4) Fondo pixel art morado rosa**: descarga el original 4K de Wallhaven (9mjoy1, autor en ArtStation EaDPkK),
+  comprueba su sha256, lo guarda en `~/Imágenes/Wallpapers/lalo-pixel-morado-rosa.png` y lo aplica con `switchwall.sh`;
+  sin el módulo rosa fija el color `#d790b3` para dar la misma combinación (primario `#884b6b`).
 - Paquetes básicos (comandos que ejecuta Lalo): pacman → loupe, gnome-calculator, spotify-launcher, celluloid,
   file-roller, gnome-text-editor, papers, noto-fonts-emoji; AUR (paru) → brave-bin, localsend-bin y la suite Craft
   (artcraft-photocraft/vectorcraft/lightcraft/filmcraft-prebuilt/soundcraft/pdfcraft-bin, versiones tempranas).
