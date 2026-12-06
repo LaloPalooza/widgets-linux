@@ -30,7 +30,7 @@ def _swap(text, pattern, replacement, every=False):
         line = found["line"]
         changed = re.sub(pattern, lambda _: replacement, line)
         return f"{found['indent']}{OFF}{line}\n{found['indent']}{changed} {MARK}"
-    text, count = re.subn(rf"^(?P<indent>[ \t]*)(?!// lalo)(?P<line>.*{pattern}.*)$", change, text,
+    text, count = re.subn(rf"^(?P<indent>[ \t]*)(?![ \t])(?!// lalo)(?P<line>.*{pattern}.*)$", change, text,
                           count=0 if every else 1, flags=re.M)
     if not count:
         raise ValueError(f"No encontré qué cambiar: {pattern}")
@@ -195,6 +195,25 @@ def lateral(text):
                    ["Component { id: noticiasTab; NoticiasPanel {} }"])
 
 
+def lateral_terminal(text):
+    """Pestaña Terminal: ocupa el lugar de la IA; si Noticias ya lo tomó, va justo después de Noticias."""
+    text = _lalo(_insert(text, SERVICES, ["import qs.modules.ii.terminal"], before=False))
+    if '"name": "Noticias"' not in text:
+        text = _swap(text, r'\.\.\.\(root\.aiChatEnabled \? \[\{[^\]]*"neurology"[^\]]*\] : \[\]\)',
+                     '{"icon": "terminal", "name": "Terminal"}')
+        text = _swap(text, r"\.\.\.\(root\.aiChatEnabled \? \[aiChat\.createObject\(\)\] : \[\]\)",
+                     "terminalTab.createObject()")
+    else:
+        text = _insert(text, r'^(?P<indent>[ \t]*)\{"icon": "favorite", "name": "Noticias"\}.*$',
+                       ['{"icon": "terminal", "name": "Terminal"},'], before=False)
+        text = _insert(text, r"^(?P<indent>[ \t]*)noticiasTab\.createObject\(\).*$", ["terminalTab.createObject(),"], before=False)
+    # Sin el fondo sólido de end-4 detrás de la terminal; las otras pestañas siguen el deslizador
+    text = _swap(text, r"color: Appearance\.colors\.colLayer1\b",
+                 'color: swipeView.currentItem?.glass ? "transparent" : Cristal.recuadroIzquierda(Appearance.colors.colLayer1)')
+    return _insert(text, r"^(?P<indent>[ \t]*)Component \{\n[ \t]*id: aiChat$",
+                   ["Component { id: terminalTab; TerminalPanel {} }"])
+
+
 def lateral_tareas(text):
     """Pestaña "Tareas" (administrador de tareas) junto a la terminal y al monitor, antes del traductor."""
     text = _insert(text, SERVICES, ["import qs.modules.ii.tareas"], before=False)
@@ -224,12 +243,18 @@ def lateral_fondo(text):
     return _insert(text, r"^(?P<indent>[ \t]*)target: sidebarLeftBackground$", ["visible: false"])
 
 
-# Sin desenfoque en vivo de Hyprland (cuesta GPU en cada cuadro): los paneles usan Vidrio (imagen prerenderizada)
-BASE = [("blur", "false")]
-REGLAS = [("lalo-.*", BASE + [("xray", "false"), ("no_anim", "true")]),
-          ("sidebarLeft", BASE + [("xray", "false")]),
-          ("sidebarRight", BASE + [("xray", "false")]),
-          ("bar", BASE), ("verticalBar", BASE)]
+# Modo (lo fija el instalador): "optimizado" = sin desenfoque en vivo de Hyprland (cuesta GPU en cada cuadro), los
+# paneles usan Vidrio (imagen prerenderizada); "normal" = desenfoque en vivo (end-4 ignora alfas < 0.79: con 0.05 todo
+# lo translúcido se desenfoca).
+MODO = "optimizado"
+
+
+def _reglas_capas():
+    base = [("blur", "false")] if MODO != "normal" else [("blur", "true"), ("ignore_alpha", "0.05")]
+    return [("lalo-.*", base + [("xray", "false"), ("no_anim", "true")]),
+            ("sidebarLeft", base + [("xray", "false")]),
+            ("sidebarRight", base + [("xray", "false")]),
+            ("bar", base), ("verticalBar", base)]
 
 
 def _al_final(text, lines):
@@ -241,7 +266,7 @@ def _al_final(text, lines):
 def reglas(text):
     """Desenfoque de las capas translúcidas (~/.config/hypr/custom/rules.lua)."""
     return _al_final(text, [f'hl.layer_rule({{ match = {{ namespace = "quickshell:{ns}" }}, {k} = {v} }})'
-                            for ns, rules in REGLAS for k, v in rules])
+                            for ns, rules in _reglas_capas() for k, v in rules])
 
 
 def reglas_eq(text):
@@ -339,6 +364,8 @@ MODULOS = {
     "sistema": {_FAMILIA: familia_sistema},
     "multimedia": {_II + "bar/Media.qml": cancion, _FAMILIA: familia_multimedia},
     "noticias": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral},
+    "ecualizador": {_II + "bar/BarContent.qml": barra_eq, _FAMILIA: familia_eq, "hypr/custom/rules.lua": reglas_eq},
+    "terminal": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_terminal},
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},

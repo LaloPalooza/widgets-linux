@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 
 import qs.services
 import qs.modules.common
+import qs.modules.ii.lalo
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -35,7 +36,7 @@ Singleton {
 
     Process {
         running: root.escuchando
-        command: ["cava", "-p", root.base + "/lalo-widgets/ola-cava.conf"]
+        command: ["cava", "-p", root.base + (Modo.optimizado ? "/lalo-widgets/ola-cava.conf" : "/lalo-widgets/ola-cava-normal.conf")]
         stdout: SplitParser {
             onRead: data => {
                 const crudos = data.split(";").filter(p => p.length).map(p => Math.min(1, saved.sensibilidad * parseFloat(p) / 1000))

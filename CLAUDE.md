@@ -67,6 +67,10 @@ contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de 
 Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (1024 combinaciones).
 Fotos, ola, tareas y fondos (versión sencilla, se modificará) ya están en `dist/` (6 dic 2026).
 
+## Rama `lalo/ligera`: modos normal (ZBook) y optimizado (ASUS F556UA)
+Ver `LEEME.md` («Modos del instalador»). El modo vive en `~/.config/lalo-widgets/modo`; `parches.MODO` cambia las
+reglas de desenfoque; `comun/Modo.qml` y `sistema.py`/`tareas.py` leen el modo para el vidrio y los refrescos.
+
 ## Orden de instalación (uno por uno; no seguir si el anterior falla)
 Destinos exactos en `LEEME.md`.
 

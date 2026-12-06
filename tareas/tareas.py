@@ -14,6 +14,10 @@ Servicios de usuario: systemctl --user enable|disable (solo afecta al próximo i
 import hashlib, json, os, pwd, re, signal, subprocess, sys, time
 from pathlib import Path
 
+# Modo de la colección (instalador): "optimizado" refresca más despacio
+_MODO = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lalo-widgets/modo"
+OPTIMIZADO = not _MODO.exists() or _MODO.read_text().strip() != "normal"
+
 HOME = Path.home()
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 PROC = Path(os.environ.get("LALO_PROC", "/proc"))
@@ -92,7 +96,7 @@ def procesos():
     m = Muestreo()
     m.leer()
     while True:
-        time.sleep(3)
+        time.sleep(3 if OPTIMIZADO else 2)
         emit(procesos=m.leer(), nucleos=m.nucleos)
 
 

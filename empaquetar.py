@@ -9,9 +9,10 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final.txt", "barra/StyledPopup.qml",
             "comun/*.qml", "comun/desenfoque.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
-            "multimedia/qml/*.qml", "multimedia/lyrics.py", "noticias/qml/*.qml", "noticias/noticias.py",
+            "multimedia/qml/*.qml", "multimedia/lyrics.py", "ecualizador/qml/*.qml", "ecualizador/eq.py",
+            "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py", "noticias/qml/*.qml", "noticias/noticias.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
-            "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf",
+            "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf", "ola/ola-cava-normal.conf",
             "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh", "rosa/rosa.py",
             "fondos-app/shell.qml", "fondos-app/fondos.py", "fondos-app/abrir.sh", "fondos-app/shaders/*", "chrome/chrome-flags.conf"]
 

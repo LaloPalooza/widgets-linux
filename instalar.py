@@ -42,6 +42,8 @@ NOMBRES = {
     "apariencia": "Apariencia común + Ajustes (transparencia, popups líquidos, desenfoque)",
     "sistema": "Barra de sistema (esquina inferior izquierda)",
     "multimedia": "Menú multimedia (sustituye MediaControls)",
+    "ecualizador": "Ecualizador + compresor + analizador RTA",
+    "terminal": "Terminal (pestaña de la barra izquierda; reemplaza la IA o va junto a Noticias)",
     "noticias": "Noticias de espectáculos y belleza (reemplaza la pestaña de IA de la barra izquierda)",
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
@@ -55,7 +57,25 @@ NOMBRES = {
 }
 ICONOS = "Papirus-Light"
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas"}
+# Modos: cada uno recomienda sus módulos (se puede instalar cualquiera en los dos) y cambia el comportamiento:
+#   normal     → desenfoque en vivo de Hyprland, refrescos rápidos (equipos con buena GPU, p. ej. la ZBook)
+#   optimizado → vidrio prerenderizado, refrescos más bajos (laptops modestas, p. ej. la ASUS)
+MODOS = {
+    "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
+               "menu", "fondos"],
+    "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
+                   "botones", "rosa", "fondos", "iconos", "chrome"],
+}
+MODO = CONFIG / LW / "modo"
+
+
+def leer_modo():
+    try:
+        m = MODO.read_text().strip()
+    except OSError:
+        return ""
+    return m if m in MODOS else ""
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas"}
 # El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
@@ -67,9 +87,13 @@ COPIAS = {
     "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
+    "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
+                    ("ecualizador/rta.py", f"{LW}/rta.py"), ("ecualizador/lalo-eq.service", "systemd/user/lalo-eq.service")],
+    "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
     "noticias": [("noticias/qml/*.qml", f"{QS}/noticias/"), ("noticias/noticias.py", f"{LW}/noticias.py")],
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
-    "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
+    "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf"),
+            ("ola/ola-cava-normal.conf", f"{LW}/ola-cava-normal.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
     "menu": [("menu/qml/*.qml", f"{QS}/menu/"), ("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
              ("botones/ventana.sh", f"{LW}/ventana.sh")],
@@ -80,7 +104,9 @@ COPIAS = {
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
-GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
+GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
+             "terminal": [f"{LW}/tmux.conf"],
+             "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
              "apariencia": [f"{LW}/cristal.json"],
              "ventanas": [f"{LW}/ventanas"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
@@ -91,6 +117,8 @@ GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
     "multimedia": [("pkg", "cava", "sudo pacman -S --needed cava", "espectro del menú multimedia")],
+    "ecualizador": [("pkg", "swh-plugins", "sudo pacman -S --needed swh-plugins", "compresor del ecualizador (sin él, el EQ funciona igual)")],
+    "terminal": [("pkg", "tmux", "sudo pacman -S --needed tmux", "motor de la terminal")],
     "botones": [("pkg", "cmake", "sudo pacman -S --needed cmake meson cpio pkgconf git gcc", "compilar el plugin hyprbars"),
                 ("hyprbars", "hyprbars", "hyprpm update; and hyprpm add https://github.com/hyprwm/hyprland-plugins; and hyprpm enable hyprbars",
                  "plugin de barras de título (hyprpm pide la contraseña)")],
@@ -282,8 +310,12 @@ def mostrar(plan, detalle):
 # ---------- Escritura con respaldo ----------
 
 def respaldar(rutas):
-    carpeta = RESPALDOS / time.strftime("%Y-%m-%d_%H%M%S")
-    carpeta.mkdir(parents=True, exist_ok=True)
+    base = RESPALDOS / time.strftime("%Y-%m-%d_%H%M%S")
+    carpeta, n = base, 1
+    while carpeta.exists():             # dos cambios en el mismo segundo: no mezclar respaldos
+        n += 1
+        carpeta = base.with_name(f"{base.name}-{n}")
+    carpeta.mkdir(parents=True)
     existian, nuevos = [], []
     for rel in sorted(set(rutas) | {str(ESTADO.relative_to(CONFIG))}):
         src = CONFIG / rel
@@ -430,6 +462,18 @@ def tema_iconos(nombre=None):
 
 def despues(modulos, nuevos, simular):
     lw = CONFIG / LW
+    if not simular and leer_modo() != parches.MODO:
+        escribir(MODO, parches.MODO + "\n")
+    if "ecualizador" in modulos:
+        python = Path(os.environ.get("ILLOGICAL_IMPULSE_VIRTUAL_ENV") or Path.home() / ".local/state/quickshell/.venv") / "bin/python"
+        if not python.exists() or subprocess.run([str(python), "-c", "import numpy"], capture_output=True).returncode:
+            say("Aviso: no encontré numpy en el venv de end-4; el analizador RTA dirá «Falta numpy».", "a")
+    if "ecualizador" in nuevos and not simular:
+        say("Ecualizador: generar su configuración y activar el servicio de usuario (sin sudo).", "b")
+        if ask("¿Hacerlo ahora?", default=True):
+            run([sys.executable, str(lw / "eq.py"), "write"])
+            run(["systemctl", "--user", "daemon-reload"])
+            run(["systemctl", "--user", "enable", "--now", "lalo-eq"])
     antes = lw / "iconos-antes"
     if "iconos" in nuevos and not simular:
         if not antes.exists():
@@ -455,21 +499,27 @@ def despues(modulos, nuevos, simular):
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
-    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia"} & set(nuevos)):
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
         say("Errores de configuración de Hyprland (debe salir vacío o «no errors»):", "b")
         run(["hyprctl", "configerrors"])
 
 
 # ---------- Menús ----------
 
-def elegir(opciones, titulo):
+def elegir(opciones, titulo, recomendados=None):
     say(titulo, "b")
     for i, m in enumerate(opciones, 1):
-        say(f"  {i}) {NOMBRES[m]}")
-    say("  t) todos     Enter) cancelar")
+        marca = " ★" if recomendados and m in recomendados else ""
+        say(f"  {i}) {NOMBRES[m]}{marca}")
+    if recomendados:
+        say(f"  r) los recomendados del modo {parches.MODO} (★)     t) todos     Enter) cancelar")
+    else:
+        say("  t) todos     Enter) cancelar")
     texto = read_line("Números separados por espacios: ").lower()
     if texto == "t":
         return list(opciones)
+    if texto == "r" and recomendados:
+        return ordenar(recomendados)
     elegidos = []
     for parte in texto.replace(",", " ").split():
         if parte.isdigit() and 1 <= int(parte) <= len(opciones):
@@ -479,7 +529,7 @@ def elegir(opciones, titulo):
 
 def instalar(simular):
     estado = cargar_estado()
-    elegidos = elegir(ORDEN, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)")
+    elegidos = elegir(ORDEN, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)", MODOS[parches.MODO])
     if not elegidos:
         return
     faltan = {d for m in elegidos for d in DEPENDE.get(m, ())} - set(elegidos) - set(estado["modulos"])
@@ -509,6 +559,8 @@ def quitar_modulos(simular):
     if sueltos:
         say("Sin lo que quitas estos módulos no cargan; se quitarán también: " + ", ".join(sueltos), "a")
         quitar = [m for m in estado["modulos"] if m not in quedan]
+    if "ecualizador" in quitar and not simular:
+        run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
     if aplicar(quedan, [], simular) and not simular:
         generados = [g for m in quitar for g in GENERADOS.get(m, []) if (CONFIG / g).exists()]
         if generados:
@@ -518,6 +570,8 @@ def quitar_modulos(simular):
             if ask("¿Borrarlos también?"):
                 for g in generados:
                     (CONFIG / g).unlink()
+        if "ecualizador" in quitar:
+            run(["systemctl", "--user", "daemon-reload"])
 
 
 
@@ -569,6 +623,32 @@ def aplicar(modulos, nuevos, simular):
     return True
 
 
+def elegir_modo(actual=""):
+    say("Modo de la colección:", "b")
+    say("  1) Normal: desenfoque en vivo y refrescos rápidos (equipos con buena GPU, p. ej. la ZBook)")
+    say("  2) Optimizado: vidrio prerenderizado y refrescos más bajos (laptops modestas, p. ej. la ASUS)")
+    if actual:
+        say(f"  Ahora: {actual}.  Enter) no cambiar")
+    texto = read_line("Modo: ")
+    return {"1": "normal", "2": "optimizado"}.get(texto, actual)
+
+
+def cambiar_modo(simular):
+    estado = cargar_estado()
+    nuevo = elegir_modo(parches.MODO)
+    if not nuevo or nuevo == parches.MODO:
+        return
+    antes, parches.MODO = parches.MODO, nuevo
+    if estado["modulos"]:
+        say("Se rehacen los parches con el modo nuevo (cambian las reglas de desenfoque de Hyprland).")
+        if not aplicar(estado["modulos"], [], simular) or simular:
+            parches.MODO = antes          # no se cambió nada (o era simulación)
+            return
+    elif not simular:
+        escribir(MODO, nuevo + "\n")
+    say(f"Modo {nuevo}. Recomendados: " + ", ".join(MODOS[nuevo]), "v")
+
+
 def estado_y_respaldos():
     estado = cargar_estado()
     say("Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "b")
@@ -596,16 +676,23 @@ def main():
     args = parser.parse_args()
     if not reconocer():
         return 1
+    parches.MODO = leer_modo()
+    if not parches.MODO:
+        # sin modo guardado: si ya había módulos (instalador anterior), eran del modo normal
+        parches.MODO = "normal" if cargar_estado()["modulos"] else (elegir_modo() or "optimizado")
+        if not args.simular:
+            escribir(MODO, parches.MODO + "\n")
     while True:
         estado = cargar_estado()
         say()
-        say("Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "g")
+        say(f"Modo: {parches.MODO}   Instalados: " + (", ".join(estado["modulos"]) or "ninguno"), "g")
         say("  1) Instalar o actualizar módulos")
         say("  2) Simular (ver los cambios sin escribir nada)")
         say("  3) Quitar módulos")
         say("  4) Comandos con sudo de los módulos instalados")
         say("  5) Estado y restaurar un respaldo")
         say("  6) Instalar solo el menú de apps (Super+Z y botón en la barra; no cambia nada más)")
+        say("  7) Cambiar de modo (normal / optimizado)")
         say("  0) Salir")
         opcion = read_line("Opción: ")
         if opcion == "1":
@@ -621,6 +708,8 @@ def main():
             estado_y_respaldos()
         elif opcion == "6":
             aplicar(ordenar(set(estado["modulos"]) | {"menu"}), ["menu"], args.simular)
+        elif opcion == "7":
+            cambiar_modo(args.simular)
         elif opcion in ("0", ""):
             return 0
 

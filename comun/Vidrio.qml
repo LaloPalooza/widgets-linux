@@ -14,7 +14,7 @@ ClippingRectangle {
     readonly property real anchoPantalla: pantalla?.width ?? 1920
     readonly property real altoPantalla: pantalla?.height ?? 1080
     color: "transparent"
-    visible: Desenfoque.ruta !== ""
+    visible: Modo.optimizado && Desenfoque.ruta !== ""   // modo normal: desenfoca Hyprland en vivo
 
     // Posición en pantalla: dentro de la ventana + dónde está la ventana (capas pegadas a los bordes)
     property point enVentana: Qt.point(0, 0)

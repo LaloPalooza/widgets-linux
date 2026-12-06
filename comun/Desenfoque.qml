@@ -20,14 +20,14 @@ Singleton {
     readonly property string fondo: Config.options?.background?.wallpaperPath ?? ""
 
     function rehacer(desde) {
-        if (!desde) return
+        if (!desde || !Modo.optimizado) return
         if (generador.running) { pendiente = desde; return }       // se rehace al terminar el actual
         generador.command = [python, cfg + "/lalo-widgets/desenfoque.py", desde.replace(/^file:\/\//, ""),
                              String(Cristal.desenfoque)]
         generador.running = true
     }
     property string pendiente: ""
-    onFondoChanged: rehacer(fondo)
+    onFondoChanged: if (Modo.optimizado) rehacer(fondo)
     // Deslizador de Ajustes: rehacer con el nivel nuevo cuando se deja de mover
     Connections {
         target: Cristal

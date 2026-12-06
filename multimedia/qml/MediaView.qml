@@ -46,7 +46,7 @@ Item {
 
     Timer {
         running: root.shown && (root.player?.isPlaying ?? false)
-        interval: 500
+        interval: Modo.optimizado ? 500 : 250
         repeat: true
         onTriggered: root.player.positionChanged()
     }

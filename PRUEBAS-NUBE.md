@@ -392,3 +392,16 @@ Corregido:
 - Prueba del instalador: los módulos sin parches (iconos, chrome) ya no multiplican las combinaciones.
 Sin probar: hyprbars, minimizar/restaurar, la regla `blur = false` en Hyprland, papirus-folders (no se pudo bajar el
 script aquí), Chrome/VA-API, la barra abajo o vertical con el vidrio, el cuadro de pausa de la app de fondos.
+
+## Modos, Super+Z, colores y desenfoque ajustable (6 dic 2026, end-4 real en el contenedor)
+- Ajustes: el deslizador de desenfoque rehízo la imagen (nivel 1 → `desenfoque-*.jpg` nuevo; la barra izquierda se ve más
+  borrosa). Muestra durazno → `accentColor` `#f3b6a0`, colores y deslizadores (tono/intensidad) cambiaron solos; «Fondo»
+  volvió al rosa del fondo (`#884b6b`).
+- Instalador empaquetado sobre end-4 LIMPIO: opción 6 (solo menú) → botón de apps en la barra, IPC `menuApps`, clic abre
+  el menú, `SUPER + Z` en keybinds.lua. Modo normal + recomendados → Terminal, ecualizador en la barra, sin vidrio;
+  opción 7 → optimizado: solo cambia rules.lua (`blur = false`), aparece el vidrio; + Noticias junto a Terminal.
+  Captura: `pruebas-nube/ligera/04-modo-normal-vs-optimizado.png`.
+- Corregido: `_swap` podía tomar una línea ya desactivada (`// lalo-off`) al retroceder la sangría; dos respaldos en el
+  mismo segundo compartían carpeta; a Ajustes le faltaba `QtQuick.Controls`.
+- Prueba: 16 491 combinaciones en los dos modos; cambiar de modo solo cambia `hypr/custom/rules.lua`.
+- Sin probar: Super+Z en Hyprland real, desenfoque en vivo del modo normal (no hay Hyprland aquí), servicio del ecualizador.

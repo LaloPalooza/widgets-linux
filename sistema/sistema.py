@@ -14,6 +14,10 @@ import threading
 import time
 from pathlib import Path
 
+# Modo de la colección (instalador): "optimizado" refresca más despacio
+_MODO = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lalo-widgets/modo"
+OPTIMIZADO = not _MODO.exists() or _MODO.read_text().strip() != "normal"
+
 SYS = Path(os.environ.get("LALO_SYS", "/sys"))
 PROC = Path(os.environ.get("LALO_PROC", "/proc"))
 SYSTEM_MOUNTS = {"/", "/boot", "/boot/efi", "/efi", "/home", "/var", "/usr", "[SWAP]"}
@@ -328,10 +332,10 @@ def main():
             usage = cpu.usage()
             emit(cpu=usage, memory=memory(), temps=temps + ([extra] if extra else []), batteries=batteries(),
                  load=load(), procs=procs.read(len(usage["threads"])))
-            next_fast = now + 2
+            next_fast = now + (2 if OPTIMIZADO else 1.5)
         if now >= next_slow:
             emit(drives=drives())
-            next_slow = now + 6
+            next_slow = now + (6 if OPTIMIZADO else 3)
         if select.select([fd], [], [], 0.5)[0]:
             chunk = os.read(fd, 4096)
             if not chunk:

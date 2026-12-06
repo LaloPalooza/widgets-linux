@@ -120,7 +120,7 @@ LazyLoader {
         Image {
             id: vidrio
             visible: false
-            source: Desenfoque.ruta
+            source: Modo.optimizado ? Desenfoque.ruta : ""
             width: popup.screen?.width ?? 1920
             height: popup.screen?.height ?? 1080
             fillMode: Image.PreserveAspectCrop
@@ -128,7 +128,7 @@ LazyLoader {
         }
         Shape {
             anchors.fill: parent
-            visible: Desenfoque.ruta !== "" && vidrio.status === Image.Ready
+            visible: Modo.optimizado && Desenfoque.ruta !== "" && vidrio.status === Image.Ready
             preferredRendererType: Shape.CurveRenderer
             transform: Scale { origin.y: drop.height / 2; yScale: root.bottom ? -1 : 1 }
             ShapePath {

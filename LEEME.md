@@ -1,5 +1,19 @@
 # Colección de widgets de Lalo (CachyOS + Hyprland + end-4)
 
+## Modos del instalador (rama `lalo/ligera`): normal u optimizado
+- El instalador pregunta el modo la primera vez (opción 7 para cambiarlo) y lo guarda en `~/.config/lalo-widgets/modo`.
+  Si ya había módulos instalados sin modo (instalador anterior, la ZBook), queda en **normal**.
+- **Normal** (ZBook): desenfoque en vivo de Hyprland, refrescos rápidos (sistema 1.5 s/3 s, tareas 2 s, reproductor
+  0.25 s, batería 30 fps, cava 30 fps). Recomendados: ventanas, apariencia, sistema, multimedia, ecualizador, terminal,
+  fotos, ola, tareas, menú, fondos.
+- **Optimizado** (ASUS): vidrio prerenderizado (`comun/Modo.qml` lo activa), refrescos bajos. Recomendados: los de abajo.
+- Cualquier módulo se instala en los dos modos (★ = recomendado; «r» instala los recomendados). Terminal y Noticias
+  pueden ir juntas: la primera ocupa el lugar de la IA y la otra va a su lado.
+- Opción 6: **solo el menú de apps** (lleva su copia de `comun/`; no cambia la apariencia de end-4).
+- Menú de apps: **Super+Z** o el botón de apps de la barra (junto al de la barra izquierda). Super vuelve a ser de end-4.
+- Ajustes: deslizador **Desenfoque** (rehace la imagen prerenderizada) y sección **Colores** (muestras, tono, intensidad;
+  «Fondo» vuelve a los colores del fondo; los deslizadores siguen al color actual). Aplica con `switchwall.sh --color`.
+
 ## Rama `lalo/ligera` (ASUS F556UA: i5-6200U, HD 520): versión optimizada y "girly"
 Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuevos o cambiados:
 - **noticias**: pestaña "Noticias" (ícono corazón) en lugar de la IA; RSS de Vogue/Glamour México, Elle, Cosmopolitan,
