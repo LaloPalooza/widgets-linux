@@ -58,7 +58,7 @@ ShellRoot {
     FileView {
         id: archivoActivo
         path: root.cfg + "/lalo-widgets/fondo-animado.json"
-        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter() }
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); root.cargado = true }
         onLoaded: root.cargado = true
         JsonAdapter {
             id: activo
@@ -82,7 +82,7 @@ ShellRoot {
         avisar("Fondo animado quitado: queda la imagen de end-4", false)
     }
     // Sin ventana y sin fondo animado no hay nada que hacer: terminar
-    onCargadoChanged: if (cargado && oculto && !activo.tipo) Qt.quit()
+    onCargadoChanged: if (cargado && oculto && !activo.tipo) Qt.callLater(Qt.quit)
 
     // Colores: un cuadro del fondo animado -> switchwall.sh
     Timer {
@@ -209,7 +209,7 @@ ShellRoot {
         descarga.running = true
         avisar("Descargando " + item.titulo + "…", false)
     }
-    function local(id) { return locales.find(l => l.nombre.startsWith(id.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/\.[a-z0-9]+$/, ""))) }
+    function local(id) { if (!id) return undefined; return locales.find(l => l.nombre.startsWith(id.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/\.[a-z0-9]+$/, ""))) }
     function mb(b) { return ((b ?? 0) / 1048576).toFixed(1) + " MB" }
     function aplicarElegido() {
         const e = elegido
@@ -298,7 +298,7 @@ ShellRoot {
         implicitHeight: 700
         color: root.fondo
         // Al cerrar: si hay fondo animado la app sigue (es el motor); si no, termina
-        onClosed: { root.abierta = false; if (!activo.tipo) Qt.quit() }
+        onClosed: { root.abierta = false; if (!activo.tipo) Qt.callLater(Qt.quit) }
         Component.onCompleted: { if (!root.resultados.length) root.buscar(""); lista.running = true }
 
         RowLayout {
