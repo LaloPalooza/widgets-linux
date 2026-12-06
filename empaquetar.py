@@ -12,7 +12,7 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
             "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/ola-cava.conf",
-            "tareas/qml/*.qml", "tareas/tareas.py"]
+            "tareas/qml/*.qml", "tareas/tareas.py", "fondos/qml/*.qml", "fondos/fondos.py"]
 
 
 def version():

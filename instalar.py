@@ -42,7 +42,8 @@ NOMBRES = {
     "terminal": "Terminal (reemplaza la pestaña de IA de la barra izquierda)",
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
-    "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos, rendimiento, inicio)",
+    "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos e inicio)",
+    "fondos": "Fondos de pantalla: buscar en Wallhaven, previsualizar, descargar y aplicar",
 }
 ORDEN = list(parches.MODULOS)
 NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas"}
@@ -62,6 +63,7 @@ COPIAS = {
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
+    "fondos": [("fondos/qml/*.qml", f"{QS}/fondos/"), ("fondos/fondos.py", f"{LW}/fondos.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],

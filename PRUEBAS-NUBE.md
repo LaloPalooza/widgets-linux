@@ -294,3 +294,20 @@ y grabados del monitor de la tarjeta enlazado a mano (`herramientas/medir_eq.py`
 | Registro de Quickshell sin errores de sistema/ ni tareas/ | ✔ | — |
 
 Sin probar: batería y temperaturas reales (la VM no tiene), en la laptop.
+
+---
+
+# Ronda 9: selector de fondos, versión sencilla (6 dic 2026)
+
+Instalado "Fondos" con el instalador del repo (módulo 10) sobre los otros 9. Red: se permitió wallhaven.cc,
+th.wallhaven.cc y w.wallhaven.cc en el entorno de la nube.
+| Prueba | Resultado | Captura |
+|---|---|---|
+| Abrir con `qs -c ii ipc call fondos toggle`: 24 más populares con miniaturas reales | ✔ | 01 |
+| Elegir uno: vista previa, resolución, peso y colores | ✔ | 02 |
+| Aplicar: descarga el original (16.7 MB) a ~/Imágenes/Wallpapers y end-4 cambia fondo y colores | ✔ | 03 |
+| `prueba_instalador.py` (1024 combinaciones) | ✔ | — |
+
+Al terminar se volvió a poner el fondo anterior (Coast.png). En sway la ventana sale en mosaico; en Hyprland la regla
+la deja flotante (sin probar). Sin probar: búsqueda con texto y "Mis fondos" desde la interfaz, página siguiente al
+desplazarse, la laptop.

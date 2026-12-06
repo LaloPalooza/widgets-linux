@@ -155,6 +155,12 @@ def familia_ola(text):
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: OlaBarra {} }"])
 
 
+def familia_fondos(text):
+    """Ventana del selector de fondos (se abre con qs -c ii ipc call fondos toggle)."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.fondos"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: FondosVentana {} }"])
+
+
 def lateral(text):
     """La pestaña de IA (Intelligence) de la barra lateral pasa a ser la terminal."""
     text = _lalo(_insert(text, SERVICES, ["import qs.modules.ii.terminal"], before=False))
@@ -221,6 +227,12 @@ def reglas_eq(text):
                             'hl.window_rule({ match = { title = "^(Analizador RTA)$" }, center = true })'])
 
 
+def reglas_fondos(text):
+    """Ventana del selector de fondos: flotante y centrada."""
+    return _al_final(text, ['hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, float = true })',
+                            'hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true })'])
+
+
 def ventanas(text):
     """Carga el modo de ventanas al final de ~/.config/hypr/custom/keybinds.lua."""
     if text and not text.endswith("\n"):
@@ -261,6 +273,7 @@ MODULOS = {
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
+    "fondos": {_FAMILIA: familia_fondos, "hypr/custom/rules.lua": reglas_fondos},
 }
 
 
