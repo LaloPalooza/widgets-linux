@@ -38,15 +38,13 @@ NOMBRES = {
     "apariencia": "Apariencia común + Ajustes (transparencia, popups líquidos, desenfoque)",
     "sistema": "Barra de sistema (esquina inferior izquierda)",
     "multimedia": "Menú multimedia (sustituye MediaControls)",
-    "ecualizador": "Ecualizador + compresor + analizador RTA",
-    "terminal": "Terminal (reemplaza la pestaña de IA de la barra izquierda)",
+    "noticias": "Noticias de espectáculos y belleza (reemplaza la pestaña de IA de la barra izquierda)",
     "fotos": "Fotos: gestor (local, Google Drive, Google Fotos) y widget en el escritorio",
     "ola": "Ola pegada a la barra que se mueve con el audio",
     "tareas": "Administrador de tareas (pestaña de la barra izquierda: procesos e inicio)",
-    "fondos": "Fondos de pantalla: buscar en Wallhaven, previsualizar, descargar y aplicar",
 }
 ORDEN = list(parches.MODULOS)
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "noticias", "fotos", "ola", "tareas"}
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
 
@@ -57,35 +55,22 @@ COPIAS = {
     "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
-    "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
-                    ("ecualizador/rta.py", f"{LW}/rta.py"), ("ecualizador/lalo-eq.service", "systemd/user/lalo-eq.service")],
-    "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
+    "noticias": [("noticias/qml/*.qml", f"{QS}/noticias/"), ("noticias/noticias.py", f"{LW}/noticias.py")],
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
     "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
-    "fondos": [("fondos/qml/*.qml", f"{QS}/fondos/"), ("fondos/fondos.py", f"{LW}/fondos.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
-GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
-             "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
+GENERADOS = {"sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
              "apariencia": [f"{LW}/cristal.json"],
              "ventanas": [f"{LW}/ventanas"],
-             "terminal": [f"{LW}/tmux.conf"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
              "ola": [f"{LW}/ola.json"],
              "tareas": [f"{LW}/tareas-apagados.json"]}
 
-# Lanzador del selector de fondos en el menú de apps (fuera de ~/.config)
-LANZADOR_FONDOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications/lalo-fondos.desktop"
-TEXTO_LANZADOR_FONDOS = ("[Desktop Entry]\nType=Application\nName=Fondos de pantalla\n"
-                         "Comment=Buscar, previsualizar y aplicar fondos (Wallhaven)\n"
-                         "Exec=qs -c ii ipc call fondos toggle\nIcon=preferences-desktop-wallpaper\nCategories=Settings;\n")
-
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
-    "ecualizador": [("pkg", "swh-plugins", "sudo pacman -S --needed swh-plugins", "compresor del ecualizador (sin él, el EQ funciona igual)")],
     "multimedia": [("pkg", "cava", "sudo pacman -S --needed cava", "espectro del menú multimedia")],
-    "terminal": [("pkg", "tmux", "sudo pacman -S --needed tmux", "motor de la terminal")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -378,21 +363,7 @@ def despues(modulos, nuevos, simular):
     lw = CONFIG / LW
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
-    if "ecualizador" in modulos:
-        python = Path(os.environ.get("ILLOGICAL_IMPULSE_VIRTUAL_ENV") or Path.home() / ".local/state/quickshell/.venv") / "bin/python"
-        if not python.exists() or subprocess.run([str(python), "-c", "import numpy"], capture_output=True).returncode:
-            say("Aviso: no encontré numpy en el venv de end-4; el analizador RTA dirá «Falta numpy».", "a")
-    if "ecualizador" in nuevos and not simular:
-        say("Ecualizador: generar su configuración y activar el servicio de usuario (sin sudo).", "b")
-        if ask("¿Hacerlo ahora?", default=True):
-            run([sys.executable, str(lw / "eq.py"), "write"])
-            run(["systemctl", "--user", "daemon-reload"])
-            run(["systemctl", "--user", "enable", "--now", "lalo-eq"])
-    if "fondos" in modulos and not simular and not LANZADOR_FONDOS.exists():
-        LANZADOR_FONDOS.parent.mkdir(parents=True, exist_ok=True)
-        LANZADOR_FONDOS.write_text(TEXTO_LANZADOR_FONDOS)
-        say("Lanzador «Fondos de pantalla» agregado al menú de apps.", "v")
-    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia"} & set(nuevos)):
         say("Errores de configuración de Hyprland (debe salir vacío o «no errors»):", "b")
         run(["hyprctl", "configerrors"])
 
@@ -447,10 +418,6 @@ def quitar_modulos(simular):
         say("Sin lo que quitas estos módulos no cargan; se quitarán también: " + ", ".join(sueltos), "a")
         quitar = [m for m in estado["modulos"] if m not in quedan]
     if aplicar(quedan, [], simular) and not simular:
-        if "ecualizador" in quitar:
-            run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
-        if "fondos" in quitar and LANZADOR_FONDOS.exists() and LANZADOR_FONDOS.read_text() == TEXTO_LANZADOR_FONDOS:
-            LANZADOR_FONDOS.unlink()        # solo el nuestro; los fondos descargados no se tocan
         generados = [g for m in quitar for g in GENERADOS.get(m, []) if (CONFIG / g).exists()]
         if generados:
             say("Archivos generados al usar estos módulos (tus ajustes guardados):")
@@ -459,8 +426,6 @@ def quitar_modulos(simular):
             if ask("¿Borrarlos también?"):
                 for g in generados:
                     (CONFIG / g).unlink()
-        if "ecualizador" in quitar:
-            run(["systemctl", "--user", "daemon-reload"])
 
 
 

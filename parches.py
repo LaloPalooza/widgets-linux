@@ -162,17 +162,14 @@ def familia_fondos(text):
 
 
 def lateral(text):
-    """La pestaña de IA (Intelligence) de la barra lateral pasa a ser la terminal."""
-    text = _lalo(_insert(text, SERVICES, ["import qs.modules.ii.terminal"], before=False))
+    """La pestaña de IA (Intelligence) de la barra lateral pasa a ser Noticias (espectáculos y belleza)."""
+    text = _lalo(_insert(text, SERVICES, ["import qs.modules.ii.noticias"], before=False))
     text = _swap(text, r'\.\.\.\(root\.aiChatEnabled \? \[\{[^\]]*"neurology"[^\]]*\] : \[\]\)',
-                 '{"icon": "terminal", "name": "Terminal"}')
-    # Sin el fondo sólido de end-4 detrás de la terminal; las otras pestañas siguen el deslizador
-    text = _swap(text, r"color: Appearance\.colors\.colLayer1\b",
-                 'color: swipeView.currentItem?.glass ? "transparent" : Cristal.recuadroIzquierda(Appearance.colors.colLayer1)')
+                 '{"icon": "favorite", "name": "Noticias"}')
     text = _swap(text, r"\.\.\.\(root\.aiChatEnabled \? \[aiChat\.createObject\(\)\] : \[\]\)",
-                 "terminalTab.createObject()")
+                 "noticiasTab.createObject()")
     return _insert(text, r"^(?P<indent>[ \t]*)Component \{\n[ \t]*id: aiChat$",
-                   ["Component { id: terminalTab; TerminalPanel {} }"])
+                   ["Component { id: noticiasTab; NoticiasPanel {} }"])
 
 
 def lateral_tareas(text):
@@ -268,12 +265,10 @@ MODULOS = {
                    "hypr/custom/rules.lua": reglas},
     "sistema": {_FAMILIA: familia_sistema},
     "multimedia": {_II + "bar/Media.qml": cancion, _FAMILIA: familia_multimedia},
-    "ecualizador": {_II + "bar/BarContent.qml": barra_eq, _FAMILIA: familia_eq, "hypr/custom/rules.lua": reglas_eq},
-    "terminal": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral},
+    "noticias": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral},
     "fotos": {_II + "bar/BarContent.qml": barra_fotos, _FAMILIA: familia_fotos},
     "ola": {_FAMILIA: familia_ola},
     "tareas": {_II + "sidebarLeft/SidebarLeftContent.qml": lateral_tareas},
-    "fondos": {_FAMILIA: familia_fondos, "hypr/custom/rules.lua": reglas_fondos},
 }
 
 
