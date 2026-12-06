@@ -125,7 +125,8 @@ ShellRoot {
         property color fondo: root.base
         property bool interactivo: true
         fragmentShader: nombre ? Qt.resolvedUrl("shaders/" + nombre + ".frag.qsb") : ""
-        FrameAnimation { running: sh.visible; onTriggered: sh.tiempo += frameTime }
+        property bool pausado: false
+        FrameAnimation { running: sh.visible && !sh.pausado; onTriggered: sh.tiempo += frameTime }
         Behavior on cerca { NumberAnimation { duration: 400 } }
         MouseArea {
             anchors.fill: parent
@@ -137,6 +138,16 @@ ShellRoot {
         }
     }
 
+    // ---------------------------------------------------------------- pausa cuando las ventanas tapan el escritorio
+    readonly property real umbralPausa: 0.5           // fracción de la pantalla tapada a partir de la cual se pausa
+    property var tapado: ({})                         // {"eDP-1": 0.8, ...}
+    Process {
+        running: root.cargado && activo.tipo !== ""
+        command: ["python3", root.script, "vigilar"]
+        stdout: SplitParser { onRead: linea => { try { root.tapado = JSON.parse(linea) } catch (e) {} } }
+        onRunningChanged: if (!running) root.tapado = ({})
+    }
+
     // ---------------------------------------------------------------- motor: capa de fondo en cada pantalla
     Variants {
         id: motor
@@ -144,6 +155,8 @@ ShellRoot {
         PanelWindow {
             id: capa
             required property var modelData
+            // Pausa si las ventanas tapan la mayor parte de esta pantalla (no gasta CPU/GPU en lo que no se ve)
+            readonly property bool pausado: (root.tapado[modelData.name] ?? 0) > root.umbralPausa
             property alias contenido: contenido
             screen: modelData
             WlrLayershell.layer: WlrLayer.Bottom
@@ -164,7 +177,9 @@ ShellRoot {
                         source: "file://" + modelData
                         loops: MediaPlayer.Infinite
                         muted: true
-                        autoPlay: true
+                        autoPlay: !capa.pausado
+                        readonly property bool pausado: capa.pausado
+                        onPausadoChanged: pausado ? pause() : play()
                         fillMode: VideoOutput.PreserveAspectCrop
                         onErrorOccurred: (codigo, texto) => root.avisar("No se pudo reproducir el video: " + texto
                             + ". ¿Falta qt6-multimedia-ffmpeg?", true)
@@ -173,7 +188,7 @@ ShellRoot {
                 Loader {
                     anchors.fill: parent
                     active: activo.tipo === "shader"
-                    sourceComponent: Shader { nombre: activo.ruta }
+                    sourceComponent: Shader { nombre: activo.ruta; pausado: capa.pausado }
                 }
             }
         }

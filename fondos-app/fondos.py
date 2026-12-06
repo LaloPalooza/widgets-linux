@@ -5,13 +5,19 @@
        FUENTE: motionbgs (videos 1080p; anime, juegos, paisajes) | commons (Wikimedia Commons, licencias libres)
   fondos.py instalar ID                      descarga el video: {"ruta": "..."}
   fondos.py locales                          {"locales": [{"ruta", "nombre", "peso"}]}
+  fondos.py vigilar                          una línea JSON por cambio: {"PANTALLA": fracción tapada por ventanas}
+       (Hyprland por su socket de eventos; sway con swaymsg, solo para pruebas). Sin ninguno, termina.
 
 Cada resultado: {"id", "titulo", "miniatura", "previa" (video corto o ""), "fuente", "info"}.
 Los videos se guardan en ~/Vídeos/Fondos animados (carpeta de videos de XDG).
 """
 import html
 import json
+import os
 import re
+import socket
+import threading
+import time
 import subprocess
 import sys
 import urllib.parse
@@ -152,7 +158,109 @@ def locales():
             "carpeta": str(c)}
 
 
+# ---------------------------------------------------------------- ¿cuánto del escritorio se ve?
+REJILLA = 48                                          # muestras por lado para medir lo tapado
+
+
+def tapado(pantalla, ventanas):
+    """Fracción de la pantalla (x, y, an, al) cubierta por la unión de los rectángulos de ventanas."""
+    x0, y0, an, al = pantalla
+    if an <= 0 or al <= 0:
+        return 0.0
+    n = 0
+    for i in range(REJILLA):
+        px = x0 + (i + 0.5) * an / REJILLA
+        for j in range(REJILLA):
+            py = y0 + (j + 0.5) * al / REJILLA
+            n += any(vx <= px < vx + va and vy <= py < vy + vl for vx, vy, va, vl in ventanas)
+    return round(n / REJILLA ** 2, 2)
+
+
+def json_de(cmd):
+    return json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout or "null")
+
+
+def medir_hyprland():
+    r = {}
+    clientes = json_de(["hyprctl", "-j", "clients"]) or []
+    for m in json_de(["hyprctl", "-j", "monitors"]) or []:
+        esc = m.get("scale") or 1
+        an, al = m["width"] / esc, m["height"] / esc
+        if m.get("transform", 0) % 2:
+            an, al = al, an
+        visibles = {m["activeWorkspace"]["id"], (m.get("specialWorkspace") or {}).get("id")}
+        ventanas = [(*c["at"], *c["size"]) for c in clientes
+                    if c.get("mapped", True) and not c.get("hidden") and
+                    (c["workspace"]["id"] in visibles or (c.get("pinned") and c.get("monitor") == m["id"]))]
+        r[m["name"]] = tapado((m["x"], m["y"], an, al), ventanas)
+    return r
+
+
+def medir_sway():
+    r = {}
+
+    def vistas(nodo):
+        for h in nodo.get("nodes", []) + nodo.get("floating_nodes", []):
+            if h.get("pid") and h.get("visible"):
+                yield h["rect"]
+            yield from vistas(h)
+    for salida in (json_de(["swaymsg", "-t", "get_tree"]) or {}).get("nodes", []):
+        if salida.get("name", "").startswith("__"):
+            continue
+        q = salida["rect"]
+        r[salida["name"]] = tapado((q["x"], q["y"], q["width"], q["height"]),
+                                   [(v["x"], v["y"], v["width"], v["height"]) for v in vistas(salida)])
+    return r
+
+
+def eventos_hyprland():
+    ruta = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hypr", os.environ["HYPRLAND_INSTANCE_SIGNATURE"],
+                ".socket2.sock")
+    s = socket.socket(socket.AF_UNIX)
+    s.connect(str(ruta))
+    for linea in s.makefile("r", errors="ignore"):
+        yield linea
+
+
+def eventos_sway():
+    p = subprocess.Popen(["swaymsg", "-m", "-t", "subscribe", '["window","workspace","output"]'],
+                         stdout=subprocess.PIPE, text=True)
+    yield from p.stdout
+
+
+def vigilar():
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        medir, eventos = medir_hyprland, eventos_hyprland
+    elif os.environ.get("SWAYSOCK"):
+        medir, eventos = medir_sway, eventos_sway
+    else:
+        return 0
+    pendiente = threading.Event()
+
+    def escuchar():
+        try:
+            for _ in eventos():
+                pendiente.set()
+        finally:
+            os._exit(0)                               # sin compositor no hay nada que vigilar
+    threading.Thread(target=escuchar, daemon=True).start()
+    ultimo = None
+    while True:
+        try:
+            actual = medir()
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            actual = ultimo
+        if actual != ultimo:
+            print(json.dumps(actual), flush=True)
+            ultimo = actual
+        pendiente.wait(30)                            # además de los eventos, una medida cada 30 s
+        time.sleep(0.25)                              # agrupar ráfagas de eventos (animaciones, arrastres)
+        pendiente.clear()
+
+
 def main(argv):
+    if argv[:1] == ["vigilar"]:
+        return vigilar()
     try:
         if argv[:1] == ["buscar"] and len(argv) >= 2:
             r = buscar(argv[1], argv[2] if len(argv) > 2 else "", int(argv[3]) if len(argv) > 3 else 1)

@@ -355,3 +355,7 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
 - Segundo cambio de video = pantalla negra: se cambiaba `source` de un `Video` que ya corría. Ahora se crea un
   reproductor nuevo por cada video. Probado en la nube con IPC (`qs -c lalo-fondos ipc call fondos video RUTA`):
   banca → Tokio → banca → Tokio sin negro (`pruebas-nube/ronda12/`). Sin probar en Hyprland.
+- Pausa cuando no se ve: `fondos.py vigilar` mide qué fracción de cada pantalla tapan las ventanas visibles
+  (Hyprland: socket de eventos + `hyprctl -j clients/monitors`; sway: `swaymsg`). Más de la mitad tapada:
+  el video se pausa y el shader deja de animarse. Medido en la nube (decodificación por software):
+  ventana encima 0 % CPU; escritorio libre ~159 %; ventana encima otra vez 0 %. La parte de Hyprland, sin probar.
