@@ -1,4 +1,4 @@
-"""Pruebas sin PipeWire: curva, preamp, configuración y parches sobre end-4."""
+"""Pruebas sin PipeWire: curva, configuración y parches sobre end-4."""
 import json, os, re, sys, tempfile
 from pathlib import Path
 
@@ -20,10 +20,9 @@ state_qml = (Path(__file__).parent / "qml/EqState.qml").read_text()
 presets = {n: [float(x) for x in g.split(",")] for n, g in re.findall(r'name: "(\w+)",\s+gains: \[([^\]]+)\]', state_qml)}
 assert len(presets) == 8
 for name, g in presets.items():
-    pre = eq.preamp_db(g)
     peak = max(eq.response_db(g, 20 * 1000 ** (i / 2000)) for i in range(2001))
-    assert peak + pre < 0.05, (name, peak, pre)
-    print(f"{name:8s} pico {peak:5.2f} dB  preamp {pre:6.2f} dB")
+    assert eq.controls({"on": True, "gains": g, "comp": {}}, False)["pre_l:Mult"] == 1.0   # sin atenuación previa
+    print(f"{name:8s} pico {peak:5.2f} dB")
 assert abs(eq.response_db([0] * 10, 1000)) < 1e-9
 assert abs(eq.response_db([0, 0, 0, 0, 0, 6, 0, 0, 0, 0], 1000) - 6) < 1e-6
 

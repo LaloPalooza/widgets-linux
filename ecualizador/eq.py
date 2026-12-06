@@ -86,16 +86,10 @@ def response_db(gains, f):
     return total
 
 
-def preamp_db(gains):
-    """Atenuación previa igual al pico de la curva, para no recortar."""
-    peak = max(response_db(gains, 20 * 1000 ** (i / 399)) for i in range(400))
-    return -max(0.0, peak)
-
-
 def controls(state, compressor=None):
     compressor = has_comp() if compressor is None else compressor
     gains = state["gains"] if state["on"] else [0.0] * 10
-    mult = round(10 ** (preamp_db(gains) / 20), 5)
+    mult = 1.0      # sin atenuación previa: subir o bajar una banda no cambia el volumen de las demás
     values = {}
     for side in "lr":
         values[f"pre_{side}:Mult"] = mult

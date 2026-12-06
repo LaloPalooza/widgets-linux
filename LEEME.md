@@ -46,8 +46,9 @@
     FFT de 32768 (1.5 Hz por bin); cada tono de 20 Hz a 16 kHz cae en su tercio de octava, vecinas < -45 dB.
     Las bandas ya no comparten bins.
   - El filtro en sí estaba bien: cada banda (31…16k) sube exactamente en su frecuencia y la curva medida con tonos
-    coincide con la calculada (diferencia < 0.05 dB). El preamp baja todo lo que sube la curva (Bass: -7 dB) para no
-    recortar; por eso al subir bandas el resto suena más bajo.
+    coincide con la calculada (diferencia < 0.05 dB). Antes un preamp bajaba todo lo que subía la curva (Bass: -7 dB);
+    se quitó (6 dic): cada banda sube o baja sola y las demás quedan igual. Con subidas grandes y música muy alta
+    puede recortar; el compresor del panel lo evita.
 
 ## Común
 - comun/*.qml -> ~/.config/quickshell/ii/modules/ii/lalo/  (ventana líquida)

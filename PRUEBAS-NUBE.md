@@ -368,3 +368,9 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
 - Consumo de end-4 en la laptop con música: hilo principal ~10 % + dibujo ~5 %, por la ola (cava a 60 cuadros/s).
   Cambio: cava a 30 cuadros/s (la suavidad se ajusta para que se sienta igual) y no se redibuja si los niveles
   no cambian. En la nube, con música: end-4 de 18.6 % a 10.7 % de CPU. La ola se sigue viendo (`ronda12/05`).
+- Ola, segunda parte: congelando cava el hilo principal de end-4 baja a 0 %; sin redibujar la ola (solo leyendo
+  cava) queda en 0.7 %, o sea que el costo era rehacer el camino SVG del Shape en cada cuadro. Ahora la ola es un
+  ShaderEffect (`ola/qml/ola.frag`, compilado a `.qsb`; misma curva Bézier). Hilo principal con música:
+  ~4-5 % → ~1.7 %. Se mueve (`ronda12/06`, tres capturas seguidas).
+- Ecualizador: quitado el preamp (bajaba todas las bandas lo que subía el pico de la curva). Con b5 en +8 dB en
+  PipeWire: `pre_l:Mult` 1.0, `b5_l:Gain` 8, el resto 0. Puede recortar con subidas grandes; el compresor lo evita.

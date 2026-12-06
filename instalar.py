@@ -61,7 +61,7 @@ COPIAS = {
                     ("ecualizador/rta.py", f"{LW}/rta.py"), ("ecualizador/lalo-eq.service", "systemd/user/lalo-eq.service")],
     "terminal": [("terminal/qml/*.qml", f"{QS}/terminal/"), ("terminal/term.py", f"{LW}/term.py")],
     "fotos": [("fotos/qml/*.qml", f"{QS}/fotos/"), ("fotos/fotos.py", f"{LW}/fotos.py")],
-    "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
+    "ola": [("ola/qml/*.qml", f"{QS}/ola/"), ("ola/qml/*.qsb", f"{QS}/ola/"), ("ola/ola-cava.conf", f"{LW}/ola-cava.conf")],
     "tareas": [("tareas/qml/*.qml", f"{QS}/tareas/"), ("tareas/tareas.py", f"{LW}/tareas.py")],
     "fondos": [("fondos/qml/*.qml", f"{QS}/fondos/"), ("fondos/fondos.py", f"{LW}/fondos.py")],
 }

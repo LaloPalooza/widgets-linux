@@ -4,7 +4,6 @@ import qs.modules.common
 import qs.modules.ii.lalo
 import qs.modules.ii.ola
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 
@@ -54,30 +53,30 @@ Variants {
             }
             return puntos
         }
-        readonly property string camino: {
-            const p = forma()
-            const w = width, h = height
-            const y = d => abajo ? h - d * h : d * h
-            const edge = abajo ? h : 0
-            let s = `M 0 ${edge} L 0 ${y(p[0])}`
-            for (let i = 1; i < p.length; i++) {      // curvas suaves por los puntos medios
-                const x0 = (i - 1) / (p.length - 1) * w, x1 = i / (p.length - 1) * w
-                const xm = (x0 + x1) / 2
-                s += ` C ${xm} ${y(p[i - 1])} ${xm} ${y(p[i])} ${x1} ${y(p[i])}`
-            }
-            return s + ` L ${w} ${edge} Z`
+        // 36 profundidades en 9 vec4 para el shader (antes un camino SVG que la CPU rehacía en cada cuadro)
+        readonly property var puntos: forma()
+        function grupo(g) {
+            const p = puntos
+            return Qt.vector4d(p[g * 4] ?? 0, p[g * 4 + 1] ?? 0, p[g * 4 + 2] ?? 0, p[g * 4 + 3] ?? 0)
         }
 
-        Shape {
+        ShaderEffect {
             anchors.fill: parent
             opacity: win.a.opacidad
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillColor: win.tinta
-                PathSvg { path: win.camino }
-            }
+            fragmentShader: Qt.resolvedUrl("ola.frag.qsb")
+            property vector2d res: Qt.vector2d(width, height)
+            property real cuantos: Math.min(36, win.puntos.length)
+            property real abajo: win.abajo ? 1 : 0
+            property color tinta: win.tinta
+            property vector4d p0: win.grupo(0)
+            property vector4d p1: win.grupo(1)
+            property vector4d p2: win.grupo(2)
+            property vector4d p3: win.grupo(3)
+            property vector4d p4: win.grupo(4)
+            property vector4d p5: win.grupo(5)
+            property vector4d p6: win.grupo(6)
+            property vector4d p7: win.grupo(7)
+            property vector4d p8: win.grupo(8)
         }
     }
 }
