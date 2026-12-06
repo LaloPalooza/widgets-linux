@@ -80,6 +80,18 @@ def barra_actualizador(text):
     return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarActualizador { Layout.alignment: Qt.AlignVCenter }"])
 
 
+def barra_luna(text):
+    """Icono de Luna (asistente) antes de la bandeja."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.asistente"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarLuna { Layout.alignment: Qt.AlignVCenter }"])
+
+
+def luna_atajo(text):
+    """Super+Alt+L abre el panel de Luna (~/.config/hypr/custom/keybinds.lua)."""
+    return _al_final(text, ['hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("qs -c ii ipc call luna toggle"), '
+                            '{ description = "Luna (asistente)" })'])
+
+
 def barra_esquinas(text):
     return _swap(_lalo(text), CAPA0_BARRA, EN_BARRA, every=True)
 
@@ -380,6 +392,7 @@ MODULOS = {
     "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
     "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
     "actualizador": {_II + "bar/BarContent.qml": barra_actualizador},
+    "asistente": {_II + "bar/BarContent.qml": barra_luna, "hypr/custom/keybinds.lua": luna_atajo},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }

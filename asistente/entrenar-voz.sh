@@ -1,0 +1,93 @@
+#!/bin/sh
+# Entrena la voz de Luna (Marlene) con Piper, en la GPU de la ZBook. Sin sudo.
+# Uso: sh ~/.config/lalo-widgets/asistente/entrenar-voz.sh
+# Se puede interrumpir (Ctrl+C) y volver a lanzar: continúa desde el último punto guardado.
+# Al terminar instala la voz en ~/.local/share/lalo-widgets/luna/voz/luna.onnx y reinicia Luna.
+#
+# Variables opcionales: EPOCAS (1000), LOTE (8, baja a 4 si la GPU se queda sin memoria),
+# PRUEBA=1 (solo comprueba el proceso: 24 frases, 1 época, en CPU).
+set -eu
+
+ORIGEN=$(cd "$(dirname "$0")" && pwd)
+DATOS=${XDG_DATA_HOME:-$HOME/.local/share}/lalo-widgets/luna
+D=$DATOS/entrenamiento
+PIPER_COMMIT=71d01e8d40ca78e66723047d4464b445fa47e1ff        # piper1-gpl probado con este script
+BASE_URL=https://huggingface.co/datasets/rhasspy/piper-checkpoints/resolve/main/es/es_MX/ald/medium
+BASE_CKPT="epoch=3799-step=114000.ckpt"
+EPOCAS=${EPOCAS:-1000}
+LOTE=${LOTE:-8}
+PRUEBA=${PRUEBA:-0}
+
+paso() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
+mkdir -p "$D"
+
+paso "1/6 Código de Piper"
+if [ ! -d "$D/piper1-gpl/.git" ]; then
+    git clone https://github.com/OHF-Voice/piper1-gpl "$D/piper1-gpl"
+fi
+git -C "$D/piper1-gpl" fetch -q --depth 1 origin "$PIPER_COMMIT" 2>/dev/null || true
+git -C "$D/piper1-gpl" checkout -q "$PIPER_COMMIT"
+
+paso "2/6 Entorno de Python (PyTorch con CUDA; la primera vez descarga ~3 GB)"
+for c in cmake ninja gcc git; do
+    command -v $c >/dev/null || { echo "Falta $c: sudo pacman -S --needed cmake ninja gcc git"; exit 1; }
+done
+V="$D/venv"
+[ -x "$V/bin/python" ] || python3 -m venv "$V"
+if ! "$V/bin/python" -c "import piper_tts.train, lightning" 2>/dev/null; then
+    "$V/bin/pip" install -q --upgrade pip
+    (cd "$D/piper1-gpl" && "$V/bin/pip" install -q -e '.[train]')
+fi
+if ! ls "$D"/piper1-gpl/src/piper_tts/train/vits/monotonic_align/monotonic_align/core*.so >/dev/null 2>&1; then
+    (cd "$D/piper1-gpl" && . "$V/bin/activate" && ./build_monotonic_align.sh && python3 setup.py build_ext --inplace >/dev/null)
+fi
+"$V/bin/python" -c "import torch; print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no (CPU)')"
+
+paso "3/6 Grabaciones de Marlene"
+CSV="$D/metadata.csv"
+if [ "$PRUEBA" = 1 ]; then
+    head -n 24 "$ORIGEN/marlene/metadata.csv" | sed 's/^\([^|]*\)|/\1.flac|/' > "$CSV"
+else
+    sed 's/^\([^|]*\)|/\1.flac|/' "$ORIGEN/marlene/metadata.csv" > "$CSV"
+fi
+echo "$(wc -l < "$CSV") frases"
+
+paso "4/6 Voz base mexicana para afinar (~850 MB, una sola vez)"
+if [ ! -s "$D/base.ckpt" ]; then
+    curl -fL --retry 3 -C - -o "$D/base.ckpt.part" "$BASE_URL/$BASE_CKPT"
+    mv "$D/base.ckpt.part" "$D/base.ckpt"
+fi
+
+paso "5/6 Entrenamiento ($EPOCAS épocas, lote $LOTE). Puedes cerrar esto con Ctrl+C y continuar después."
+SALIDA="$D/salida"
+mkdir -p "$SALIDA"
+ULTIMO=$(ls -t "$SALIDA"/lightning_logs/version_*/checkpoints/last.ckpt 2>/dev/null | head -1 || true)
+set -- --data.voice_name luna --data.csv_path "$CSV" --data.audio_dir "$ORIGEN/marlene" \
+       --data.espeak_voice es-419 --data.cache_dir "$D/cache" --data.config_path "$D/luna.onnx.json" \
+       --data.batch_size "$LOTE" --model.sample_rate 22050 --trainer.default_root_dir "$SALIDA" \
+       --trainer.max_epochs "$EPOCAS"
+if [ "$PRUEBA" = 1 ]; then
+    set -- "$@" --trainer.accelerator cpu --trainer.max_epochs 1 --data.batch_size 4 --data.num_workers 1
+else
+    set -- "$@" --trainer.precision 16-mixed
+fi
+if [ -n "$ULTIMO" ]; then
+    echo "Continuando desde $ULTIMO"
+    "$V/bin/python" -m piper_tts.train fit "$@" --ckpt_path "$ULTIMO"
+else
+    "$V/bin/python" -m piper_tts.train fit "$@" --model.warmstart_ckpt "$D/base.ckpt"
+fi
+
+paso "6/6 Exportar e instalar la voz"
+FINAL=$(ls -t "$SALIDA"/lightning_logs/version_*/checkpoints/last.ckpt | head -1)
+"$V/bin/python" -m piper_tts.train.export_onnx --checkpoint "$FINAL" --output-file "$D/luna.onnx"
+mkdir -p "$DATOS/voz"
+NOMBRE=luna.onnx
+[ "$PRUEBA" = 1 ] && NOMBRE=luna-prueba.onnx          # la prueba no reemplaza la voz de Luna
+cp "$D/luna.onnx" "$DATOS/voz/$NOMBRE"
+cp "$D/luna.onnx.json" "$DATOS/voz/$NOMBRE.json"
+echo "Voz instalada: $DATOS/voz/$NOMBRE"
+if [ "$PRUEBA" != 1 ] && systemctl --user is-active --quiet lalo-luna; then
+    systemctl --user restart lalo-luna
+    echo "Luna ya habla con la voz de Marlene."
+fi
