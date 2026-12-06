@@ -374,3 +374,7 @@ Red: se permitieron commons.wikimedia.org, upload.wikimedia.org, moewalls.com y 
   ~4-5 % → ~1.7 %. Se mueve (`ronda12/06`, tres capturas seguidas).
 - Ecualizador: quitado el preamp (bajaba todas las bandas lo que subía el pico de la curva). Con b5 en +8 dB en
   PipeWire: `pre_l:Mult` 1.0, `b5_l:Gain` 8, el resto 0. Puede recortar con subidas grandes; el compresor lo evita.
+- App de fondos: la rejilla volvía al inicio cada vez que cargaba más resultados (se reemplaza el arreglo del
+  modelo); ahora recupera la posición. Probado arrastrando hasta cargar 321 resultados: sigue abajo (`ronda12/07`).
+  Vista previa: igual que el fondo, cambiar `source` de un Video que ya corre no cargaba el segundo; ahora un
+  reproductor por elemento y aviso si falla. Dos previas seguidas de MotionBGs cargan y se mueven.

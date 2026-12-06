@@ -199,6 +199,7 @@ ShellRoot {
     property int pagina: 0
     property bool hayMas: false
     property bool buscando: false
+    property bool anexando: false          // se agregan resultados al final (no volver al inicio de la rejilla)
     property string descargando: ""
     property bool aplicarAlTerminar: false
     property string mensaje: ""
@@ -244,6 +245,7 @@ ShellRoot {
                     const d = JSON.parse(text)
                     if (d.error) { root.avisar(d.error, true); return }
                     const vistos = new Set(root.resultados.map(r => r.id))
+                    root.anexando = root.resultados.length > 0     // la rejilla conserva dónde ibas
                     root.resultados = root.resultados.concat(d.resultados.filter(r => !vistos.has(r.id)))
                     root.pagina = d.pagina
                     root.hayMas = d.hay_mas
@@ -378,6 +380,10 @@ ShellRoot {
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar {}
                     onAtYEndChanged: if (atYEnd && root.fuente < 2 && count > 0 && root.hayMas) root.mas()
+                    // Cambiar el arreglo del modelo regresa la vista al inicio: al anexar, volver a donde estaba
+                    property real yGuardada: 0
+                    onContentYChanged: if (!root.anexando) yGuardada = contentY
+                    onModelChanged: if (root.anexando) Qt.callLater(() => { contentY = yGuardada; root.anexando = false })
                     delegate: Item {
                         id: celda
                         required property var modelData
@@ -469,11 +475,15 @@ ShellRoot {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
-                    Loader {        // video: la vista previa del sitio o el archivo descargado
-                        anchors.fill: parent
-                        active: !!(previa.e?.previa || previa.e?.ruta)
-                        sourceComponent: Video {
-                            source: previa.e.ruta ? "file://" + previa.e.ruta : previa.e.previa
+                    // Video: la vista previa del sitio o el archivo descargado. Un reproductor nuevo por cada uno
+                    // (cambiar "source" a uno que ya corre lo dejaba sin cargar, igual que en el fondo)
+                    Repeater {
+                        model: previa.e?.ruta ? ["file://" + previa.e.ruta] : previa.e?.previa ? [previa.e.previa] : []
+                        delegate: Video {
+                            required property string modelData
+                            anchors.fill: parent
+                            source: modelData
+                            onErrorOccurred: (codigo, texto) => root.avisar("No se pudo cargar la vista previa: " + texto, true)
                             loops: MediaPlayer.Infinite
                             muted: true
                             autoPlay: true
