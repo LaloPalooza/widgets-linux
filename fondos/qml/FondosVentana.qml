@@ -7,11 +7,20 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 
 // Selector de fondos (versión sencilla): buscar en Wallhaven o ver los descargados, previsualizar, descargar y aplicar.
 // Se abre con: qs -c ii ipc call fondos toggle (o el lanzador "Fondos de pantalla").
 Scope {
     id: root
+
+    // Aquí y no en FondosState: un singleton se crea al usarse y su IpcHandler podía no registrarse
+    IpcHandler {
+        target: "fondos"
+        function toggle(): void { FondosState.abierta = !FondosState.abierta }
+        function open(): void { FondosState.abierta = true }
+        function close(): void { FondosState.abierta = false }
+    }
 
     Loader {
         active: FondosState.abierta

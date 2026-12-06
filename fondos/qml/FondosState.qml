@@ -90,11 +90,4 @@ Singleton {
         }
     }
     Timer { id: olvidar; interval: 6000; onTriggered: root.mensaje = "" }
-
-    IpcHandler {
-        target: "fondos"
-        function toggle(): void { root.abierta = !root.abierta }
-        function open(): void { root.abierta = true }
-        function close(): void { root.abierta = false }
-    }
 }
