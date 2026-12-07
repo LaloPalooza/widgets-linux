@@ -76,6 +76,7 @@ elif diff -rq -x __pycache__ "$TMP/instalador" "$DEST" >/dev/null 2>&1; then
     echo "El instalador ya está al día ($VERSION)."
 else
     echo "Ya hay un instalador en $DEST (versión $(cat "$DEST/VERSION" 2>/dev/null || echo '?'))."
+    echo "Si respondes que no, se instala la versión anterior (sin los cambios nuevos)."
     if pregunta "¿Reemplazarlo por la versión $VERSION? (el anterior se guarda al lado)"; then
         mv "$DEST" "$DEST.anterior-$(date +%Y%m%d-%H%M%S)"
         cp -r "$TMP/instalador" "$DEST"

@@ -42,6 +42,12 @@ ColumnLayout {
     }
 
     Interruptor {
+        texto: "Luna encendida"
+        detalle: "Apagada: se detienen sus servicios (también al reiniciar) y el modelo sale de la GPU."
+        valor: !LunaState.apagada
+        onCambiado: v => v ? LunaState.encender() : LunaState.apagar()
+    }
+    Interruptor {
         texto: "Escuchar «Oye Luna»"
         detalle: "Sin conexión. Si apagas el micrófono, también se apaga."
         valor: root.a.escucha ?? true

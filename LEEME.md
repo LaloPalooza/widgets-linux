@@ -256,7 +256,7 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   y habla con Piper. Apagar el micrófono apaga la voz.
 - Botón de encendido en el panel (7 dic 2026): `energia.sh apagar` crea `~/.config/lalo-widgets/luna-apagada`, detiene y
   desactiva `lalo-luna` y `lalo-searxng` (no vuelven al reiniciar) y saca el modelo de la GPU (`ollama stop`); Ollama sigue
-  encendido sin modelo. `encender` lo revierte. `preparar.sh` no enciende a Luna si está apagada. En la nube: botón, marca
+  encendido sin modelo. `encender` lo revierte. También como interruptor «Luna encendida» en sus Ajustes. `preparar.sh` no enciende a Luna si está apagada. En la nube: botón, marca
   y estado tras reiniciar end-4 probados; systemctl --user no (el contenedor no tiene systemd).
 - Herramientas: buscar_paquete, buscar_web, leer_pagina, abrir, ejecutar. Ejecutar siempre pide permiso (botón o «sí» por
   voz); lo que necesita root usa `pkexec` (el diálogo de contraseña del sistema). La contraseña nunca se guarda.
