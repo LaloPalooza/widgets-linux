@@ -78,18 +78,27 @@ Item {
                 StyledText {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
-                    text: !LunaState.conectada ? "El servicio no está corriendo" : LunaState.textosEstado[LunaState.estado] ?? ""
+                    text: LunaState.apagada ? "Apagada por completo"
+                        : !LunaState.conectada ? "El servicio no está corriendo" : LunaState.textosEstado[LunaState.estado] ?? ""
                     color: Appearance.colors.colSubtext
                     font.pixelSize: Appearance.font.pixelSize.small
                 }
             }
             Boton {
+                simbolo: "power_settings_new"
+                activo: !LunaState.apagada
+                onClicked: LunaState.apagada ? LunaState.encender() : LunaState.apagar()
+                StyledToolTip { text: LunaState.apagada ? "Encender Luna" : "Apagar Luna por completo (también al reiniciar)" }
+            }
+            Boton {
+                visible: !LunaState.apagada
                 simbolo: LunaState.mic ? "mic" : "mic_off"
                 activo: LunaState.mic
                 onClicked: LunaState.alternarMicrofono()
                 StyledToolTip { text: LunaState.mic ? "Apagar micrófono (también la voz)" : "Encender micrófono" }
             }
             Boton {
+                visible: !LunaState.apagada
                 simbolo: "add_comment"
                 onClicked: LunaState.nueva()
                 StyledToolTip { text: "Conversación nueva" }

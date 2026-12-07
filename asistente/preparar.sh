@@ -45,6 +45,10 @@ sh "$ORIGEN/buscador.sh"
 
 echo "== Servicios de usuario"
 systemctl --user daemon-reload
+if [ -e "${XDG_CONFIG_HOME:-$HOME/.config}/lalo-widgets/luna-apagada" ]; then
+    echo "Listo. Luna está apagada (botón de encendido de su panel); enciéndela desde ahí."
+    exit 0
+fi
 systemctl --user enable --now lalo-searxng lalo-luna
 systemctl --user restart lalo-searxng lalo-luna
 echo "Listo. Di «Oye Luna» o abre su icono en la barra."

@@ -507,3 +507,11 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   el evento (socket2 falso que imita a Hyprland) vuelve el animado (`01-end4-tapa-y-remonta.png`, arriba antes, abajo después).
   Comparación de capturas separadas 1.5 s: diferencia 0.0 cuando está tapado, 1.4-2.0 cuando se mueve.
 - Sin probar: Hyprland real (que el evento llegue con ese nombre en 0.57), reinicio real de la laptop.
+
+## Luna: botón para apagarla por completo (7 dic 2026)
+- Panel con Luna conectada → clic en el botón de encendido: crea la marca `luna-apagada` y el panel dice «Apagada por
+  completo» (`pruebas-nube/luna/03-boton-apagar.png`). Reiniciar end-4 con la marca: el panel sigue apagado
+  (`04-apagada-tras-reiniciar.png`). Clic otra vez: borra la marca y, al correr el servicio, vuelve a conectarse.
+- Sin probar: `systemctl --user disable/enable` (el contenedor no tiene systemd) y `ollama stop` con la GPU de la ZBook.
+- Visto de paso: `qs -c ii ipc call luna abrir` justo después de reiniciar end-4 marcó el icono como abierto sin mostrar
+  el panel; con clic sí se abre. Pendiente revisar.

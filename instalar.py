@@ -119,6 +119,7 @@ COPIAS = {
                   ("asistente/lalo-searxng.service", "systemd/user/lalo-searxng.service"),
                   ("asistente/buscador.sh", f"{LW}/asistente/buscador.sh"),
                   ("asistente/preparar.sh", f"{LW}/asistente/preparar.sh"),
+                  ("asistente/energia.sh", f"{LW}/asistente/energia.sh"),
                   ("asistente/entrenar-voz.sh", f"{LW}/asistente/entrenar-voz.sh"),
                   ("asistente/voz/marlene/*", f"{LW}/asistente/marlene/")],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],

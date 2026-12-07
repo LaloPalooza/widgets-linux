@@ -20,6 +20,7 @@ Singleton {
     property var accion: null            // {id, comando, root, motivo} mientras espera permiso
     property var resultado: null         // {codigo, salida} del último comando
     property var ajustes: ({})
+    property bool apagada: false          // apagada desde su botón: sin servicios ni modelo en memoria
     property bool despierta: false        // acaba de oír «Oye Luna» (el panel se abre solo)
     signal oyoPalabra()
     ListModel { id: mensajesModelo }
@@ -28,7 +29,7 @@ Singleton {
     readonly property var textosEstado: ({
         "escuchando": "Te escucho: di «Oye Luna»", "oyendo": "Te oigo…", "pensando": "Pensando…",
         "hablando": "Hablando…", "esperando": "Esperando tu permiso", "sin_microfono": "Micrófono apagado: solo texto",
-        "solo_texto": "Escucha apagada: solo texto", "dormida": "Conectando…"
+        "solo_texto": "Escucha apagada: solo texto", "dormida": "Encendiendo…"
     })
 
     function enviar(obj) {
@@ -43,6 +44,15 @@ Singleton {
     function escuchar() { enviar({ t: "escuchar" }) }
     function alternarMicrofono() {
         Quickshell.execDetached(["pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle"])
+    }
+    // Apagar o encender Luna por completo (servicios de usuario y modelo de IA); ver energia.sh
+    readonly property string energia: base + "/lalo-widgets/asistente/energia.sh"
+    function apagar() { apagada = true; Quickshell.execDetached(["sh", energia, "apagar"]) }
+    function encender() { apagada = false; Quickshell.execDetached(["sh", energia, "encender"]) }
+    Process {
+        running: true
+        command: ["test", "-e", root.base + "/lalo-widgets/luna-apagada"]
+        onExited: codigo => root.apagada = codigo === 0
     }
     function guardarAjuste(clave, valor) {
         const a = Object.assign({}, ajustes)
@@ -86,7 +96,7 @@ Singleton {
         onConnectedChanged: if (!connected) root.estado = "dormida"
     }
     Timer {                      // si el servicio aún no arranca o se reinició
-        running: !socket.connected
+        running: !socket.connected && !root.apagada
         interval: 3000
         repeat: true
         onTriggered: socket.connected = true
