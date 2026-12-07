@@ -252,6 +252,12 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - El historial guarda también las llamadas a herramientas y sus resultados (si solo guardara el texto, el modelo aprendía a
   decir «ya lo hice» sin hacerlo). Si aun así dice que hizo algo sin herramienta, se le avisa una vez; si insiste, Luna
   responde «No llegué a hacerlo» y lo inventado no se guarda.
+- Búsqueda web: SearXNG local (`buscador.sh` lo instala sin sudo en `~/.local/share/lalo-widgets/luna/searxng`, commit
+  `4101794`; servicio de usuario `lalo-searxng`, solo en 127.0.0.1:8888, sin cuentas ni claves). Si no está corriendo, Luna
+  prueba DuckDuckGo y Wikipedia. Ollama y SearXNG se llaman sin proxy (son locales).
+- Instalador de prueba: `python3 empaquetar.py --luna` → `dist/lalo-luna-prueba.sh`. Se copia a
+  `~/.local/share/lalo-widgets/luna-prueba` (no reemplaza el grande ni su lanzador) y corre `instalar.py --solo asistente`.
+  El instalador grande, que no trae Luna, la conserva si ya está instalada (parches y archivos intactos).
 - Voz: `entrenar-voz.sh` entrena la voz de Marlene en la GPU (8 a 12 h; se puede cortar y continuar). En piper1-gpl
   `71d01e8` se apaga UTMOS y se quita el guardado por `val_mos`: si UTMOS no carga, ese guardado detenía el entrenamiento.
 

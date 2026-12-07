@@ -47,6 +47,7 @@ DEFECTO = {
     "volumen": 0.9,
     "internet": True,           # búsquedas web
     "ollama": "http://127.0.0.1:11434",
+    "buscador": "http://127.0.0.1:8888",   # SearXNG local (servicio de usuario lalo-searxng)
 }
 DESPERTAR = re.compile(r"^\W*(oye|hoy|o|oiga|hola)?\W*luna\b\W*", re.I)
 SI = re.compile(r"\b(s[ií]|dale|claro|adelante|hazlo|h[aá]gale|ok|okay|de acuerdo|va|sale|confirmo|ejec[uú]talo)\b", re.I)
@@ -126,17 +127,31 @@ def _wikipedia(consulta):
     return [{"titulo": p["title"], "url": p.get("fullurl", ""), "resumen": p.get("extract", "")} for p in paginas]
 
 
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))    # Ollama y SearXNG son locales: nunca por un proxy
+
+
+def _searxng(consulta):
+    """SearXNG en la propia laptop: reúne varios buscadores sin cuentas ni claves."""
+    url = ajustes()["buscador"].rstrip("/") + "/search?" + urllib.parse.urlencode(
+        {"q": consulta, "format": "json", "language": "es-MX"})
+    pedido = urllib.request.Request(url, headers={"User-Agent": PROPIO})
+    with LOCAL.open(pedido, timeout=25) as r:
+        datos = json.load(r)
+    return [{"titulo": _limpio(x.get("title", "")), "url": x.get("url", ""), "resumen": _limpio(x.get("content", ""))[:400]}
+            for x in datos.get("results", [])[:5]]
+
+
 def buscar_web(consulta):
-    """Hasta 5 resultados: DuckDuckGo y, si no responde o pide captcha, Wikipedia."""
-    for fuente in (_ddg, _wikipedia):
+    """Hasta 5 resultados: SearXNG local; si no está corriendo, DuckDuckGo y luego Wikipedia."""
+    for fuente, nombre in ((_searxng, "SearXNG"), (_ddg, "DuckDuckGo"), (_wikipedia, "Wikipedia")):
         try:
             resultados = fuente(consulta)
-        except OSError as e:
-            log("búsqueda", fuente.__name__, e)
+        except (OSError, ValueError) as e:
+            log("búsqueda", nombre, e)
             continue
         if resultados:
-            return {"fuente": "DuckDuckGo" if fuente is _ddg else "Wikipedia", "resultados": resultados}
-    return {"fuente": "", "resultados": [], "nota": "Ninguna búsqueda respondió."}
+            return {"fuente": nombre, "resultados": resultados}
+    return {"fuente": "", "resultados": [], "nota": "Ninguna búsqueda respondió (¿está apagado el buscador lalo-searxng?)."}
 
 
 def leer_pagina(url):
@@ -616,7 +631,7 @@ class Luna:
                              "think": False}).encode()       # qwen3 «piensa» antes de responder: más lento y no sirve aquí
         pedido = urllib.request.Request(a["ollama"] + "/api/chat", data=cuerpo, headers={"Content-Type": "application/json"})
         texto, llamadas = "", []
-        with urllib.request.urlopen(pedido, timeout=600) as r:
+        with LOCAL.open(pedido, timeout=600) as r:
             for linea in r:
                 parte = json.loads(linea)
                 m = parte.get("message", {})
@@ -771,35 +786,40 @@ class Manejador(socketserver.StreamRequestHandler):
         luna = self.server.luna
         with luna.candado:
             luna.clientes.add(self.connection)
-        luna.saludo_panel(self.connection)
         try:
-            for linea in self.rfile:
-                try:
-                    m = json.loads(linea)
-                except ValueError:
-                    continue
-                t = m.get("t")
-                if t == "texto" and m.get("texto", "").strip():
-                    luna.pedir(m["texto"].strip(), por_voz=bool(m.get("voz")))
-                elif t == "confirmar":
-                    luna.confirmar(m.get("id"), m.get("si"))
-                elif t == "callar":
-                    luna.voz.callar()
-                elif t == "nueva":
-                    luna.nueva()
-                elif t == "decir":
-                    luna.voz.decir(m.get("texto", ""))
-                elif t == "escuchar" and luna.oido:      # botón de micrófono: escucha sin «Oye Luna»
-                    if luna.oido.activo():
-                        luna.estado("oyendo")
-                        cola = queue.Queue()
-                        luna.oido.esperando_respuesta = cola
-                        threading.Thread(target=luna.oido._siguiente, args=(cola,), daemon=True).start()
-                elif t == "ajustes":
-                    luna.estado(None)
+            luna.saludo_panel(self.connection)
+            self._leer(luna)
+        except (ConnectionResetError, BrokenPipeError):
+            pass                     # el panel se cerró de golpe (p. ej. al reiniciar end-4)
         finally:
             with luna.candado:
                 luna.clientes.discard(self.connection)
+
+    def _leer(self, luna):
+        for linea in self.rfile:
+            try:
+                m = json.loads(linea)
+            except ValueError:
+                continue
+            t = m.get("t")
+            if t == "texto" and m.get("texto", "").strip():
+                luna.pedir(m["texto"].strip(), por_voz=bool(m.get("voz")))
+            elif t == "confirmar":
+                luna.confirmar(m.get("id"), m.get("si"))
+            elif t == "callar":
+                luna.voz.callar()
+            elif t == "nueva":
+                luna.nueva()
+            elif t == "decir":
+                luna.voz.decir(m.get("texto", ""))
+            elif t == "escuchar" and luna.oido:      # botón de micrófono: escucha sin «Oye Luna»
+                if luna.oido.activo():
+                    luna.estado("oyendo")
+                    cola = queue.Queue()
+                    luna.oido.esperando_respuesta = cola
+                    threading.Thread(target=luna.oido._siguiente, args=(cola,), daemon=True).start()
+            elif t == "ajustes":
+                luna.estado(None)
 
 
 class Servidor(socketserver.ThreadingUnixStreamServer):

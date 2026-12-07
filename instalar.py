@@ -73,7 +73,9 @@ MODO = CONFIG / LW / "modo"
 
 def _disponible(m):
     origenes = [src for src, _ in COPIAS.get(m, [])]
-    return not origenes or any(AQUI.glob(src) if "*" in src else (AQUI / src).exists() for src in origenes)
+    # ojo: AQUI.glob() da un generador, que cuenta como verdadero aunque no encuentre nada
+    return not origenes or any(next(AQUI.glob(src), None) is not None if "*" in src else (AQUI / src).exists()
+                               for src in origenes)
 
 
 def leer_modo():
@@ -114,6 +116,8 @@ COPIAS = {
                     + [(f"actualizador/{a}", f"{LW}/actualizador/{a}") for a in ACTUALIZADOR],
     "asistente": [("asistente/qml/*.qml", f"{QS}/asistente/"), ("asistente/luna.py", f"{LW}/luna.py"),
                   ("asistente/lalo-luna.service", "systemd/user/lalo-luna.service"),
+                  ("asistente/lalo-searxng.service", "systemd/user/lalo-searxng.service"),
+                  ("asistente/buscador.sh", f"{LW}/asistente/buscador.sh"),
                   ("asistente/preparar.sh", f"{LW}/asistente/preparar.sh"),
                   ("asistente/entrenar-voz.sh", f"{LW}/asistente/entrenar-voz.sh"),
                   ("asistente/voz/marlene/*", f"{LW}/asistente/marlene/")],
@@ -241,6 +245,8 @@ def copias_de(modulos):
     """{destino relativo: origen} de los módulos dados (sin widgets de escritorio)."""
     result = {}
     for m in ordenar(modulos):
+        if not _disponible(m):        # sin sus archivos en este paquete: los instalados se quedan como están
+            continue
         for src, dst in COPIAS.get(m, []):
             matches = sorted(AQUI.glob(src)) if "*" in src else [AQUI / src]
             for f in matches:
@@ -250,8 +256,11 @@ def copias_de(modulos):
     return result
 
 
-OCULTOS = {m for m in ORDEN if not _disponible(m)}     # p. ej. Luna: aún no se reparte en el paquete
-ORDEN = [m for m in ORDEN if m not in OCULTOS]
+# Módulos cuyos archivos no vienen en este paquete (p. ej. Luna, que aún no se reparte en el grande): no salen en los
+# menús, pero si ya están instalados (con el instalador de prueba) se conservan tal cual: sus parches se mantienen y
+# sus archivos no se tocan.
+OCULTOS = {m for m in ORDEN if not _disponible(m)}
+VISIBLES = [m for m in ORDEN if m not in OCULTOS]
 MODOS = {k: [m for m in v if m not in OCULTOS] for k, v in MODOS.items()}
 
 # ---------- Comprobaciones ----------
@@ -600,10 +609,16 @@ def despues(modulos, nuevos, simular):
         subprocess.Popen(["qs", "-n", "-d", "-c", "lalo-fondos"], env=dict(os.environ, LALO_FONDOS_OCULTO="1"),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if "asistente" in nuevos and not simular:
-        say("Luna: bajar sus modelos (~1 GB de voz y oído + ~5.2 GB de la IA) y encender su servicio (sin sudo).", "b")
-        say("Necesita Ollama: si aún no lo instalas, primero los comandos con sudo de abajo y luego la opción 5 → 7.", "g")
-        if ask("¿Preparar Luna ahora?"):
+        preparar = "sh ~/.config/lalo-widgets/asistente/preparar.sh"
+        say("Luna: falta bajar sus modelos (~1 GB de voz y oído + ~5.2 GB de la IA), instalar su buscador local "
+            "(SearXNG) y encender sus servicios (sin sudo; tarda según internet).", "b")
+        if not shutil.which("ollama"):
+            say("Primero instala Ollama con los comandos con sudo de abajo. Después, en una terminal (fish):", "a")
+            say(f"  {preparar}")
+        elif ask("¿Preparar Luna ahora?", default=True):
             run(["sh", str(lw / "asistente/preparar.sh")])
+        else:
+            say(f"Cuando quieras: {preparar}", "g")
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
@@ -636,7 +651,7 @@ def elegir(opciones, titulo, recomendados=None):
 
 def instalar(simular):
     estado = cargar_estado()
-    elegidos = elegir(ORDEN, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)", MODOS[parches.MODO])
+    elegidos = elegir(VISIBLES, "¿Qué módulos instalar o actualizar? (orden recomendado: uno por uno)", MODOS[parches.MODO])
     if not elegidos:
         return
     faltan = {d for m in elegidos for d in DEPENDE.get(m, ())} - set(elegidos) - set(estado["modulos"])
@@ -669,7 +684,7 @@ def quitar_modulos(simular):
     if "ecualizador" in quitar and not simular:
         run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
     if "asistente" in quitar and not simular:
-        run(["systemctl", "--user", "disable", "--now", "lalo-luna"])
+        run(["systemctl", "--user", "disable", "--now", "lalo-luna", "lalo-searxng"])
         say("Los modelos de Luna quedan en ~/.local/share/lalo-widgets/luna (bórralos a mano si quieres el espacio).", "g")
     if "actualizador" in quitar and Path("/usr/local/lib/lalo-actualizador/quitar.sh").exists():
         say("El servicio del actualizador sigue en el sistema. Para quitarlo (fish):", "a")
@@ -857,7 +872,7 @@ def primera_instalacion(simular):
     if ask("¿Instalar los recomendados?", default=True):
         elegidos = list(recomendados)
     else:
-        elegidos = elegir(ORDEN, "¿Qué módulos instalar?", recomendados)
+        elegidos = elegir(VISIBLES, "¿Qué módulos instalar?", recomendados)
     if elegidos:
         elegidos = con_dependencias(elegidos, estado["modulos"])
         aplicar(ordenar(set(estado["modulos"]) | set(elegidos)), elegidos, simular)
@@ -893,7 +908,7 @@ def actualizacion(simular):
     instalados = estado["modulos"]
     recomendados = MODOS[parches.MODO]
     say("Módulos (★ recomendado en este modo):", "b")
-    for i, m in enumerate(ORDEN, 1):
+    for i, m in enumerate(VISIBLES, 1):
         if m in instalados:
             n = cambios_de(m, instalados)
             situacion = f"instalado · {n} archivo(s) por actualizar" if n else "instalado · al día"
@@ -909,7 +924,7 @@ def actualizacion(simular):
     elif texto == "r":
         elegidos = list(recomendados)
     else:
-        elegidos = [ORDEN[int(x) - 1] for x in texto.replace(",", " ").split() if x.isdigit() and 1 <= int(x) <= len(ORDEN)]
+        elegidos = [VISIBLES[int(x) - 1] for x in texto.replace(",", " ").split() if x.isdigit() and 1 <= int(x) <= len(VISIBLES)]
     if not elegidos:
         return
     elegidos = con_dependencias(elegidos, instalados)
@@ -923,7 +938,7 @@ def mas_opciones(simular):
     say("  3) Quitar módulos               4) Comandos con sudo de los módulos instalados")
     say("  5) Estado y restaurar un respaldo")
     say("  6) Paquetes básicos (navegador, fotos, calculadora, Spotify, suite Craft…)")
-    if "asistente" not in OCULTOS:
+    if "asistente" in estado["modulos"]:     # también con el instalador grande si Luna se puso con el de prueba
         say("  7) Preparar Luna (modelos y servicio)     8) Entrenar la voz de Luna (Marlene; horas, en la GPU)")
     say("  9) Instalar o reparar end-4 (versión probada)")
     say("  Enter) volver")
@@ -942,7 +957,7 @@ def mas_opciones(simular):
         paquetes_basicos(simular)
     elif opcion == "9":
         instalar_end4(simular)
-    elif opcion in ("7", "8") and not simular and "asistente" not in OCULTOS:
+    elif opcion in ("7", "8") and not simular:
         if "asistente" not in estado["modulos"]:
             say("Primero instala el módulo asistente (Actualización → asistente).", "a")
             return
@@ -1011,15 +1026,38 @@ def fondo_pixel(simular):
     say("Listo: fondo y colores aplicados.", "v")
 
 
+def solo(m, simular):
+    """Instalador de prueba de un módulo: lo instala (con lo que necesite) y no toca los demás."""
+    if m not in VISIBLES:
+        say(f"Este paquete no trae el módulo «{m}».", "r")
+        return 1
+    if not hay_end4():
+        say("Primero instala end-4 y la colección con el instalador grande.", "r")
+        return 1
+    estado = cargar_estado()
+    say(f"Instalador de prueba: {NOMBRES[m]}", "b")
+    say("Solo instala este módulo; los demás quedan como están. Para quitarlo: instalador grande → "
+        "5) Más opciones → 3) Quitar módulos.", "g")
+    if m in estado["modulos"]:
+        say("Ya está instalado: se pone al día con los archivos de este paquete.", "g")
+    if not ask("¿Seguir?", default=True):
+        return 0
+    elegidos = con_dependencias([m], estado["modulos"])
+    return 0 if aplicar(ordenar(set(estado["modulos"]) | set(elegidos)), elegidos, simular) else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
+    parser.add_argument("--solo", metavar="MODULO", help="instalar o actualizar solo ese módulo (instaladores de prueba)")
     args = parser.parse_args()
     reconocer()
     parches.MODO = leer_modo()
     if not parches.MODO:
         # sin modo guardado: si ya había módulos (instalador anterior), eran del modo normal
         parches.MODO = "normal" if cargar_estado()["modulos"] else "optimizado"
+    if args.solo:
+        return solo(args.solo, args.simular)
     while True:
         estado = cargar_estado()
         say()

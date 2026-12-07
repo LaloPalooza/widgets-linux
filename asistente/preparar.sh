@@ -33,15 +33,18 @@ cp "$ORIGEN/marlene/luna_0004.flac" "$DATOS/saludos/noches.flac"
 echo "== Whisper small (reconocimiento de voz, 480 MB)"
 "$DATOS/venv/bin/python" -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')"
 
-echo "== Modelo de IA ($MODELO, ~4.7 GB)"
+echo "== Modelo de IA ($MODELO, ~5.2 GB)"
 if command -v ollama >/dev/null; then
     ollama pull "$MODELO" || echo "Aviso: no se pudo bajar $MODELO (¿está encendido Ollama? systemctl start ollama)"
 else
     echo "Aviso: falta Ollama: sudo pacman -S --needed ollama-cuda; and sudo systemctl enable --now ollama"
 fi
 
-echo "== Servicio de usuario"
+echo "== Buscador local (SearXNG, ~150 MB)"
+sh "$ORIGEN/buscador.sh"
+
+echo "== Servicios de usuario"
 systemctl --user daemon-reload
-systemctl --user enable --now lalo-luna
-systemctl --user restart lalo-luna
+systemctl --user enable --now lalo-searxng lalo-luna
+systemctl --user restart lalo-searxng lalo-luna
 echo "Listo. Di «Oye Luna» o abre su icono en la barra."

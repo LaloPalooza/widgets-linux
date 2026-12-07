@@ -482,3 +482,17 @@ Luna, segunda ronda (7 dic 2026, qwen3:8b, contenedor `arch`):
 - Búsqueda web: desde la IP de la nube DuckDuckGo responde con su página de verificación de robots («anomaly») y Wikipedia
   con 429; no se intentó esquivar la verificación. Sin probar desde la casa de Lalo.
 
+Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
+- SearXNG (`buscador.sh`, 17 s; repetirlo no rehace nada) arrancado con la línea exacta de `lalo-searxng.service`:
+  «¿Qué clima hace hoy en Monterrey?» → Luna buscó y respondió con datos de los resultados (22-23 °C, nubes y claros).
+  `systemd-analyze verify --user` no corre aquí (sin gestor de usuario).
+- Corregido: Luna mandaba sus llamadas a Ollama por el proxy si había `http_proxy` (405); ahora lo local va directo.
+  Un panel que se desconectaba de golpe dejaba un error largo en el registro.
+- Instalador de prueba (`dist/lalo-luna-prueba.sh`) sobre una copia limpia de end-4 con la colección en modo normal (instalada
+  con el grande): instaló solo Luna (icono en la barra, Super+Alt+L, servicios, archivos), con respaldo. Después, el grande hizo
+  «actualizar instalados» y conservó Luna sin marcar nada para borrar.
+- **Corregido en el instalador grande:** `_disponible()` daba siempre «sí» (un generador de `glob` cuenta como verdadero aunque
+  esté vacío): no ocultaba Luna; en modo normal la recomendaba y fallaba al copiar `luna.py`. En modo optimizado (ASUS) no
+  estaba entre los recomendados, pero salía en la lista.
+- Sin probar: `preparar.sh` completo en la ZBook (modelos, servicios de systemd), SearXNG desde la red de la casa.
+
