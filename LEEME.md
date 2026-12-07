@@ -215,6 +215,13 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - Motor (shell.qml): capa Bottom en cada pantalla (detrás de las ventanas, encima del fondo y widgets de end-4) con
   video en bucle sin sonido (QtMultimedia) o shader (ShaderEffect). Estado en ~/.config/lalo-widgets/fondo-animado.json.
   Cerrar la ventana no detiene el fondo; sin fondo animado la app termina. Con LALO_FONDOS_OCULTO=1 arranca sin ventana.
+- Arreglo (7 dic 2026), «tras reiniciar se queda estático»: el fondo de end-4 (`quickshell:background`) también está en la
+  capa Bottom y el compositor pone encima la superficie más nueva. Al iniciar sesión end-4 y la app arrancan a la vez; si
+  end-4 termina después, su fondo (un cuadro fijo del video, por switchwall) tapa al animado. Igual al reiniciar end-4,
+  al bloquear/desbloquear o al reconectar la pantalla. Ahora la app «remonta» su capa (la oculta y la muestra: se crea de
+  nuevo, encima) 1.5 s después de cada `openlayer>>quickshell:background` de Hyprland (lo avisa `fondos.py vigilar`), de
+  cada cambio de pantallas y 4 s después de arrancar oculta. Probado en la nube con sway y eventos de Hyprland enviados
+  a mano; sin probar en Hyprland real.
 - Colores: 2.5 s después de aplicar captura un cuadro (~/.cache/lalo-fondos, guarda 3) y llama a switchwall.sh.
 - Fuentes (fondos.py): MotionBGs (lee sus páginas; descarga 1080p de /dl/hd/ID; contenido de anime/juegos, uso personal),
   Wikimedia Commons (API, licencias libres, solo horizontales >= 720p, mejor webm <= 1080p). Videos en ~/Vídeos/Fondos animados.

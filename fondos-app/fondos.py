@@ -236,10 +236,19 @@ def vigilar():
     else:
         return 0
     pendiente = threading.Event()
+    escribir = threading.Lock()
+
+    def avisar(dato):
+        with escribir:
+            print(json.dumps(dato), flush=True)
 
     def escuchar():
         try:
-            for _ in eventos():
+            for linea in eventos():
+                # El fondo de end-4 está en la misma capa (Bottom): si se crea después que el nuestro, lo tapa
+                # (al iniciar sesión, al reiniciar end-4 o al reconectar la pantalla). Hay que volver a montarlo.
+                if linea.startswith("openlayer>>quickshell:background"):
+                    avisar("encima")
                 pendiente.set()
         finally:
             os._exit(0)                               # sin compositor no hay nada que vigilar
@@ -251,7 +260,7 @@ def vigilar():
         except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
             actual = ultimo
         if actual != ultimo:
-            print(json.dumps(actual), flush=True)
+            avisar(actual)
             ultimo = actual
         pendiente.wait(30)                            # además de los eventos, una medida cada 30 s
         time.sleep(0.25)                              # agrupar ráfagas de eventos (animaciones, arrastres)

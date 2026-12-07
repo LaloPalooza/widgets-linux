@@ -496,3 +496,14 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   estaba entre los recomendados, pero salía en la lista.
 - Sin probar: `preparar.sh` completo en la ZBook (modelos, servicios de systemd), SearXNG desde la red de la casa.
 
+## Fondos animados: «al reiniciar se quedan estáticos» (7 dic 2026, rama `lalo/ligera`)
+- Causa reproducida en el contenedor (end-4 real + app `lalo-fondos`, sway sin pantalla): el fondo de end-4 y el animado
+  comparten la capa Bottom; si el de end-4 se crea después (inicio de sesión, reinicio de end-4, pantalla reconectada),
+  lo tapa. La app seguía corriendo y el video reproduciéndose debajo.
+- Corrección: `shell.qml` remonta la capa tras cambios de pantallas, 4 s después del arranque oculto y cuando
+  `fondos.py vigilar` ve `openlayer>>quickshell:background` en el socket de eventos de Hyprland.
+- Probado de verdad: apagar/encender la salida con `swaymsg output ... disable/enable` → sigue animado
+  (`pruebas-nube/fondos-arranque/02-tras-reconectar-pantalla.png`). Reiniciar end-4 con la app corriendo → tapado; al llegar
+  el evento (socket2 falso que imita a Hyprland) vuelve el animado (`01-end4-tapa-y-remonta.png`, arriba antes, abajo después).
+  Comparación de capturas separadas 1.5 s: diferencia 0.0 cuando está tapado, 1.4-2.0 cuando se mueve.
+- Sin probar: Hyprland real (que el evento llegue con ese nombre en 0.57), reinicio real de la laptop.

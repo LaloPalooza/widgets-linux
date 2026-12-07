@@ -144,8 +144,38 @@ ShellRoot {
     Process {
         running: root.cargado && activo.tipo !== ""
         command: ["python3", root.script, "vigilar"]
-        stdout: SplitParser { onRead: linea => { try { root.tapado = JSON.parse(linea) } catch (e) {} } }
+        stdout: SplitParser {
+            onRead: linea => {
+                let dato
+                try { dato = JSON.parse(linea) } catch (e) { return }
+                if (dato === "encima") remontarTarde.restart()
+                else root.tapado = dato
+            }
+        }
         onRunningChanged: if (!running) root.tapado = ({})
+    }
+
+    // ---------------------------------------------------------------- mantener el fondo animado encima del de end-4
+    // El fondo de end-4 y el nuestro comparten la capa Bottom y el compositor pone encima la superficie más nueva.
+    // Al iniciar sesión las dos apps arrancan a la vez y, si la de end-4 termina después, su fondo (un cuadro fijo
+    // del video) tapa al animado: «se queda estático». Lo mismo al reiniciar end-4 o al reconectar la pantalla.
+    // Remontar = ocultar y volver a mostrar la capa, que así se crea de nuevo, encima.
+    property bool remontando: false
+    function remontar() {
+        if (!activo.tipo) return
+        root.remontando = true
+        Qt.callLater(() => root.remontando = false)
+    }
+    Timer { id: remontarTarde; interval: 1500; onTriggered: root.remontar() }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() { remontarTarde.restart() }
+    }
+    // Inicio de sesión: end-4 puede tardar más que nosotros en poner su fondo; remontar cuando ya esté
+    Timer {
+        running: root.oculto && root.cargado
+        interval: 4000
+        onTriggered: root.remontar()
     }
 
     // ---------------------------------------------------------------- motor: capa de fondo en cada pantalla
@@ -166,6 +196,7 @@ ShellRoot {
             })
             property alias contenido: contenido
             screen: modelData
+            visible: !root.remontando
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.namespace: "lalo-fondos"
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
