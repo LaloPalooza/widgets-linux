@@ -750,8 +750,12 @@ class Luna:
         marca.parent.mkdir(parents=True, exist_ok=True)
         marca.write_text(hoy)
         hora = dt.datetime.now().hour
-        parte = "Buenos días" if hora < 12 else "Buenas tardes" if hora < 19 else "Buenas noches"
+        parte = "Buenas noches" if hora < 5 or hora >= 19 else "Buenos días" if hora < 12 else "Buenas tardes"
         texto = f"{parte}, {a['nombre']}. " + self.sistema().split("\n")[1].replace("Hoy es", "Hoy es").strip()
+        # Se guarda en la conversación: si el panel aún no se conecta (Luna arranca antes que end-4), lo ve al conectarse
+        self.historial.append({"role": "assistant", "content": texto})
+        self._guardar_historial()
+        self.emitir({"t": "despierta"})      # abre el panel unos segundos, como al oír «Oye Luna»
         self.emitir({"t": "mensaje", "rol": "luna", "texto": texto})
         grabada = DATOS / f"saludos/{parte.split()[1].lower()}.flac"
         if (DATOS / "voz/luna.onnx").exists() or not grabada.exists():
@@ -811,7 +815,7 @@ def servicio():
     os.chmod(SOCKET, 0o600)
     signal.signal(signal.SIGTERM, lambda *_: (srv.server_close(), SOCKET.unlink(missing_ok=True), os._exit(0)))
     luna.estado(None)
-    threading.Timer(4, luna.bienvenida).start()
+    threading.Timer(8, luna.bienvenida).start()      # da tiempo a que el panel de end-4 se conecte
     log("Luna lista en", SOCKET)
     srv.serve_forever()
 

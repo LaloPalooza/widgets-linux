@@ -470,3 +470,15 @@ Luna en end-4 (contenedor `arch`):
 - Sin probar: GPU, el entrenamiento real (horas), `pkexec`, la búsqueda web desde la nube, el servicio de systemd,
   la velocidad de qwen3:8b en la Quadro T1000 (4 GB: parte del modelo va en la CPU).
 
+Luna, segunda ronda (7 dic 2026, qwen3:8b, contenedor `arch`):
+- Bienvenida del primer inicio del día: el panel se abre solo, habla y se cierra; grabada y transcrita: «Buenas noches, Lalo.
+  Hoy es lunes 7 de diciembre de 2026, son las 1.37». Corregido: de madrugada decía «Buenos días»; el saludo no se guardaba
+  en la conversación (si el panel aún no se conectaba, no aparecía) y el panel no se abría.
+- Voz completa: «Oye Luna» → orden → Luna pide permiso en voz alta («…¿Me das permiso?») → «Sí, adelante» → ejecuta y
+  confirma. Whisper entendió mal una ruta dictada con la voz sintética (`luna-voz` → `tmp-luna-bos`): dictar rutas es poco fiable.
+  En la CPU del contenedor qwen3:8b tardó 3.5 min en decidir; en la ZBook falta medirlo.
+- Micrófono apagado (`pactl set-source-mute`): no despierta con «Oye Luna»; al encenderlo vuelve a oír. «Oye Luna» sin
+  pregunta → «¿Sí? Dime.» y espera.
+- Búsqueda web: desde la IP de la nube DuckDuckGo responde con su página de verificación de robots («anomaly») y Wikipedia
+  con 429; no se intentó esquivar la verificación. Sin probar desde la casa de Lalo.
+
