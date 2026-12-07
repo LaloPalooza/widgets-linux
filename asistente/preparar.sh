@@ -11,7 +11,7 @@ mkdir -p "$DATOS/vosk" "$DATOS/voz" "$DATOS/saludos"
 echo "== Entorno de Python (Vosk, Whisper, Piper)"
 [ -x "$DATOS/venv/bin/python" ] || python3 -m venv "$DATOS/venv"
 "$DATOS/venv/bin/python" -c "import vosk, faster_whisper, piper_tts" 2>/dev/null \
-    || "$DATOS/venv/bin/pip" install -q vosk faster-whisper piper-tts
+    || "$DATOS/venv/bin/pip" install --progress-bar on vosk faster-whisper piper-tts
 
 echo "== «Oye Luna» (Vosk, español, 39 MB)"
 if [ ! -d "$DATOS/vosk/vosk-model-small-es-0.42" ]; then
