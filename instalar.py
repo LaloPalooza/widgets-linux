@@ -542,10 +542,18 @@ def comandos_sudo(modulos, simular):
         say(f"  {cmd}    # {para}")
     if simular:
         return
+    fallo_pacman = False
     for tipo, que, cmd, para in faltan:
+        if tipo == "unidad" and not unidad_existe(que):
+            # Sin el paquete que trae el servicio (p. ej. ollama), «systemctl enable» solo fallaría
+            say(f"  Omitido «{cmd}»: el servicio {que} no existe (¿falló la instalación del paquete?).", "a")
+            continue
         if not ask(f"¿Ejecutar ahora «{cmd}»? (sudo te pedirá tu contraseña)"):
             continue
-        if tipo == "archivo":
+        if tipo == "pkg":
+            if not run(cmd.split()):
+                fallo_pacman = True
+        elif tipo == "archivo":
             run(["sudo", "tee", que], input=b"drivetemp\n", stdout=subprocess.DEVNULL)
         elif tipo == "hyprbars":           # hyprpm compila el plugin y pide la contraseña él mismo
             for paso in cmd.split("; and "):
@@ -553,6 +561,24 @@ def comandos_sudo(modulos, simular):
                     break
         else:
             run([os.path.expanduser(p) for p in cmd.split()])
+    if fallo_pacman:
+        aviso_espejos()
+
+
+def unidad_existe(que):
+    """¿Hay un archivo de servicio de systemd con ese nombre (del sistema)?"""
+    if not shutil.which("systemctl"):
+        return True                     # sin systemd no se puede saber: que lo intente
+    return subprocess.run(["systemctl", "cat", que], capture_output=True).returncode == 0
+
+
+def aviso_espejos():
+    """pacman falló: lo más común es un espejo que no entrega las firmas (.sig) o va mal."""
+    say("pacman no pudo instalar algo. Si el error dice «no se pudo obtener el archivo ….sig desde ESPEJO»,", "a")
+    say("ese espejo está fallando. Los paquetes ya bajados quedan en caché y no se vuelven a descargar.", "a")
+    say("En CachyOS, reordena los espejos y repite (funciona en fish):", "a")
+    say("  sudo cachyos-rate-mirrors")
+    say("Luego vuelve a abrir el instalador o ejecuta el comando que falló.", "a")
 
 
 def tema_iconos(nombre=None):
