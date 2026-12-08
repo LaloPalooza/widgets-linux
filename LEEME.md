@@ -44,6 +44,9 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
 
 ## Instalador
 - Descargar `dist/lalo-widgets-instalador.sh` y, en fish: `sh ~/Descargas/lalo-widgets-instalador.sh`
+- Desde la terminal (fish), rama `lalo/ligera`:
+  `curl -fL -o ~/Descargas/lalo-widgets-instalador.sh https://raw.githubusercontent.com/LaloPalooza/widgets-linux/lalo/ligera/dist/lalo-widgets-instalador.sh`
+  y luego `sh ~/Descargas/lalo-widgets-instalador.sh`
 - **Instalador maestro (CachyOS recién instalado con KDE):** «1) Primera instalación» comprueba si está end-4; si no,
   lo descarga en `~/.cache/lalo-widgets/dots-hyprland` (commit `21733c3`, el de las pruebas) y abre su instalador
   oficial (`./setup install`, como usuario; él pide la contraseña de sudo y hace preguntas: responder «y»). Después
@@ -317,7 +320,9 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 ## 15. spotify: fila, playlists y búsqueda junto al icono de música (probado en la nube con un Spotify simulado)
 - Icono redondo (`BarSpotify`, «queue_music») justo antes del Media de end-4. Al pasar el mouse gotea el desplegable
   líquido (`SpotifyPanel`, tamaño fijo 420×600); clic lo deja abierto; Super+Alt+P (Super+Alt+S ya lo usa end-4).
-- Arriba, siempre: lo que suena (portada, barra de avance, aleatorio, anterior, play/pausa, siguiente, repetir), por MPRIS.
+- Arriba, siempre, una fila del mismo alto que las canciones: portada (mismo tamaño), indicador de que suena (ondas;
+  en pausa, un círculo de pausa), nombre, barra de avance debajo del nombre (clic para saltar) y atrás / pausa / adelante.
+  Sin aleatorio, repetir ni portada grande: el reproductor de end-4 está justo al lado. Por MPRIS.
   Abajo, **una sola vista a la vez**, así el tamaño no cambia:
   - **Fila**: lo que sigue; tocar una canción salta hasta ella.
   - **Playlists**: crear, abrir, reproducir; «Tus me gusta» (canciones guardadas) aparece primero, de solo lectura.

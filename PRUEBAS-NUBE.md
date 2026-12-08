@@ -556,3 +556,9 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   más de 15 min): todas las combinaciones de los módulos que tocan cada archivo, y que los demás no lo cambian. OK.
   `instalar.py --solo spotify --simular` aplica los parches.
 - Sin probar: cuenta y API reales (OAuth, Premium, `/items` frente a `/tracks`), la app de Spotify real, emojis en nombres.
+- Cambio pedido por Lalo: lo que suena ocupa una sola fila del alto de una canción (portada igual que las demás, indicador,
+  nombre, barra de avance dentro de la misma fila, atrás / pausa / adelante); quedan más canciones a la vista
+  (`spotify/09-encabezado-compacto.png`, en pausa `10-encabezado-en-pausa.png`). Las capturas 01-08 son del diseño anterior.
+  Probado: pausa cambia el indicador y el botón; adelante y atrás cambian la canción en Spotify (`playerctl`).
+- Corregido: la barra de avance no se movía (Quickshell solo actualiza `position` de MPRIS al emitir `positionChanged()`);
+  ahora se pide cada segundo, solo con el desplegable abierto y sonando. Medido: avanza.

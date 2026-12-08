@@ -122,31 +122,35 @@ Item {
         anchors { fill: parent; margins: 16 }
         spacing: 10
 
-        // ---------------- Lo que suena (MPRIS: al instante, sin API)
-        RowLayout {
-            spacing: 12
-            Portada { fuente: root.j?.trackArtUrl ?? ""; lado: 64 }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 2
-                RowLayout {
-                    spacing: 6
-                    MaterialSymbol { text: "graphic_eq"; iconSize: 16; color: Appearance.colors.colPrimary
-                                     visible: root.j?.playbackState === MprisPlaybackState.Playing }
-                    StyledText { Layout.fillWidth: true; elide: Text.ElideRight
-                                 text: root.j?.trackTitle || (SpotifyState.abierto ? "Nada sonando" : "Spotify cerrado")
-                                 font.pixelSize: Appearance.font.pixelSize.large; color: Appearance.colors.colOnLayer0 }
-                }
-                StyledText { Layout.fillWidth: true; elide: Text.ElideRight; text: root.j?.trackArtist ?? ""
-                             color: Appearance.colors.colSubtext }
-                RowLayout {
-                    spacing: 6
-                    StyledText { text: root.minutos((root.j?.position ?? 0) * 1000); font.pixelSize: Appearance.font.pixelSize.smallest
-                                 color: Appearance.colors.colSubtext }
-                    Rectangle {
+        // ---------------- Lo que suena (MPRIS: al instante, sin API). Mismo alto que una canción de la lista: portada,
+        // nombre con la barra de avance debajo (en vez del artista) y atrás / pausa / adelante. Sin repetir el
+        // reproductor grande de la barra, que está justo al lado.
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 52
+            radius: Appearance.rounding.normal
+            color: Appearance.colors.colSecondaryContainer
+            RowLayout {
+                anchors { fill: parent; leftMargin: 8; rightMargin: 6 }
+                spacing: 10
+                Portada { fuente: root.j?.trackArtUrl ?? ""; lado: 40 }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 5
+                    RowLayout {
+                        spacing: 5
+                        MaterialSymbol {        // indicador: esta es la que suena
+                            text: root.j?.playbackState === MprisPlaybackState.Playing ? "graphic_eq" : "pause_circle"
+                            iconSize: 16; color: Appearance.colors.colPrimary; visible: root.j !== null
+                        }
+                        StyledText { Layout.fillWidth: true; elide: Text.ElideRight
+                                     text: root.j?.trackTitle || (SpotifyState.abierto ? "Nada sonando" : "Spotify cerrado")
+                                     color: Appearance.colors.colOnSecondaryContainer }
+                    }
+                    Item {                      // barra de avance: clic para saltar
                         Layout.fillWidth: true
-                        implicitHeight: 4; radius: 2
-                        color: Appearance.colors.colSecondaryContainer
+                        implicitHeight: 4
+                        Rectangle { anchors.fill: parent; radius: 2; color: Appearance.colors.colOnSecondaryContainer; opacity: 0.18 }
                         Rectangle {
                             width: parent.width * Math.min(1, (root.j?.position ?? 0) / Math.max(1, root.j?.length ?? 1))
                             height: parent.height; radius: 2; color: Appearance.colors.colPrimary
@@ -157,25 +161,18 @@ Item {
                             onClicked: m => root.j.position = (root.j.length ?? 0) * m.x / width
                         }
                     }
-                    StyledText { text: root.minutos((root.j?.length ?? 0) * 1000); font.pixelSize: Appearance.font.pixelSize.smallest
-                                 color: Appearance.colors.colSubtext }
                 }
+                Boton { simbolo: "skip_previous"; tam: 30; enabled: root.j?.canGoPrevious ?? false; onClicked: root.j.previous() }
+                Boton { simbolo: root.j?.playbackState === MprisPlaybackState.Playing ? "pause" : "play_arrow"; tam: 34; activo: true
+                        enabled: root.j !== null; onClicked: root.j.togglePlaying() }
+                Boton { simbolo: "skip_next"; tam: 30; enabled: root.j?.canGoNext ?? false; onClicked: root.j.next() }
             }
-        }
-        RowLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 8
-            Boton { simbolo: "shuffle"; activo: root.j?.shuffle ?? false; enabled: root.j?.shuffleSupported ?? false
-                    onClicked: root.j.shuffle = !root.j.shuffle }
-            Boton { simbolo: "skip_previous"; tam: 38; enabled: root.j?.canGoPrevious ?? false; onClicked: root.j.previous() }
-            Boton { simbolo: root.j?.playbackState === MprisPlaybackState.Playing ? "pause" : "play_arrow"; tam: 46; activo: true
-                    enabled: root.j !== null; onClicked: root.j.togglePlaying() }
-            Boton { simbolo: "skip_next"; tam: 38; enabled: root.j?.canGoNext ?? false; onClicked: root.j.next() }
-            Boton { simbolo: root.j?.loopState === MprisLoopState.Track ? "repeat_one" : "repeat"
-                    activo: (root.j?.loopState ?? MprisLoopState.None) !== MprisLoopState.None
-                    enabled: root.j?.loopSupported ?? false
-                    onClicked: root.j.loopState = root.j.loopState === MprisLoopState.None ? MprisLoopState.Playlist
-                                                 : root.j.loopState === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None }
+            // MPRIS no avisa del avance: se pide cada segundo, solo con el desplegable abierto y sonando
+            Timer {
+                interval: 1000; repeat: true
+                running: root.shown && root.j?.playbackState === MprisPlaybackState.Playing
+                onTriggered: root.j.positionChanged()
+            }
         }
 
         RowLayout {
