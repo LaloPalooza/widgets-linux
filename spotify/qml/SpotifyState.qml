@@ -21,6 +21,9 @@ Singleton {
     readonly property bool abierto: jugador !== null
 
     property var ajustes: ({})
+    // Ancho extra del reproductor de la barra (Ajustes → Spotify). Mientras se arrastra el deslizador se usa anchoVivo.
+    property real anchoVivo: -1
+    readonly property int anchoReproductor: Math.round(anchoVivo >= 0 ? anchoVivo : (ajustes.ancho_reproductor ?? 120))
     property bool sesion: false
     property bool conClientId: false
     property var usuario: null

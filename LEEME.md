@@ -331,8 +331,9 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   - **Buscar**: canciones y playlists (escribe y espera medio segundo).
   - Menú ⋮ de cada canción: reproducir ahora, agregar a la fila, agregar a una playlist propia, quitar de la playlist
     abierta, guardar o quitar de «Tus me gusta». Los menús tapan la vista; no crecen.
-- El módulo también ensancha el nombre de la canción del reproductor de la barra de end-4: el grupo de recursos + música
-  gana 120 px (`parches.ESPACIO_MEDIA`); los espacios de trabajo se corren ~60 px a la derecha. Se deshace al quitar el módulo.
+- El módulo también ensancha el reproductor de la barra de end-4 (el nombre de la canción): Ajustes → Spotify →
+  «Ancho del reproductor de la barra», deslizador de +0 a +320 px (120 por omisión; vista previa en vivo, se guarda al
+  soltar en `spotify.json`, `ancho_reproductor`). Los espacios de trabajo se recorren la mitad. Se deshace al quitar el módulo.
 - «Me gusta»: `PUT/DELETE /me/library?uris=` (API de 2026), con respaldo a `/me/tracks?ids=`; permiso `user-library-modify`.
 - Sincronía: lee la app de Spotify abierta (o en segundo plano) por MPRIS y la API web; se refresca cada 6 s solo mientras
   el desplegable está abierto y al cambiar de canción. Si no hay dónde reproducir, abre Spotify y le pasa la reproducción.

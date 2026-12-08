@@ -74,6 +74,35 @@ ColumnLayout {
                                       verticalAlignment: Text.AlignVCenter; color: Appearance.m3colors.m3onPrimary }
         }
     }
+    // Ancho del reproductor de la barra (el de end-4, junto al icono de Spotify)
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.topMargin: 6
+        spacing: 0
+        RowLayout {
+            StyledText { Layout.fillWidth: true; text: "Ancho del reproductor de la barra"; color: Appearance.colors.colOnLayer0 }
+            StyledText { text: "+" + SpotifyState.anchoReproductor + " px"; font.pixelSize: Appearance.font.pixelSize.smaller
+                         color: Appearance.colors.colSubtext }
+        }
+        StyledSlider {
+            id: ancho
+            Layout.fillWidth: true
+            configuration: StyledSlider.Configuration.S
+            from: 0; to: 320
+            stopIndicatorValues: [320]
+            value: SpotifyState.ajustes.ancho_reproductor ?? 120
+            usePercentTooltip: false
+            tooltipContent: "+" + Math.round(value) + " px"
+            onMoved: SpotifyState.anchoVivo = Math.round(value / 10) * 10
+            onPressedChanged: if (!pressed && SpotifyState.anchoVivo >= 0) {
+                SpotifyState.poner("ancho_reproductor", SpotifyState.anchoVivo)
+                SpotifyState.anchoVivo = -1
+            }
+        }
+        StyledText { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Appearance.font.pixelSize.smallest
+                     color: Appearance.colors.colSubtext
+                     text: "Más ancho = se lee más del nombre de la canción. Los espacios de trabajo se recorren la mitad." }
+    }
     StyledText {
         Layout.fillWidth: true
         wrapMode: Text.Wrap
