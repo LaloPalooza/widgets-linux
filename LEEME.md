@@ -321,25 +321,29 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - Icono redondo (`BarSpotify`, «queue_music») justo antes del Media de end-4. Al pasar el mouse gotea el desplegable
   líquido (`SpotifyPanel`, tamaño fijo 420×600); clic lo deja abierto; Super+Alt+P (Super+Alt+S ya lo usa end-4).
 - Arriba, siempre, una fila del mismo alto que las canciones: portada (mismo tamaño), indicador de que suena (ondas;
-  en pausa, un círculo de pausa), nombre, barra de avance debajo del nombre (clic para saltar) y atrás / pausa / adelante.
-  Sin aleatorio, repetir ni portada grande: el reproductor de end-4 está justo al lado. Por MPRIS.
+  en pausa, un círculo de pausa), nombre, barra de avance debajo del nombre (clic para saltar), «me gusta» (corazón),
+  aleatorio y atrás / pausa / adelante. Sin repetir ni portada grande: el reproductor de end-4 está justo al lado.
+  Aleatorio: apagado → encendido (punto debajo). El **aleatorio inteligente** se muestra (✦), pero Spotify no deja
+  encenderlo ni apagarlo por la API: solo desde su app.
   Abajo, **una sola vista a la vez**, así el tamaño no cambia:
   - **Fila**: lo que sigue; tocar una canción salta hasta ella.
   - **Playlists**: crear, abrir, reproducir; «Tus me gusta» (canciones guardadas) aparece primero, de solo lectura.
   - **Buscar**: canciones y playlists (escribe y espera medio segundo).
   - Menú ⋮ de cada canción: reproducir ahora, agregar a la fila, agregar a una playlist propia, quitar de la playlist
-    abierta. Los menús tapan la vista; no crecen.
+    abierta, guardar o quitar de «Tus me gusta». Los menús tapan la vista; no crecen.
+- «Me gusta»: `PUT/DELETE /me/library?uris=` (API de 2026), con respaldo a `/me/tracks?ids=`; permiso `user-library-modify`.
 - Sincronía: lee la app de Spotify abierta (o en segundo plano) por MPRIS y la API web; se refresca cada 6 s solo mientras
   el desplegable está abierto y al cambiar de canción. Si no hay dónde reproducir, abre Spotify y le pasa la reproducción.
 - Fila, playlists y búsqueda no existen en MPRIS: usan la **API web de Spotify** con permiso OAuth (PKCE: sin contraseña
   ni secreto guardado). `~/.config/lalo-widgets/spotify.py` (órdenes en su ayuda), Client ID en
   `~/.config/lalo-widgets/spotify.json`, sesión en `~/.local/share/lalo-widgets/spotify/token.json` (0600).
-- **Lalo, una sola vez**: developer.spotify.com → Dashboard → Create app; Redirect URI `http://127.0.0.1:8767/callback`;
-  API: Web API. Copiar el Client ID → Ajustes → Spotify → pegarlo → Conectar → aceptar en el navegador.
-  (Una app en modo de desarrollo solo funciona para las cuentas que estén en su lista de usuarios: la suya ya está.)
-- **Sin Premium** Spotify no deja controlar la reproducción por la API: tocar una canción la abre en la app
-  (`playerctl open`), «Agregar a la fila» no está disponible y saltar en la fila se hace con «siguiente» varias veces.
-  Ver la fila, las playlists, buscar, agregar y quitar canciones de playlists sí funciona.
+- **Lalo, una sola vez**: al instalar el módulo se abre `~/.config/lalo-widgets/spotify-LEEME.html` (también en Ajustes →
+  Spotify → «Ver instrucciones») con el enlace y los pasos: developer.spotify.com/dashboard → Create app → Redirect URI
+  `http://127.0.0.1:8767/callback` → Web API → copiar el Client ID → Ajustes → Spotify → Conectar. Los pasos en la web se
+  pueden hacer desde el celular (el Client ID se pasa a la laptop con el portapapeles de PozolPhone); conectar, en la laptop.
+  Solo se abre si aún no hay sesión.
+- **Premium**: desde febrero de 2026 Spotify exige Premium al dueño de una app en modo desarrollo (máximo 5 usuarios). Sin
+  Premium la API no responde: el desplegable solo muestra lo que suena con atrás / pausa / adelante (MPRIS).
 - **Sin probar** (en la nube no hay cuenta de Spotify): la API real (OAuth, Premium, nombres de 2026 `/items`, con
   respaldo a `/tracks`), la app de Spotify real y los emojis en nombres (el contenedor no tiene fuente de emoji).
 

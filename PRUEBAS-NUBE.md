@@ -562,3 +562,9 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   Probado: pausa cambia el indicador y el botón; adelante y atrás cambian la canción en Spotify (`playerctl`).
 - Corregido: la barra de avance no se movía (Quickshell solo actualiza `position` de MPRIS al emitir `positionChanged()`);
   ahora se pide cada segundo, solo con el desplegable abierto y sonando. Medido: avanza.
+- «Me gusta» y aleatorio (Spotify falso con `/me/library` y `smart_shuffle`): el corazón se llena y la API lo guarda; el menú
+  pasa a «Quitar de Tus me gusta»; aleatorio apagado → encendido (también en MPRIS); con el inteligente encendido desde
+  «la app» se ve ✦ y al tocarlo avisa que se apaga en la app (`spotify/11-me-gusta-y-aleatorio.png`,
+  `12-menu-quitar-de-me-gusta.png`). Guía de instalación en Chromium (`13-guia-de-instalacion.png`).
+- Sin probar: `/me/library` real (no se pudo leer la documentación de Spotify desde la nube; se usó lo publicado en su
+  changelog de febrero de 2026: parámetro `uris`), que `xdg-open` abra la guía al terminar el instalador.

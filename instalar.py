@@ -132,7 +132,8 @@ COPIAS = {
                    ("pozolphone/abrir.sh", f"{LW}/pozolphone/abrir.sh"),
                    ("pozolphone/panel*", f"{LW}/pozolphone/"),
                    ("pozolphone/lalo-pozolphone.service", "systemd/user/lalo-pozolphone.service")],
-    "spotify": [("spotify/qml/*.qml", f"{QS}/spotify/"), ("spotify/spotify.py", f"{LW}/spotify.py")],
+    "spotify": [("spotify/qml/*.qml", f"{QS}/spotify/"), ("spotify/spotify.py", f"{LW}/spotify.py"),
+                ("spotify/LEEME-spotify.html", f"{LW}/spotify-LEEME.html")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
@@ -682,6 +683,11 @@ def despues(modulos, nuevos, simular):
     elif LANZADOR_POZOL.exists() and not simular:
         subprocess.run(["qs", "kill", "-c", "pozolphone"], capture_output=True)
         LANZADOR_POZOL.unlink()
+    if "spotify" in nuevos and not simular and not (Path.home() / ".local/share/lalo-widgets/spotify/token.json").exists():
+        guia = CONFIG / LW / "spotify-LEEME.html"
+        say(f"Spotify: para conectar tu cuenta sigue los pasos de {guia} (se abre en el navegador).", "g")
+        subprocess.Popen(["xdg-open", str(guia)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
     if "pozolphone" in nuevos and not simular:
         run(["systemctl", "--user", "daemon-reload"])
         run(["systemctl", "--user", "enable", "lalo-pozolphone"])

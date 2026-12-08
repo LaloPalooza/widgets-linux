@@ -30,7 +30,10 @@ Item {
     onShownChanged: SpotifyState.visible = shown
 
     function minutos(ms) { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
-    function abrirMenu(c, pl, ctx) { elegida = c; desdePlaylist = pl; contextoElegida = ctx ?? ""; menu.visible = true }
+    function abrirMenu(c, pl, ctx) {
+        elegida = c; desdePlaylist = pl; contextoElegida = ctx ?? ""; menu.visible = true
+        SpotifyState.consultarGusta(c.uri)
+    }
 
     component Boton: RippleButton {
         id: b
@@ -38,15 +41,21 @@ Item {
         property string ayuda
         property bool activo: false
         property int tam: 32
+        property bool relleno: false
+        property color tinte: Appearance.colors.colOnLayer1
+        property bool punto: false          // puntito debajo: modo encendido (como en la app de Spotify)
         implicitWidth: tam; implicitHeight: tam
         buttonRadius: Appearance.rounding.full
         colBackground: activo ? Appearance.colors.colPrimary : "transparent"
         colBackgroundHover: activo ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
         contentItem: MaterialSymbol {
-            text: b.simbolo; iconSize: b.tam * 0.58; fill: b.activo ? 1 : 0
+            text: b.simbolo; iconSize: b.tam * 0.58; fill: b.activo || b.relleno ? 1 : 0
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            color: b.activo ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnLayer1
+            color: b.activo ? Appearance.m3colors.m3onPrimary : b.tinte
+            opacity: b.enabled ? 1 : 0.4
         }
+        Rectangle { visible: b.punto; width: 4; height: 4; radius: 2; color: b.tinte
+                    anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 1 } }
         StyledToolTip { text: b.ayuda; visible: b.ayuda !== "" && b.hovered }
     }
     component Pestana: RippleButton {
@@ -160,6 +169,26 @@ Item {
                             enabled: root.j?.canSeek ?? false
                             onClicked: m => root.j.position = (root.j.length ?? 0) * m.x / width
                         }
+                    }
+                }
+                RowLayout {
+                    spacing: 0
+                    Boton {                     // me gusta (canción que suena)
+                        simbolo: "favorite"; tam: 30; relleno: SpotifyState.gusta
+                        tinte: SpotifyState.gusta ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
+                        enabled: SpotifyState.sesion && SpotifyState.uriActual() !== ""
+                        ayuda: SpotifyState.gusta ? "Quitar de Tus me gusta" : "Guardar en Tus me gusta"
+                        onClicked: SpotifyState.alternarGusta(SpotifyState.uriActual(), SpotifyState.gusta)
+                    }
+                    Boton {                     // aleatorio: apagado / normal / inteligente
+                        simbolo: SpotifyState.aleatorio === "inteligente" ? "auto_awesome" : "shuffle"; tam: 30
+                        relleno: SpotifyState.aleatorio !== "apagado"
+                        tinte: SpotifyState.aleatorio !== "apagado" ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
+                        punto: SpotifyState.aleatorio !== "apagado"
+                        enabled: SpotifyState.sesion || (root.j?.shuffleSupported ?? false)
+                        ayuda: ({ apagado: "Aleatorio: apagado", normal: "Aleatorio: encendido",
+                                  inteligente: "Aleatorio inteligente (se apaga desde la app)" })[SpotifyState.aleatorio]
+                        onClicked: SpotifyState.cambiarAleatorio()
                     }
                 }
                 Boton { simbolo: "skip_previous"; tam: 30; enabled: root.j?.canGoPrevious ?? false; onClicked: root.j.previous() }
@@ -430,6 +459,8 @@ Item {
                         model: [
                             { s: "play_arrow", t: "Reproducir ahora", a: "play", v: true },
                             { s: "queue_music", t: "Agregar a la fila", a: "fila", v: true },
+                            { s: "favorite", t: SpotifyState.gustaElegida?.uri === root.elegida?.uri && SpotifyState.gustaElegida?.gusta
+                                                  ? "Quitar de Tus me gusta" : "Guardar en Tus me gusta", a: "gusta", v: true },
                             { s: "playlist_add", t: "Agregar a una playlist…", a: "playlist", v: true },
                             { s: "playlist_remove", t: "Quitar de «" + (root.desdePlaylist?.nombre ?? "") + "»", a: "quitar", v: root.desdePlaylist !== null }
                         ]
@@ -448,6 +479,8 @@ Item {
                                 if (modelData.a === "play") SpotifyState.reproducir(c.uri, root.contextoElegida)
                                 else if (modelData.a === "fila") SpotifyState.encolar(c)
                                 else if (modelData.a === "quitar") SpotifyState.quitar(root.desdePlaylist, c)
+                                else if (modelData.a === "gusta")
+                                    SpotifyState.alternarGusta(c.uri, SpotifyState.gustaElegida?.uri === c.uri && SpotifyState.gustaElegida.gusta)
                                 menu.visible = false
                             }
                             contentItem: RowLayout {

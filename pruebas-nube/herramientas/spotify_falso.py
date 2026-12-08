@@ -69,6 +69,8 @@ PLAYLISTS = [playlist("p1", "Para el camino 🚗", True, [CANCIONES[i]["uri"] fo
              playlist("p3", "Éxitos México", False, [CANCIONES[i]["uri"] for i in (8, 9, 10, 11, 13)])]
 EST = {"contexto": "spotify:playlist:p1", "lista": PLAYLISTS[0]["lista"][:], "pos": 0, "extra": [], "sonando": True,
        "inicio": time.time(), "offset": 0.0}
+GUSTAN = [CANCIONES[i]["uri"] for i in (9, 2, 11, 1, 4, 13)]     # «Tus me gusta», lo más nuevo primero
+EST["aleatorio"] = "apagado"                                       # apagado | normal | inteligente
 CANDADO = threading.Lock()
 MPRIS = None
 
@@ -143,7 +145,11 @@ class Api(BaseHTTPRequestHandler):
             if ruta == "/me/player":
                 return self.responder(200, {"is_playing": EST["sonando"], "item": actual(),
                                             "device": {"name": "ZBook (prueba)", "type": "Computer"},
-                                            "context": {"uri": EST["contexto"]}, "progress_ms": int(posicion() * 1000)})
+                                            "context": {"uri": EST["contexto"]}, "progress_ms": int(posicion() * 1000),
+                                            "shuffle_state": EST["aleatorio"] != "apagado",
+                                            "smart_shuffle": EST["aleatorio"] == "inteligente"})
+            if ruta == "/me/library/contains":
+                return self.responder(200, [u in GUSTAN for u in q.get("uris", [""])[0].split(",")])
             if ruta == "/me/player/queue":
                 resto = EST["lista"][EST["pos"] + 1:] + EST["lista"][:EST["pos"]]
                 return self.responder(200, {"currently_playing": actual(),
@@ -155,7 +161,7 @@ class Api(BaseHTTPRequestHandler):
                 return self.responder(200, {"items": [self.vista_pl(p) for p in PLAYLISTS], "next": None})
             if ruta == "/me/tracks":                    # «Tus me gusta»
                 lim, off = int(q.get("limit", ["20"])[0]), int(q.get("offset", ["0"])[0])
-                gustan = [CANCIONES[i] for i in (9, 2, 11, 1, 4, 13)]
+                gustan = [POR_URI[u] for u in GUSTAN]
                 return self.responder(200, {"items": [{"track": c} for c in gustan[off:off + lim]], "total": len(gustan),
                                             "next": None if off + lim >= len(gustan) else "siguiente"})
             if ruta.startswith("/playlists/") and ruta.endswith("/items"):
@@ -171,8 +177,24 @@ class Api(BaseHTTPRequestHandler):
         self.responder(404, {"error": {"status": 404, "message": "Not found"}})
 
     def do_PUT(self):
-        ruta, d = urlsplit(self.path).path.removeprefix("/v1"), self.cuerpo()
+        u = urlsplit(self.path)
+        ruta, q, d = u.path.removeprefix("/v1"), parse_qs(u.query), self.cuerpo()
         with CANDADO:
+            if ruta == "/me/library":
+                for x in q.get("uris", [""])[0].split(","):
+                    if x in POR_URI and x not in GUSTAN:
+                        GUSTAN.insert(0, x)
+                return self.responder(200)
+            if ruta == "/me/player/shuffle":
+                # como en Spotify: apagar el aleatorio normal no apaga el inteligente
+                if EST["aleatorio"] != "inteligente":
+                    EST["aleatorio"] = "normal" if q.get("state", ["false"])[0] == "true" else "apagado"
+                avisar()
+                return self.responder(204)
+            if ruta == "/prueba/inteligente":          # solo pruebas: como encenderlo en la app
+                EST["aleatorio"] = "inteligente"
+                avisar()
+                return self.responder(204)
             if ruta == "/me/player/play":
                 if "context_uri" in d:
                     p = next((p for p in PLAYLISTS if p["uri"] == d["context_uri"]), None)
@@ -210,8 +232,13 @@ class Api(BaseHTTPRequestHandler):
         self.responder(404, {"error": {"status": 404, "message": "Not found"}})
 
     def do_DELETE(self):
-        ruta, d = urlsplit(self.path).path.removeprefix("/v1"), self.cuerpo()
+        u = urlsplit(self.path)
+        ruta, q, d = u.path.removeprefix("/v1"), parse_qs(u.query), self.cuerpo()
         with CANDADO:
+            if ruta == "/me/library":
+                quitar = set(q.get("uris", [""])[0].split(","))
+                GUSTAN[:] = [x for x in GUSTAN if x not in quitar]
+                return self.responder(200)
             if ruta.startswith("/playlists/") and ruta.endswith("/items"):
                 p = self.pl(ruta)
                 quitar = {x["uri"] for x in d.get("items", [])}
@@ -233,6 +260,7 @@ class Mpris(dbus.service.Object):
         if not c:
             return dbus.Dictionary({}, signature="sv")
         return dbus.Dictionary({"mpris:trackid": dbus.ObjectPath("/com/spotify/track/" + c["uri"].split(":")[-1]),
+                                "xesam:url": "https://open.spotify.com/track/" + c["uri"].split(":")[-1],
                                 "xesam:title": c["name"], "xesam:artist": dbus.Array([a["name"] for a in c["artists"]], "s"),
                                 "xesam:album": c["album"]["name"], "mpris:length": dbus.Int64(c["duration_ms"] * 1000),
                                 "mpris:artUrl": c["album"]["images"][0]["url"]}, signature="sv")
@@ -240,12 +268,12 @@ class Mpris(dbus.service.Object):
     def props(self):
         return {"PlaybackStatus": "Playing" if EST["sonando"] else "Paused", "Metadata": self.meta(),
                 "Position": dbus.Int64(int(posicion() * 1e6)), "CanGoNext": True, "CanGoPrevious": True,
-                "CanPlay": True, "CanPause": True, "CanSeek": True, "CanControl": True, "Shuffle": False,
+                "CanPlay": True, "CanPause": True, "CanSeek": True, "CanControl": True, "Shuffle": EST["aleatorio"] != "apagado",
                 "LoopStatus": "None", "Volume": 1.0, "Rate": 1.0, "MinimumRate": 1.0, "MaximumRate": 1.0}
 
     def cambio(self):
         p = self.props()
-        self.PropertiesChanged(IREP, {k: p[k] for k in ("PlaybackStatus", "Metadata")}, [])
+        self.PropertiesChanged(IREP, {k: p[k] for k in ("PlaybackStatus", "Metadata", "Shuffle")}, [])
         return False
 
     @dbus.service.method(dbus.PROPERTIES_IFACE, in_signature="ss", out_signature="v")

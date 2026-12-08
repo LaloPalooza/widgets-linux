@@ -8,7 +8,7 @@ Client ID en Ajustes → Spotify y autoriza una vez en el navegador (`spotify.py
 
 Uso (cada orden imprime un JSON): entrar | estado | fila | playlists | playlist ID | buscar TEXTO |
   reproducir URI [CONTEXTO] | encolar URI | saltar N | agregar PLAYLIST URI | quitar PLAYLIST URI | crear NOMBRE |
-  dispositivos
+  gusta URI | megusta URI 1|0 | aleatorio apagado|normal | dispositivos
 Sin Premium, Spotify no deja controlar la reproducción por la API: «reproducir» usa entonces la app abierta (MPRIS,
 OpenUri) y «encolar» no está disponible.
 """
@@ -39,7 +39,7 @@ PUERTO = 8767
 REDIRECCION = f"http://127.0.0.1:{PUERTO}/callback"
 PERMISOS = ("user-read-playback-state user-modify-playback-state user-read-currently-playing "
             "playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public "
-            "user-library-read")
+            "user-library-read user-library-modify")
 
 
 class Error(Exception):
@@ -176,9 +176,16 @@ def estado():
         p = api("GET", "/me/player")
     except Error:
         p = {}
+    actual = cancion(p.get("item"))
+    try:
+        le_gusta = bool(actual) and gustan([actual["uri"]])[0]
+    except Error:
+        le_gusta = False
     return {"sesion": True, "usuario": u, "sonando": bool(p.get("is_playing")),
             "dispositivo": (p.get("device") or {}).get("name", ""),
-            "contexto": (p.get("context") or {}).get("uri", ""), "actual": cancion(p.get("item"))}
+            "contexto": (p.get("context") or {}).get("uri", ""), "actual": actual, "gusta": le_gusta,
+            # aleatorio: apagado | normal | inteligente (el inteligente solo se lee: la API no deja encenderlo)
+            "aleatorio": "inteligente" if p.get("smart_shuffle") else ("normal" if p.get("shuffle_state") else "apagado")}
 
 
 def fila():
@@ -374,6 +381,50 @@ def quitar(pid, uri):
     return {"ok": True}
 
 
+# «Me gusta»: desde 2026 la biblioteca usa /me/library con URIs; si no existe, las rutas anteriores con ids
+def _ids(uris):
+    return ",".join(u.rsplit(":", 1)[-1] for u in uris)
+
+
+def gustan(uris):
+    try:
+        r = api("GET", "/me/library/contains", consulta={"uris": ",".join(uris)})
+    except Error as e:
+        if str(e) != "no_existe":
+            raise
+        r = api("GET", "/me/tracks/contains", consulta={"ids": _ids(uris)})
+    return [bool(x) for x in r] if isinstance(r, list) else [False] * len(uris)
+
+
+def gusta(uri):
+    return {"uri": uri, "gusta": gustan([uri])[0]}
+
+
+def megusta(uri, si="1"):
+    metodo = "PUT" if si in ("1", "si", "true") else "DELETE"
+    try:
+        api(metodo, "/me/library", consulta={"uris": uri})
+    except Error as e:
+        if str(e) != "no_existe":
+            raise
+        api(metodo, "/me/tracks", consulta={"ids": _ids([uri])})
+    return {"ok": True, "uri": uri, "gusta": metodo == "PUT"}
+
+
+def aleatorio(modo):
+    """apagado | normal. El aleatorio inteligente no se puede encender por la API (Spotify no lo ofrece)."""
+    if modo not in ("apagado", "normal"):
+        raise Error("inteligente")
+    encender = modo == "normal"
+    try:
+        con_dispositivo(lambda: api("PUT", "/me/player/shuffle", consulta={"state": "true" if encender else "false"}))
+    except Error as e:
+        if str(e) != "premium":
+            raise
+        subprocess.run(["playerctl", "-p", "spotify", "shuffle", "On" if encender else "Off"], capture_output=True)
+    return {"ok": True, "aleatorio": modo}
+
+
 def crear(nombre):
     cuerpo = {"name": nombre, "public": False, "description": ""}
     try:
@@ -444,7 +495,7 @@ def salir_sesion():
 ORDENES = {"entrar": entrar, "salir": salir_sesion, "estado": estado, "fila": fila, "playlists": playlists,
            "playlist": playlist, "buscar": buscar, "reproducir": reproducir, "encolar": encolar,
            "saltar": lambda n: saltar(max(0, min(30, int(n)))), "agregar": agregar, "quitar": quitar,
-           "crear": crear, "dispositivos": lambda: api("GET", "/me/player/devices")}
+           "crear": crear, "gusta": gusta, "megusta": megusta, "aleatorio": aleatorio, "dispositivos": lambda: api("GET", "/me/player/devices")}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in ORDENES:
@@ -456,7 +507,8 @@ if __name__ == "__main__":
         texto = {"sin_sesion": "Conecta tu cuenta en Ajustes → Spotify",
                  "sin_dispositivo": "Abre Spotify (no encontré dónde reproducir)",
                  "premium": "Eso requiere Spotify Premium",
-                 "no_existe": "Spotify no lo encontró", "vacia": "No hay canciones"}.get(str(e), str(e))
+                 "no_existe": "Spotify no lo encontró", "vacia": "No hay canciones",
+                 "inteligente": "El aleatorio inteligente solo se enciende en la app de Spotify"}.get(str(e), str(e))
         salir({"error": texto, "codigo": str(e), "orden": sys.argv[1]})
     except TypeError:
         salir({"error": "Faltan datos para «" + sys.argv[1] + "»", "orden": sys.argv[1]})

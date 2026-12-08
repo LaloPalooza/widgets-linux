@@ -33,6 +33,9 @@ Singleton {
     property string busqueda: ""
     property int cargando: 0
     property string mensaje: ""
+    property bool gusta: false            // la canción que suena está en «Tus me gusta»
+    property string aleatorio: "apagado"  // apagado | normal | inteligente (el inteligente solo se lee)
+    property var gustaElegida: null       // {uri, gusta} de la canción del menú
     property bool visible: false          // el desplegable está abierto: solo entonces se consulta la API
     signal aviso(string texto)
 
@@ -77,7 +80,10 @@ Singleton {
         orden(["estado"], d => {
             sesion = d.sesion
             conClientId = d.client_id ?? true
-            if (d.sesion) { usuario = d.usuario; contexto = d.contexto ?? "" }
+            if (d.sesion) {
+                usuario = d.usuario; contexto = d.contexto ?? ""
+                gusta = !!d.gusta; aleatorio = d.aleatorio ?? "apagado"
+            }
         }, true)
         if (vista === "fila") cargarFila(true)
         else if (vista === "playlists" && !playlists.length) cargarPlaylists()
@@ -113,6 +119,39 @@ Singleton {
             playlists = playlists.map(x => x.id === pl.id ? Object.assign({}, x, { total: Math.max(0, x.total - 1) }) : x)
         })
     }
+    // «Me gusta»: se marca al instante y se corrige si Spotify falla
+    function alternarGusta(uri, actual) {
+        const nuevo = !actual
+        if (uri === uriActual()) gusta = nuevo
+        if (gustaElegida?.uri === uri) gustaElegida = { uri: uri, gusta: nuevo }
+        orden(["megusta", uri, nuevo ? 1 : 0], d => {
+            avisar(d.gusta ? "Guardada en Tus me gusta" : "Quitada de Tus me gusta")
+            playlists = playlists.map(x => x.id === "gusta" ? Object.assign({}, x, { total: Math.max(0, x.total + (d.gusta ? 1 : -1)) }) : x)
+            if (plAbierta?.id === "gusta") abrirPlaylist(plAbierta)
+        }, true)
+    }
+    function consultarGusta(uri) {
+        gustaElegida = null
+        orden(["gusta", uri], d => gustaElegida = d, true)
+    }
+    function uriActual() {                  // MPRIS de Spotify da la URI en xesam:url o mpris:trackid
+        const m = jugador?.metadata ?? {}
+        const u = m["xesam:url"] ?? ""
+        const id = String(m["mpris:trackid"] ?? "")
+        if (u.includes("open.spotify.com/track/")) return "spotify:track:" + u.split("/track/")[1].split("?")[0]
+        if (id.startsWith("spotify:")) return id
+        if (id.includes("/track/")) return "spotify:track:" + id.split("/track/")[1]
+        return ""
+    }
+    // Aleatorio: apagado → normal → apagado. El inteligente se enciende solo en la app (la API no lo permite);
+    // si está encendido se muestra y se avisa cómo quitarlo.
+    function cambiarAleatorio() {
+        if (aleatorio === "inteligente") { avisar("Aleatorio inteligente: se apaga desde la app de Spotify"); return }
+        const nuevo = aleatorio === "apagado" ? "normal" : "apagado"
+        if (!sesion) { if (jugador?.shuffleSupported) jugador.shuffle = nuevo === "normal"; aleatorio = nuevo; return }
+        aleatorio = nuevo
+        orden(["aleatorio", nuevo], () => refrescar.restart(), true)
+    }
     function crear(nombre) {
         if (!nombre.trim()) return
         orden(["crear", nombre.trim()], d => { avisar("Playlist creada: " + nombre); playlists = [d.playlist].concat(playlists) })
@@ -131,7 +170,8 @@ Singleton {
     onVistaChanged: if (visible) actualizar()
     Connections {                              // cambió la canción en Spotify: la fila también cambia
         target: root.jugador
-        function onTrackTitleChanged() { if (root.visible) refrescar.restart() }
+        function onTrackTitleChanged() { root.gusta = false; if (root.visible) refrescar.restart() }
+        function onShuffleChanged() { if (!root.sesion) root.aleatorio = root.jugador.shuffle ? "normal" : "apagado" }
     }
 
     FileView {
