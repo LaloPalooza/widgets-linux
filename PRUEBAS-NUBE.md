@@ -568,3 +568,6 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   `12-menu-quitar-de-me-gusta.png`). Guía de instalación en Chromium (`13-guia-de-instalacion.png`).
 - Sin probar: `/me/library` real (no se pudo leer la documentación de Spotify desde la nube; se usó lo publicado en su
   changelog de febrero de 2026: parámetro `uris`), que `xdg-open` abra la guía al terminar el instalador.
+- Nombre de la canción más ancho en el reproductor de la barra (pedido por Lalo; va con el módulo Spotify): antes «Ojitos
+  Lindos • Ba…», después «Ojitos Lindos • Bad Bunny, Bomba…» (`spotify/14-nombre-mas-ancho-antes-despues.png`).
+  `prueba_instalador.py` OK (quitar el módulo deja el archivo idéntico).

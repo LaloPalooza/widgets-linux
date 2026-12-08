@@ -96,7 +96,19 @@ def barra_pozol(text):
 def barra_spotify(text):
     """Icono de Spotify justo antes del de música (grupo central izquierdo)."""
     text = _insert(text, SERVICES, ["import qs.modules.ii.spotify"], before=False)
-    return _insert(text, r"^(?P<indent>[ \t]*)Media \{$", ["BarSpotify { Layout.alignment: Qt.AlignVCenter }"])
+    text = _insert(text, r"^(?P<indent>[ \t]*)Media \{$", ["BarSpotify { Layout.alignment: Qt.AlignVCenter }"])
+    # Nombre de la canción más ancho en el reproductor de la barra: el grupo de recursos + música gana ESPACIO_MEDIA px
+    # (Media tiene fillWidth, así que todo va al nombre). Solo el grupo izquierdo: el derecho (reloj) no lo necesita.
+    return _ancho_media(text)
+
+
+ESPACIO_MEDIA = 120
+
+
+def _ancho_media(text):
+    m = _find(text, r"id: leftCenterGroup\n(?:.*\n){0,3}?(?P<indent>[ \t]*)(?P<line>implicitWidth: root\.centerSideModuleWidth)$")
+    nueva = f"{m['indent']}{OFF}{m['line']}\n{m['indent']}implicitWidth: root.centerSideModuleWidth + {ESPACIO_MEDIA} {MARK}"
+    return text[:m.start('indent')] + nueva + text[m.end():]
 
 
 def spotify_atajo(text):
