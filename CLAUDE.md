@@ -26,6 +26,8 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
 - Avisar lo que no se pudo probar.
 - **Después de cada cambio que quede bien:** meterlo al instalador (`python3 empaquetar.py`), subirlo a `lalo/ligera` y
   darle a Lalo los dos comandos para instalar (descarga con `curl` de `dist/lalo-widgets-instalador.sh` y `sh ~/Descargas/...`).
+  Vale para **los dos modos**: normal (su laptop, la ZBook) y optimizado (ASUS). Cada módulo nuevo va en `MODOS` de
+  `instalar.py` en ambos (salvo que Lalo diga otra cosa) y debe verse bien en los dos (vidrio vía `comun/LiquidPopup.qml`/`Modo.qml`).
 - No escribir contraseñas ni ejecutar `sudo`: darle el comando y él lo ejecuta.
 - Los comandos que se le entreguen deben funcionar en fish (sin bloques `<<EOF`).
 - El SSD de 512 GB con Windows no se toca. `/mnt/compartido` es un disco NTFS compartido.

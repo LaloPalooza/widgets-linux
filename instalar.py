@@ -67,9 +67,9 @@ ORDEN = list(parches.MODULOS)
 #   optimizado → vidrio prerenderizado, refrescos más bajos (laptops modestas, p. ej. la ASUS)
 MODOS = {
     "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
-               "menu", "fondos", "asistente", "spotify"],
+               "menu", "fondos", "asistente", "spotify", "pozolphone"],
     "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
-                   "botones", "rosa", "fondos", "actualizador", "spotify", "iconos", "chrome"],
+                   "botones", "rosa", "fondos", "actualizador", "spotify", "pozolphone", "iconos", "chrome"],
 }
 MODO = CONFIG / LW / "modo"
 

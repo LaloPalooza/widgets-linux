@@ -15,8 +15,8 @@
   Si ya había módulos instalados sin modo (instalador anterior, la ZBook), queda en **normal**.
 - **Normal** (ZBook): desenfoque en vivo de Hyprland, refrescos rápidos (sistema 1.5 s/3 s, tareas 2 s, reproductor
   0.25 s, batería 30 fps, cava 30 fps). Recomendados: ventanas, apariencia, sistema, multimedia, ecualizador, terminal,
-  fotos, ola, tareas, menú, fondos.
-- **Optimizado** (ASUS): vidrio prerenderizado (`comun/Modo.qml` lo activa), refrescos bajos. Recomendados: los de abajo.
+  fotos, ola, tareas, menú, fondos, Luna, Spotify, PozolPhone.
+- **Optimizado** (ASUS): vidrio prerenderizado (`comun/Modo.qml` lo activa), refrescos bajos. Recomendados: los de abajo (Spotify y PozolPhone también).
 - Cualquier módulo se instala en los dos modos (★ = recomendado; «r» instala los recomendados). Terminal y Noticias
   pueden ir juntas: la primera ocupa el lugar de la IA y la otra va a su lado.
 - Opción 6: **solo el menú de apps** (lleva su copia de `comun/`; no cambia la apariencia de end-4).
