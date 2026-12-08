@@ -577,3 +577,9 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   las órdenes contra el Spotify falso): SPOTIFY OK.
 - Corregido: la app PozolPhone se abría en mosaico (pantalla completa). Regla nueva en `rules.lua` (módulo pozolphone):
   flotante y centrada, como la de fondos. Sin probar en Hyprland real (en sway se imitó con `for_window`).
+- Deslizador «Ancho del reproductor de la barra» (Ajustes → Spotify, 0–320 px, predeterminado 120): probado arrastrándolo
+  con el puntero en end-4 real. La barra cambia mientras se arrastra y al soltar se guarda en `spotify.json`
+  (`ancho_reproductor`); 0, 120 y 320 verificados (`spotify/15-deslizador-en-ajustes.png`,
+  `16-ancho-reproductor-0-120-320.png`). Detalle: si se agarra justo el punto del extremo derecho no arrastra; tocando
+  la pista sí. El aviso `BarContent.qml: Unable to assign [undefined] to double` del registro es de end-4 (sale igual
+  sin parches).
