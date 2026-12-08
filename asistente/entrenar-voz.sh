@@ -18,6 +18,10 @@ EPOCAS=${EPOCAS:-1000}
 LOTE=${LOTE:-8}
 PRUEBA=${PRUEBA:-0}
 
+# La prueba guarda todo aparte: si dejara su punto guardado en «salida», el entrenamiento real continuaría desde ella
+# (1 época, 24 frases y la tasa de aprendizaje ya reducida) en vez de empezar desde la voz base.
+if [ "$PRUEBA" = 1 ]; then SUF=-prueba; else SUF=; fi
+
 paso() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 mkdir -p "$D"
 
@@ -56,7 +60,7 @@ fi
 "$V/bin/python" -c "import torch; print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no (CPU)')"
 
 paso "3/6 Grabaciones de Marlene"
-CSV="$D/metadata.csv"
+CSV="$D/metadata$SUF.csv"
 if [ "$PRUEBA" = 1 ]; then
     head -n 24 "$ORIGEN/marlene/metadata.csv" | sed 's/^\([^|]*\)|/\1.flac|/' > "$CSV"
 else
@@ -71,11 +75,16 @@ if [ ! -s "$D/base.ckpt" ]; then
 fi
 
 paso "5/6 Entrenamiento ($EPOCAS épocas, lote $LOTE). Puedes cerrar esto con Ctrl+C y continuar después."
-SALIDA="$D/salida"
+SALIDA="$D/salida$SUF"
+if [ "$PRUEBA" != 1 ] && [ -d "$SALIDA" ] && [ ! -e "$SALIDA/.real" ]; then
+    echo "La carpeta $SALIDA es de una prueba anterior: se aparta a $SALIDA-prueba-vieja (no se borra)."
+    mv "$SALIDA" "$SALIDA-prueba-vieja-$(date +%Y%m%d-%H%M%S)"
+fi
 mkdir -p "$SALIDA"
+[ "$PRUEBA" = 1 ] || touch "$SALIDA/.real"
 ULTIMO=$(ls -t "$SALIDA"/lightning_logs/version_*/checkpoints/last.ckpt 2>/dev/null | head -1 || true)
 set -- --data.voice_name luna --data.csv_path "$CSV" --data.audio_dir "$ORIGEN/marlene" \
-       --data.espeak_voice es-419 --data.cache_dir "$D/cache" --data.config_path "$D/luna.onnx.json" \
+       --data.espeak_voice es-419 --data.cache_dir "$D/cache$SUF" --data.config_path "$D/luna$SUF.onnx.json" \
        --data.batch_size "$LOTE" --model.sample_rate 22050 --trainer.default_root_dir "$SALIDA" \
        --trainer.max_epochs "$EPOCAS" --model.mos_metric none
 if [ "$PRUEBA" = 1 ]; then
@@ -92,12 +101,12 @@ fi
 
 paso "6/6 Exportar e instalar la voz"
 FINAL=$(ls -t "$SALIDA"/lightning_logs/version_*/checkpoints/last.ckpt | head -1)
-"$V/bin/python" -m piper_tts.train.export_onnx --checkpoint "$FINAL" --output-file "$D/luna.onnx"
+"$V/bin/python" -m piper_tts.train.export_onnx --checkpoint "$FINAL" --output-file "$D/luna$SUF.onnx"
 mkdir -p "$DATOS/voz"
 NOMBRE=luna.onnx
 [ "$PRUEBA" = 1 ] && NOMBRE=luna-prueba.onnx          # la prueba no reemplaza la voz de Luna
-cp "$D/luna.onnx" "$DATOS/voz/$NOMBRE"
-cp "$D/luna.onnx.json" "$DATOS/voz/$NOMBRE.json"
+cp "$D/luna$SUF.onnx" "$DATOS/voz/$NOMBRE"
+cp "$D/luna$SUF.onnx.json" "$DATOS/voz/$NOMBRE.json"
 echo "Voz instalada: $DATOS/voz/$NOMBRE"
 if [ "$PRUEBA" != 1 ] && systemctl --user is-active --quiet lalo-luna; then
     systemctl --user restart lalo-luna

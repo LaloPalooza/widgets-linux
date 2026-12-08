@@ -515,3 +515,10 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Sin probar: `systemctl --user disable/enable` (el contenedor no tiene systemd) y `ollama stop` con la GPU de la ZBook.
 - Visto de paso: `qs -c ii ipc call luna abrir` justo después de reiniciar end-4 marcó el icono como abierto sin mostrar
   el panel; con clic sí se abre. Pendiente revisar.
+
+## Luna más rápida (8 dic 2026, Ollama real en CPU de 4 núcleos, qwen3:8b)
+- Antes: cada pregunta reprocesaba ~1300 tokens (instrucciones con la hora): primera respuesta a los 26-44 s.
+- Después: tras reiniciar Luna, la primera pregunta procesó 30 tokens y empezó a contestar a los 2.6 s; la siguiente, 97 tokens.
+- Voz en vivo: con dos frases, la primera se dice mientras se escribe la segunda (estado «hablando» antes del mensaje final).
+- Con búsqueda (SearXNG local instalado con el `buscador.sh` nuevo): herramienta, respuesta y voz correctas.
+- Sin probar: tiempos en la Quadro T1000 (en la ZBook deberían ser menores) y el «Oye Luna» con micrófono real.

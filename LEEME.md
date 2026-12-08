@@ -254,6 +254,12 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - `luna.py` (servicio de usuario `lalo-luna`), panel en la barra superior (`BarLuna`, `LunaPanel`, `LunaAjustes`),
   Super+Alt+L. Oye «Oye Luna» (Vosk), transcribe con faster-whisper, piensa con Ollama (`qwen3:8b`, sin modo «pensar»)
   y habla con Piper. Apagar el micrófono apaga la voz.
+- Rapidez (8 dic 2026): contexto 4096 (antes 8192: la caché ocupaba ~1.2 GB de los 4 GB de la Quadro), modelo cargado
+  60 min, precalentado al arrancar y al oír «Oye Luna» (con la conversación real, así Ollama solo procesa el mensaje nuevo),
+  instrucciones sin hora (la hora va como «[Ahora: …]» al inicio del mensaje: el prefijo no cambia y se reutiliza), habla cada
+  frase en cuanto está completa, Whisper y la voz se cargan al arrancar (Whisper con la mitad de los hilos y haz 2) y la frase
+  termina tras 0.75 s de silencio. En la nube (CPU de 4 núcleos): primera respuesta tras reiniciar de 26-44 s a 2.6 s.
+- Entrenamiento: la prueba (PRUEBA=1) guarda en `salida-prueba`; si `salida` es de una prueba vieja, se aparta (no se borra).
 - Botón de encendido en el panel (7 dic 2026): `energia.sh apagar` crea `~/.config/lalo-widgets/luna-apagada`, detiene y
   desactiva `lalo-luna` y `lalo-searxng` (no vuelven al reiniciar) y saca el modelo de la GPU (`ollama stop`); Ollama sigue
   encendido sin modelo. `encender` lo revierte. También como interruptor «Luna encendida» en sus Ajustes. `preparar.sh` no enciende a Luna si está apagada. En la nube: botón, marca
