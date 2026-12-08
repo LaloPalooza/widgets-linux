@@ -1,6 +1,6 @@
 # Plan: «Teléfono» (Honor 400 ↔ ZBook), propio de la colección
 
-Estado: **plan, sin código todavía**. Se programa por fases; cada fase se prueba en el contenedor (KDE Connect real,
+Estado: **fases 1 a 5 programadas** (módulo `pozolphone`, ver LEEME.md § 14); la fase 6 no se hace. Se programa por fases; cada fase se prueba en el contenedor (KDE Connect real,
 celular simulado; la página del celular con Chromium emulando un teléfono) y luego Lalo la prueba con el Honor 400.
 Diseño original con los colores de end-4 (no copia de la app de Windows).
 

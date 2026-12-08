@@ -15,7 +15,10 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf", "ola/ola-cava-normal.conf",
             "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh", "rosa/rosa.py",
             "fondos-app/shell.qml", "fondos-app/fondos.py", "fondos-app/abrir.sh", "fondos-app/shaders/*", "chrome/chrome-flags.conf", "actualizador/qml/*.qml", "actualizador/*.py",
-            "actualizador/*.sh", "actualizador/*.service", "actualizador/*.timer", "actualizador/*.rules"]
+            "actualizador/*.sh", "actualizador/*.service", "actualizador/*.timer", "actualizador/*.rules",
+            "pozolphone/qml/*.qml", "pozolphone/app/shell.qml", "pozolphone/pozolphone.py", "pozolphone/abrir.sh",
+            "pozolphone/panel*", "pozolphone/lalo-pozolphone.service",
+            "spotify/qml/*.qml", "spotify/spotify.py"]
 # Luna (asistente/) todavía NO va en el paquete grande: el instalador oculta los módulos cuyos archivos no vienen.
 # `python3 empaquetar.py --luna` genera aparte dist/lalo-luna-prueba.sh (todo + Luna; al abrirlo instala solo Luna).
 LUNA = ["asistente/qml/*.qml", "asistente/luna.py", "asistente/*.sh", "asistente/*.service", "asistente/voz/marlene/*"]

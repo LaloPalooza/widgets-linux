@@ -522,3 +522,37 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Voz en vivo: con dos frases, la primera se dice mientras se escribe la segunda (estado «hablando» antes del mensaje final).
 - Con búsqueda (SearXNG local instalado con el `buscador.sh` nuevo): herramienta, respuesta y voz correctas.
 - Sin probar: tiempos en la Quadro T1000 (en la ZBook deberían ser menores) y el «Oye Luna» con micrófono real.
+
+## PozolPhone (8 dic 2026, end-4 real en el contenedor; KDE Connect real con un celular SIMULADO)
+- Celular: `pruebas-nube/herramientas/honor_falso.py` imita a un Honor 400 por la red de KDE Connect (solo para pruebas;
+  no se instala). `kdeconnectd` es real.
+- Probado de verdad: estado, batería y señal, música del celular, avisos, contactos, hilos y mensajes SMS; responder un
+  WhatsApp desde el desplegable llega al celular (`pozolphone/01-desplegable-avisos.png`); portapapeles en las dos
+  direcciones con el origen correcto, imágenes y sin guardar lo de gestores de contraseñas
+  (`02-desplegable-portapapeles.png`); llamada entrante pausa mpv; enviar un SMS desde la app (`03-app-mensajes.png`);
+  QR de la página (`04-app-panel-qr.png`).
+- Página Panel en Chromium con un Pixel 7 emulado: Monitor, Controles y Portapapeles (`05-pagina-panel-celular.png`); texto
+  mandado desde la página llega al portapapeles de la laptop; sin código responde 403; un Origin ajeno se rechaza.
+- Luna (qwen3:8b real): «¿Qué me escribió Marlene?» → `celular_mensajes` y respuesta correcta; «Contéstale…» → pide permiso
+  y, al aceptar, se envía.
+- Corregido: `busctl` envuelve la respuesta en una lista (rutas de dispositivo inválidas); la llamada llega como
+  `callReceived`, no `ringing` (y no hay aviso al colgar: caduca a los 45 s); `playerctl -a pause` también pausaba el
+  reproductor del celular (`--ignore-player=kdeconnect`); en el desplegable, `ToolbarTextField` crecía a lo alto
+  (`fillHeight` por defecto); en la app, la lista de mensajes se comía el ancho y los párrafos se salían.
+- Sin probar: el Honor real, fotos y archivos por SFTP, scrcpy, la segunda pantalla (wayvnc + AVNC), ufw, el servicio de
+  usuario con systemd y la página en un celular de verdad.
+
+## Spotify (8 dic 2026, end-4 real en el contenedor; Spotify SIMULADO)
+- Spotify: `pruebas-nube/herramientas/spotify_falso.py` imita la API web (127.0.0.1:8799) y el MPRIS de la app (solo para
+  pruebas; no se instala). `spotify.py` y el QML son los reales, con `LALO_SPOTIFY_API` apuntando al falso.
+- Probado: icono junto al de música y desplegable con la fila y portadas (`spotify/01-fila.png`); playlists y abrir una
+  (`02-playlists.png`); menú ⋮ y elegir playlist (`03-menu-y-elegir-playlist.png`); agregar a una playlist
+  (`04-agregada.png`); quitar de una playlist (por `spotify.py quitar`, el mismo que usa el menú); buscar
+  (`05-buscar.png`); reproducir desde la búsqueda: cambia lo que suena (`06-reproducir-desde-busqueda.png`); «Tus me gusta»
+  y reproducir desde ahí empezando en la canción elegida (`07-tus-me-gusta.png`, `08-reproducir-desde-me-gusta.png`).
+  El tamaño no cambia entre vistas.
+- Corregido: los menús que tapan la vista eran translúcidos (se leía la lista de abajo): ahora son opacos.
+- Instalador: `prueba_instalador.py` pasó a probar por archivo (con 18 módulos, 2^18 combinaciones globales tardaban
+  más de 15 min): todas las combinaciones de los módulos que tocan cada archivo, y que los demás no lo cambian. OK.
+  `instalar.py --solo spotify --simular` aplica los parches.
+- Sin probar: cuenta y API reales (OAuth, Premium, `/items` frente a `/tracks`), la app de Spotify real, emojis en nombres.

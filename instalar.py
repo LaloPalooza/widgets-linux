@@ -36,6 +36,7 @@ QS = "quickshell/ii/modules/ii"
 FONDOS = "quickshell/lalo-fondos"        # app aparte: qs -c lalo-fondos
 APPS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
 LANZADOR_FONDOS = APPS / "lalo-fondos-app.desktop"
+LANZADOR_POZOL = APPS / "lalo-pozolphone.desktop"
 
 NOMBRES = {
     "ventanas": "Ventanas (modo clásico/desplazable, Super+Ctrl+Alt+V)",
@@ -54,6 +55,8 @@ NOMBRES = {
     "fondos": "Fondos animados (videos y shaders; se pausan cuando las ventanas tapan el escritorio)",
     "actualizador": "Actualizador: actualiza el sistema cada 15 días; una IA local revisa conflictos (icono en la barra)",
     "asistente": "Luna: asistente de voz local («Oye Luna», Ollama, búsqueda web; pensado para la ZBook)",
+    "pozolphone": "PozolPhone: el celular en la laptop (KDE Connect): globo en la barra, portapapeles, SMS, monitor en el celular",
+    "spotify": "Spotify en la barra: fila, playlists y búsqueda junto al icono de música (API web de Spotify)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
@@ -64,9 +67,9 @@ ORDEN = list(parches.MODULOS)
 #   optimizado → vidrio prerenderizado, refrescos más bajos (laptops modestas, p. ej. la ASUS)
 MODOS = {
     "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
-               "menu", "fondos", "asistente"],
+               "menu", "fondos", "asistente", "spotify"],
     "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
-                   "botones", "rosa", "fondos", "actualizador", "iconos", "chrome"],
+                   "botones", "rosa", "fondos", "actualizador", "spotify", "iconos", "chrome"],
 }
 MODO = CONFIG / LW / "modo"
 
@@ -84,10 +87,11 @@ def leer_modo():
     except OSError:
         return ""
     return m if m in MODOS else ""
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador", "asistente"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador", "asistente", "pozolphone", "spotify"}
 # El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
-DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"}}
+DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"},
+                                                                 "pozolphone": {"apariencia", "sistema"}}
 
 # (origen en el paquete, destino relativo a ~/.config). Un origen con * copia todos los que coincidan.
 ACTUALIZADOR = ["actualizador.py", "lalo-actualizador@.service", "lalo-actualizador.timer", "50-lalo-actualizador.rules",
@@ -123,6 +127,12 @@ COPIAS = {
                   ("asistente/entrenar-voz.sh", f"{LW}/asistente/entrenar-voz.sh"),
                   ("asistente/voz/marlene/*", f"{LW}/asistente/marlene/")],
     "botones": [("botones/lalo-botones.lua", "hypr/custom/lalo-botones.lua"), ("botones/ventana.sh", f"{LW}/ventana.sh")],
+    "pozolphone": [("pozolphone/qml/*.qml", f"{QS}/pozolphone/"), ("pozolphone/app/shell.qml", "quickshell/pozolphone/shell.qml"),
+                   ("pozolphone/pozolphone.py", f"{LW}/pozolphone/pozolphone.py"),
+                   ("pozolphone/abrir.sh", f"{LW}/pozolphone/abrir.sh"),
+                   ("pozolphone/panel*", f"{LW}/pozolphone/"),
+                   ("pozolphone/lalo-pozolphone.service", "systemd/user/lalo-pozolphone.service")],
+    "spotify": [("spotify/qml/*.qml", f"{QS}/spotify/"), ("spotify/spotify.py", f"{LW}/spotify.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
@@ -133,7 +143,9 @@ GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rt
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
              "ola": [f"{LW}/ola.json"],
              "tareas": [f"{LW}/tareas-apagados.json"],
-             "fondos": [f"{LW}/fondo-animado.json"]}
+             "fondos": [f"{LW}/fondo-animado.json"],
+             "pozolphone": [f"{LW}/pozolphone.json"],
+             "spotify": [f"{LW}/spotify.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
@@ -158,6 +170,14 @@ SUDO = {
     "asistente": [("pkg", "ollama-cuda", "sudo pacman -S --needed ollama-cuda", "IA local de Luna (usa la Quadro T1000)"),
                   ("unidad", "ollama", "sudo systemctl enable --now ollama", "encender Ollama al iniciar"),
                   ("pkg", "cmake", "sudo pacman -S --needed cmake ninja gcc git", "entrenar la voz de Luna (una sola vez)")],
+    "pozolphone": [("pkg", "kdeconnect", "sudo pacman -S --needed kdeconnect sshfs wl-clipboard qrencode",
+                    "KDE Connect (habla con el celular), fotos y archivos del celular, portapapeles, código QR"),
+                   ("pkg", "scrcpy", "sudo pacman -S --needed scrcpy android-tools", "pantalla del celular en la laptop"),
+                   ("pkg", "wayvnc", "sudo pacman -S --needed wayvnc", "el celular como segunda pantalla"),
+                   ("ufw", "pozolphone", "sudo ufw allow 1714:1764/udp; and sudo ufw allow 1714:1764/tcp; and "
+                    "sudo ufw allow 8766/tcp; and sudo ufw allow 5901/tcp",
+                    "firewall: KDE Connect, página Panel y segunda pantalla (solo si ufw está activo)")],
+    "spotify": [("pkg", "playerctl", "sudo pacman -S --needed playerctl", "reproducir sin Premium y saltar en la fila")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -519,6 +539,11 @@ def tiene(tipo, que):
         return sistema.exists() and propia.exists() and sistema.read_bytes() == propia.read_bytes()
     if tipo == "unidad":
         return subprocess.run(["systemctl", "is-enabled", "--quiet", que]).returncode == 0 if shutil.which("systemctl") else False
+    if tipo == "ufw":                  # sin ufw activo no hay que abrir nada
+        if not shutil.which("ufw") or subprocess.run(["systemctl", "is-active", "--quiet", "ufw"]).returncode:
+            return True
+        r = subprocess.run(["sudo", "-n", "ufw", "status"], capture_output=True, text=True)
+        return r.returncode == 0 and "1714:1764/tcp" in r.stdout and "8766/tcp" in r.stdout
     if tipo == "carpetas":
         r = subprocess.run(["papirus-folders", "-l", "--theme", ICONOS], capture_output=True, text=True) \
             if shutil.which("papirus-folders") else None
@@ -556,6 +581,10 @@ def comandos_sudo(modulos, simular):
                 fallo_pacman = True
         elif tipo == "archivo":
             run(["sudo", "tee", que], input=b"drivetemp\n", stdout=subprocess.DEVNULL)
+        elif tipo == "ufw":
+            for paso in cmd.split("; and "):
+                if not run(paso.split()):
+                    break
         elif tipo == "hyprbars":           # hyprpm compila el plugin y pide la contraseña él mismo
             for paso in cmd.split("; and "):
                 if not run(paso.split()):
@@ -646,6 +675,19 @@ def despues(modulos, nuevos, simular):
             run(["sh", str(lw / "asistente/preparar.sh")])
         else:
             say(f"Cuando quieras: {preparar}", "g")
+    if "pozolphone" in modulos and not simular:
+        escribir(LANZADOR_POZOL, "[Desktop Entry]\nType=Application\nName=PozolPhone\n"
+                 "Comment=El celular en la laptop: mensajes, fotos, archivos, pantalla y portapapeles\n"
+                 f'Exec=sh "{CONFIG / LW}/pozolphone/abrir.sh"\nIcon=kdeconnect\nCategories=Utility;Network;\n')
+    elif LANZADOR_POZOL.exists() and not simular:
+        subprocess.run(["qs", "kill", "-c", "pozolphone"], capture_output=True)
+        LANZADOR_POZOL.unlink()
+    if "pozolphone" in nuevos and not simular:
+        run(["systemctl", "--user", "daemon-reload"])
+        run(["systemctl", "--user", "enable", "lalo-pozolphone"])
+        run(["systemctl", "--user", "restart", "lalo-pozolphone"])
+        say("PozolPhone: en el celular instala «KDE Connect» (Play Store) y emparéjalo con la laptop en la misma Wi-Fi. "
+            "Pasos del Honor (inicio automático y batería): LEEME.md, sección PozolPhone.", "b")
     if "ventanas" in nuevos and not (lw / "ventanas").exists() and not simular:
         escribir(lw / "ventanas", "clasicas\n")
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") and not simular and ({"ventanas", "apariencia", "ecualizador"} & set(nuevos)):
@@ -710,6 +752,12 @@ def quitar_modulos(simular):
         quitar = [m for m in estado["modulos"] if m not in quedan]
     if "ecualizador" in quitar and not simular:
         run(["systemctl", "--user", "disable", "--now", "lalo-eq"])
+    if "pozolphone" in quitar and not simular:
+        run(["systemctl", "--user", "disable", "--now", "lalo-pozolphone"])
+        say("El historial del portapapeles queda en ~/.local/share/lalo-widgets/pozolphone (bórralo a mano si quieres).", "g")
+    if "spotify" in quitar and not simular:
+        say("La sesión de Spotify queda en ~/.local/share/lalo-widgets/spotify/token.json; bórrala con «Desconectar» "
+            "antes de quitar o a mano.", "g")
     if "asistente" in quitar and not simular:
         run(["systemctl", "--user", "disable", "--now", "lalo-luna", "lalo-searxng"])
         say("Los modelos de Luna quedan en ~/.local/share/lalo-widgets/luna (bórralos a mano si quieres el espacio).", "g")

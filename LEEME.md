@@ -278,5 +278,65 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - Voz: `entrenar-voz.sh` entrena la voz de Marlene en la GPU (8 a 12 h; se puede cortar y continuar). En piper1-gpl
   `71d01e8` se apaga UTMOS y se quita el guardado por `val_mos`: si UTMOS no carga, ese guardado detenía el entrenamiento.
 
+## 14. pozolphone: el celular (Honor 400) en la laptop (probado en la nube con KDE Connect real y un celular simulado)
+- Base: KDE Connect (`kdeconnectd`) por D-Bus con `busctl` (sin dependencias de Python). Servicio de usuario
+  `lalo-pozolphone` → `~/.config/lalo-widgets/pozolphone/pozolphone.py servicio`; socket `$XDG_RUNTIME_DIR/pozolphone.sock`
+  (JSON por línea). Ajustes en `~/.config/lalo-widgets/pozolphone.json`; datos en `~/.local/share/lalo-widgets/pozolphone/`.
+- **Globo en la barra** (`BarPozol`, antes de CPU/memoria, cerca del centro): al pasar el mouse gotea el desplegable líquido
+  (`PozolPanel`): batería y señal, llamada entrante, música del celular, pestañas Avisos (responder y descartar),
+  Portapapeles y Mensajes; botones hacer sonar, enviar archivos y abrir la app. Clic lo deja abierto. Arrastrar archivos al
+  globo los manda al celular. Punto de color = hay notificaciones. Super+Alt+V abre el portapapeles.
+- **Portapapeles**: historial propio con origen (laptop/celular), búsqueda, fijar, borrar, imágenes, mandar al celular.
+  Laptop → celular: automático (KDE Connect). Celular → laptop: un toque en el celular (límite de Android). Lo que llega del
+  celular se reconoce por sus tipos (solo `text/plain`) y la actividad de `kdeconnectd`. Nunca guarda lo copiado de gestores
+  de contraseñas (`x-kde-passwordManagerHint`). Límite y caducidad en Ajustes → PozolPhone.
+- **App** (`qs -c pozolphone`, menú de apps «PozolPhone», `abrir.sh [hilo N]`): Mensajes SMS (conversaciones, responder,
+  nuevo), Fotos recientes (cámara y capturas; arrastrar al escritorio; la captura nueva aparece sola), Archivos del
+  celular (SFTP de KDE Connect; guardar en Descargas), Portapapeles, Pantalla (scrcpy por depuración inalámbrica:
+  emparejar y conectar desde la app) y Panel y monitor (QR, segunda pantalla).
+- **Página Panel** (celular como monitor táctil): `http://IP-DE-LA-LAPTOP:8766`, solo red local; el QR lleva un código
+  que se guarda en una cookie (sin él responde 403; «Nuevo código» invalida el anterior). CPU, temperatura, RAM, GPU
+  NVIDIA (solo si ya está despierta), uso por hilo, red, batería, ventiladores, temperaturas, procesos y tabla de los
+  últimos minutos; botones (música, volumen, brillo, bloquear, modo de ventanas, fondos, Luna) de una lista fija, sin
+  shell; portapapeles (tocar copia, pegar y enviar a la laptop). Colores del tema de end-4. Mide solo mientras la página
+  está abierta.
+- **Segunda pantalla**: salida virtual de Hyprland (`hyprctl output create headless`) + `wayvnc` con usuario, contraseña
+  y TLS en el puerto 5901; en el celular, la app AVNC.
+- **Llamadas**: pausa la música de la laptop (no la del celular) y Luna dice quién llama. KDE Connect no avisa al colgar:
+  el aviso caduca a los 45 s.
+- **Luna** (fase 5): herramientas `celular_estado`, `celular_mensajes`, `celular_responder` (pide permiso, como
+  «ejecutar»), `celular_sonar`, `celular_enviar`; solo si PozolPhone está corriendo.
+- Fase 6 (webcam, notificaciones de la laptop en el celular, touchpad, bloqueo por proximidad, llamadas): no se hizo.
+- Lalo, en el Honor: instalar KDE Connect (Play Store); Ajustes → Aplicaciones → Inicio de aplicaciones → KDE Connect:
+  manual, con inicio automático, secundario y en segundo plano; Batería → sin restricciones; dar permisos de
+  notificaciones, SMS, contactos, teléfono y archivos. Para la pantalla: opciones de desarrollador → depuración USB e
+  inalámbrica. Emparejar con la laptop en la misma Wi-Fi.
+- **Sin probar** (no hay celular real en la nube): el Honor real, fotos y archivos por SFTP, scrcpy, la segunda pantalla
+  (Hyprland + wayvnc + AVNC), el firewall (ufw), el servicio de usuario con systemd y la página en un celular de verdad.
+
+## 15. spotify: fila, playlists y búsqueda junto al icono de música (probado en la nube con un Spotify simulado)
+- Icono redondo (`BarSpotify`, «queue_music») justo antes del Media de end-4. Al pasar el mouse gotea el desplegable
+  líquido (`SpotifyPanel`, tamaño fijo 420×600); clic lo deja abierto; Super+Alt+P (Super+Alt+S ya lo usa end-4).
+- Arriba, siempre: lo que suena (portada, barra de avance, aleatorio, anterior, play/pausa, siguiente, repetir), por MPRIS.
+  Abajo, **una sola vista a la vez**, así el tamaño no cambia:
+  - **Fila**: lo que sigue; tocar una canción salta hasta ella.
+  - **Playlists**: crear, abrir, reproducir; «Tus me gusta» (canciones guardadas) aparece primero, de solo lectura.
+  - **Buscar**: canciones y playlists (escribe y espera medio segundo).
+  - Menú ⋮ de cada canción: reproducir ahora, agregar a la fila, agregar a una playlist propia, quitar de la playlist
+    abierta. Los menús tapan la vista; no crecen.
+- Sincronía: lee la app de Spotify abierta (o en segundo plano) por MPRIS y la API web; se refresca cada 6 s solo mientras
+  el desplegable está abierto y al cambiar de canción. Si no hay dónde reproducir, abre Spotify y le pasa la reproducción.
+- Fila, playlists y búsqueda no existen en MPRIS: usan la **API web de Spotify** con permiso OAuth (PKCE: sin contraseña
+  ni secreto guardado). `~/.config/lalo-widgets/spotify.py` (órdenes en su ayuda), Client ID en
+  `~/.config/lalo-widgets/spotify.json`, sesión en `~/.local/share/lalo-widgets/spotify/token.json` (0600).
+- **Lalo, una sola vez**: developer.spotify.com → Dashboard → Create app; Redirect URI `http://127.0.0.1:8767/callback`;
+  API: Web API. Copiar el Client ID → Ajustes → Spotify → pegarlo → Conectar → aceptar en el navegador.
+  (Una app en modo de desarrollo solo funciona para las cuentas que estén en su lista de usuarios: la suya ya está.)
+- **Sin Premium** Spotify no deja controlar la reproducción por la API: tocar una canción la abre en la app
+  (`playerctl open`), «Agregar a la fila» no está disponible y saltar en la fila se hace con «siguiente» varias veces.
+  Ver la fila, las playlists, buscar, agregar y quitar canciones de playlists sí funciona.
+- **Sin probar** (en la nube no hay cuenta de Spotify): la API real (OAuth, Premium, nombres de 2026 `/items`, con
+  respaldo a `/tracks`), la app de Spotify real y los emojis en nombres (el contenedor no tiene fuente de emoji).
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia

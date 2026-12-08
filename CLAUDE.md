@@ -64,7 +64,7 @@ contraseña), estado y restaurar respaldo. Comprueba todos los parches antes de 
 `~/.config/lalo-widgets/respaldos/FECHA/`; pregunta con "No" por defecto; no cierra programas; no instala `*DesktopWidget.qml`.
 `parches.py` ya va por módulo (`MODULOS`, `aplicar()`): cada archivo se recalcula desde su versión limpia
 (`quitar()`) con los módulos instalados, así quitar uno conserva los demás y la pestaña "Monitor de temperatura".
-Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (1024 combinaciones).
+Prueba: `python3 prueba_instalador.py RUTA/dots/.config` (por archivo, todas las combinaciones de los módulos que lo tocan).
 Fotos, ola, tareas y fondos (versión sencilla, se modificará) ya están en `dist/` (6 dic 2026).
 Instalador maestro: en un CachyOS nuevo con KDE, «Primera instalación» instala primero end-4 (commit `21733c3`, con su
 `./setup install`) y luego la colección. Luna (`asistente/`) aún NO se empaqueta (lo excluye `empaquetar.py`).
@@ -92,6 +92,8 @@ Destinos exactos en `LEEME.md`.
 9. **Tareas** (administrador de tareas en la barra izquierda; necesita Sistema). Sin paquetes nuevos.
 10. **Fondos** (selector de fondos de Wallhaven; versión sencilla, estilo pendiente). Sin paquetes nuevos.
 11. **Actualizador** (cada 15 días; IA local con Ollama). Comando sudo: `instalar-sistema.sh` (ver `LEEME.md`).
+12. **PozolPhone** (KDE Connect con el Honor; servicio `lalo-pozolphone`). Fase 6 del plan: NO hacerla.
+13. **Spotify** (fila, playlists y búsqueda junto al icono de música; API web: Lalo crea la app y pega el Client ID).
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

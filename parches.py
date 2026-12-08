@@ -86,6 +86,31 @@ def barra_luna(text):
     return _insert(text, r"^(?P<indent>[ \t]*)SysTray \{$", ["BarLuna { Layout.alignment: Qt.AlignVCenter }"])
 
 
+def barra_pozol(text):
+    """Globo de PozolPhone cerca del centro (grupo central izquierdo, antes de CPU/memoria): el desplegable no choca
+    con los bordes de la pantalla."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.pozolphone"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)Resources \{$", ["BarPozol { Layout.alignment: Qt.AlignVCenter }"])
+
+
+def barra_spotify(text):
+    """Icono de Spotify justo antes del de música (grupo central izquierdo)."""
+    text = _insert(text, SERVICES, ["import qs.modules.ii.spotify"], before=False)
+    return _insert(text, r"^(?P<indent>[ \t]*)Media \{$", ["BarSpotify { Layout.alignment: Qt.AlignVCenter }"])
+
+
+def spotify_atajo(text):
+    """Super+Alt+P abre el desplegable de Spotify (~/.config/hypr/custom/keybinds.lua)."""
+    return _al_final(text, ['hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd("qs -c ii ipc call spotify toggle"), '
+                            '{ description = "Spotify: fila y playlists" })'])
+
+
+def pozol_atajo(text):
+    """Super+Alt+V abre el historial del portapapeles de PozolPhone (~/.config/hypr/custom/keybinds.lua)."""
+    return _al_final(text, ['hl.bind("SUPER + ALT + V", hl.dsp.exec_cmd("qs -c ii ipc call pozolphone portapapeles"), '
+                            '{ description = "Portapapeles (PozolPhone)" })'])
+
+
 def luna_atajo(text):
     """Super+Alt+L abre el panel de Luna (~/.config/hypr/custom/keybinds.lua)."""
     return _al_final(text, ['hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd("qs -c ii ipc call luna toggle"), '
@@ -393,6 +418,8 @@ MODULOS = {
     "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
     "actualizador": {_II + "bar/BarContent.qml": barra_actualizador},
     "asistente": {_II + "bar/BarContent.qml": barra_luna, "hypr/custom/keybinds.lua": luna_atajo},
+    "pozolphone": {_II + "bar/BarContent.qml": barra_pozol, "hypr/custom/keybinds.lua": pozol_atajo},
+    "spotify": {_II + "bar/BarContent.qml": barra_spotify, "hypr/custom/keybinds.lua": spotify_atajo},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }
