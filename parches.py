@@ -336,6 +336,12 @@ def reglas_fondos(text):
                             'hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true })'])
 
 
+def reglas_pozol(text):
+    """App PozolPhone: flotante y centrada (tamaño propio 1120×720; en mosaico ocuparía la pantalla)."""
+    return _al_final(text, ['hl.window_rule({ match = { title = "^(PozolPhone)$" }, float = true })',
+                            'hl.window_rule({ match = { title = "^(PozolPhone)$" }, center = true })'])
+
+
 def ventanas(text):
     """Carga el modo de ventanas al final de ~/.config/hypr/custom/keybinds.lua."""
     if text and not text.endswith("\n"):
@@ -430,7 +436,8 @@ MODULOS = {
     "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
     "actualizador": {_II + "bar/BarContent.qml": barra_actualizador},
     "asistente": {_II + "bar/BarContent.qml": barra_luna, "hypr/custom/keybinds.lua": luna_atajo},
-    "pozolphone": {_II + "bar/BarContent.qml": barra_pozol, "hypr/custom/keybinds.lua": pozol_atajo},
+    "pozolphone": {_II + "bar/BarContent.qml": barra_pozol, "hypr/custom/keybinds.lua": pozol_atajo,
+                   "hypr/custom/rules.lua": reglas_pozol},
     "spotify": {_II + "bar/BarContent.qml": barra_spotify, "hypr/custom/keybinds.lua": spotify_atajo},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru

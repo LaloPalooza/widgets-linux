@@ -571,3 +571,9 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Nombre de la canción más ancho en el reproductor de la barra (pedido por Lalo; va con el módulo Spotify): antes «Ojitos
   Lindos • Ba…», después «Ojitos Lindos • Bad Bunny, Bomba…» (`spotify/14-nombre-mas-ancho-antes-despues.png`).
   `prueba_instalador.py` OK (quitar el módulo deja el archivo idéntico).
+- Corregido (visto al preparar el video): «Tus me gusta» salía vacía. La orden nueva `gusta URI` tapaba a la función que
+  lee la lista (renombrada `tus_me_gusta`), y el error se escondía como «Faltan datos»: ahora los argumentos se revisan
+  antes y los errores internos ya no se disfrazan. Nueva prueba: `pruebas-nube/herramientas/prueba_spotify.sh` (todas
+  las órdenes contra el Spotify falso): SPOTIFY OK.
+- Corregido: la app PozolPhone se abría en mosaico (pantalla completa). Regla nueva en `rules.lua` (módulo pozolphone):
+  flotante y centrada, como la de fondos. Sin probar en Hyprland real (en sway se imitó con `for_window`).

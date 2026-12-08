@@ -14,6 +14,7 @@ OpenUri) y «encolar» no está disponible.
 """
 import base64
 import hashlib
+import inspect
 import http.server
 import json
 import os
@@ -231,7 +232,7 @@ def _items_ruta(pid):
     return f"/playlists/{pid}/items", f"/playlists/{pid}/tracks"
 
 
-def gusta(limite=100):
+def tus_me_gusta(limite=100):
     canciones, consulta = [], {"limit": 50}
     while len(canciones) < limite:
         d = api("GET", "/me/tracks", consulta=consulta)
@@ -244,7 +245,7 @@ def gusta(limite=100):
 
 def playlist(pid):
     if pid == GUSTA:
-        canciones, total = gusta()
+        canciones, total = tus_me_gusta()
         return {"id": pid, "canciones": canciones, "total": total}
     nuevo, viejo = _items_ruta(pid)
     consulta = {"limit": 100}
@@ -319,7 +320,7 @@ def reproducir(uri, contexto=""):
     if uri == GUSTA:                        # «Reproducir» la lista entera
         uri, contexto = "", GUSTA
     if contexto == GUSTA:                   # sin URI de contexto propia: se manda la lista y se empieza en la elegida
-        uris = [c["uri"] for c in gusta()[0] if not c["local"]]
+        uris = [c["uri"] for c in tus_me_gusta()[0] if not c["local"]]
         if not uris:
             raise Error("vacia")
         if not yo()["premium"]:
@@ -501,8 +502,13 @@ if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in ORDENES:
         print(__doc__)
         sys.exit(2)
+    funcion, argumentos = ORDENES[sys.argv[1]], sys.argv[2:]
+    try:                                    # faltan datos: se comprueba antes, para no tapar errores de adentro
+        inspect.signature(funcion).bind(*argumentos)
+    except TypeError:
+        salir({"error": "Faltan datos para «" + sys.argv[1] + "»", "orden": sys.argv[1]})
     try:
-        salir(dict(ORDENES[sys.argv[1]](*sys.argv[2:]), orden=sys.argv[1]))
+        salir(dict(funcion(*argumentos), orden=sys.argv[1]))
     except Error as e:
         texto = {"sin_sesion": "Conecta tu cuenta en Ajustes → Spotify",
                  "sin_dispositivo": "Abre Spotify (no encontré dónde reproducir)",
@@ -510,5 +516,3 @@ if __name__ == "__main__":
                  "no_existe": "Spotify no lo encontró", "vacia": "No hay canciones",
                  "inteligente": "El aleatorio inteligente solo se enciende en la app de Spotify"}.get(str(e), str(e))
         salir({"error": texto, "codigo": str(e), "orden": sys.argv[1]})
-    except TypeError:
-        salir({"error": "Faltan datos para «" + sys.argv[1] + "»", "orden": sys.argv[1]})
