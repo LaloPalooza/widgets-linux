@@ -97,8 +97,9 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
 - Modo **paramétrico** (píldora «Gráfico/Paramétrico» junto a las pestañas): 10 filtros con tipo (campana, shelf de
   graves/agudos, pasa bajos/altos, muesca, pasa banda), frecuencia, Q y ganancia. Arrastrar un punto cambia frecuencia y
   ganancia; rueda sobre el punto o el deslizador «Ancho (Q)» cambia la Q; doble clic lo activa o desactiva. Frecuencia,
-  Q y ganancia van en caliente; **cambiar el tipo reinicia `lalo-eq`** (corte breve: el filter-chain no cambia el tipo
-  de un nodo en vivo). Estado en `eq.json` (`modo`, `param`).
+  Q y ganancia van en caliente, y también el tipo y el modo (9 dic: cada filtro tiene los 7 tipos en paralelo y un
+  `mixer` que deja pasar uno; antes se reiniciaba `lalo-eq` y el reproductor se detenía). Al actualizar desde la versión
+  anterior se reinicia una sola vez. Estado en `eq.json` (`modo`, `param`).
 - RTA con tres modos (píldora junto a los botones, se guarda en `rta.json` como `modo`): **Básico** (tercios de
   octava), **Medio** (1/12 de octava relleno, línea de picos y «Pico: Hz, dB») y **Avanzado** (línea instantánea
   + promedio de ≈1 s, rejilla de frecuencias y lectura de Hz/dB bajo el cursor). `rta.py MODO`.

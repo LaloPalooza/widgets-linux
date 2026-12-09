@@ -687,3 +687,13 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   centro y en 0 en la lateral: el video corre solo en la elegida (`pruebas-nube/fondos-previa/`).
 - Sin probar: la cuadrícula clásica con el ratón encima (mismo código de video) y las previas remotas de MotionBGs y
   moewalls (el reenvío del proxy no estaba activo: «Sin conexión»). Contenedor restaurado.
+
+## Ecualizador sin cortes al cambiar modo/tipo y carpetas de fotos de PozolPhone (9 dic 2026)
+- EQ: grafo con 7 biquads por filtro + `mixer` (140 bq + 20 mezcladores); PipeWire 1.6 lo carga sin errores. Con mpv
+  sonando: gráfico → paramétrico (+12 dB a 1 kHz) → pasa altos 2 kHz → pasa bajos 2 kHz → gráfico: el filtro no se
+  reinició (mismo pid) y mpv siguió «Playing»; el RTA midió cada cambio (p. ej. 63 Hz a -90 dB con el pasa altos).
+  `ecualizador/prueba.py`: TODO OK. Sin medir: CPU en la laptop (son ~140 biquads por canal, poca carga).
+- PozolPhone: el montaje de KDE Connect empieza en la raíz de Android; ahora se prueban `storage/emulated/0`, `sdcard`
+  y subcarpetas aunque `/storage/emulated` no se pueda listar (simulado con permisos 111). Carpetas: DCIM, Pictures y
+  sus subcarpetas, con botones para mostrar u ocultar (`fotos_ocultas` en pozolphone.json). Probado con un árbol
+  simulado; la app carga sin errores. Sin probar con el Honor real.

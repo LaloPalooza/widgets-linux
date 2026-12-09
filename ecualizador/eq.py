@@ -2,8 +2,10 @@
 """Backend de audio: EQ de 10 bandas (gráfico o paramétrico) + compresor SC4, con el filter-chain de PipeWire.
 
 Modo gráfico: 10 filtros peaking fijos (31 Hz – 16 kHz, Q 1.41). Modo paramétrico: los mismos 10 filtros con
-tipo, frecuencia, Q y ganancia libres (state["param"]). Frecuencia, Q y ganancia cambian en caliente; cambiar
-el tipo de un filtro reinicia el servicio (el filter-chain no cambia la etiqueta de un nodo en vivo).
+tipo, frecuencia, Q y ganancia libres (state["param"]). Todo cambia en caliente, también el modo y el tipo:
+el filter-chain no puede cambiar la etiqueta de un nodo en vivo (habría que reiniciar el servicio y el
+reproductor se detiene), así que cada uno de los 10 filtros tiene los 7 tipos en paralelo y un mezclador
+(builtin mixer) deja pasar solo el elegido. Con 0 dB la campana es exactamente transparente.
 
   eq.py set --json '{...}'   guarda y aplica (enciende o apaga el servicio si cambia)
   eq.py write                (re)genera la configuración con el estado guardado
@@ -77,11 +79,6 @@ def clean(state):
             "param": clean_param(state.get("param") or [])}
 
 
-def tipos(state):
-    """Tipo de cada uno de los 10 filtros (lo único que no cambia en caliente)."""
-    return [b["tipo"] for b in state["param"]] if state.get("modo") == "parametrico" else ["peaking"] * 10
-
-
 def filtros(state):
     """(tipo, frecuencia, Q, ganancia) de cada filtro tal como debe sonar. Apagado = transparente."""
     activo = state["on"] and state.get("power", True)
@@ -91,10 +88,7 @@ def filtros(state):
     for b in state["param"]:
         t, f, q, g = b["tipo"], b["freq"], b["q"], b["gain"]
         if not (activo and b["on"]):
-            g = 0.0                                      # peaking y shelves con 0 dB no hacen nada
-            if t == "lowpass": f, q = 23000.0, 0.71      # pasa-bajos y pasa-altos fuera del rango audible
-            elif t == "highpass": f, q = 5.0, 0.71
-            elif t in ("notch", "bandpass"): t, f, q = t, 23000.0, 0.1
+            t, g = "peaking", 0.0                        # campana de 0 dB: transparente
         out.append((t, float(f), q, g))
     return out
 
@@ -159,9 +153,11 @@ def controls(state, compressor=None):
     values = {}
     for side in "lr":
         values[f"pre_{side}:Mult"] = mult
-        for i, (_t, f, q, g) in enumerate(filtros(state)):
-            values.update({f"b{i}_{side}:Freq": round(f, 1), f"b{i}_{side}:Q": round(q, 3),
-                           f"b{i}_{side}:Gain": round(g, 2)})
+        for i, (t, f, q, g) in enumerate(filtros(state)):
+            for k, tipo in enumerate(TIPOS):         # los 7 tipos con los mismos valores; el mezclador elige uno
+                values.update({f"b{i}_{tipo}_{side}:Freq": round(f, 1), f"b{i}_{tipo}_{side}:Q": round(q, 3),
+                               f"b{i}_{tipo}_{side}:Gain": round(g, 2) if tipo == t else 0.0,
+                               f"m{i}_{side}:Gain {k + 1}": 1.0 if tipo == t else 0.0})
     if compressor:
         c = state["comp"]
         for key, (port, *_rest) in COMP.items():
@@ -179,19 +175,24 @@ def render_conf(state):
     for side in "lr":
         nodes.append(f'{{ type = builtin name = pre_{side} label = linear control = '
                      f'{{ "Mult" = {v[f"pre_{side}:Mult"]} "Add" = 0.0 }} }}')
-        for i, tipo in enumerate(tipos(state)):
-            nodes.append(f'{{ type = builtin name = b{i}_{side} label = bq_{tipo} control = '
-                         f'{{ "Freq" = {v[f"b{i}_{side}:Freq"]} "Q" = {v[f"b{i}_{side}:Q"]} '
-                         f'"Gain" = {v[f"b{i}_{side}:Gain"]} }} }}')
-        chain = [f"pre_{side}"] + [f"b{i}_{side}" for i in range(10)]
-        links += [f'{{ output = "{a}:Out" input = "{b}:In" }}' for a, b in zip(chain, chain[1:])]
-    outputs = '"b9_l:Out" "b9_r:Out"'
+        previo = f"pre_{side}:Out"
+        for i in range(10):
+            mezcla = " ".join(f'"Gain {k + 1}" = {v[f"m{i}_{side}:Gain {k + 1}"]}' for k in range(len(TIPOS)))
+            nodes.append(f'{{ type = builtin name = m{i}_{side} label = mixer control = {{ {mezcla} }} }}')
+            for k, tipo in enumerate(TIPOS):
+                n = f"b{i}_{tipo}_{side}"
+                nodes.append(f'{{ type = builtin name = {n} label = bq_{tipo} control = '
+                             f'{{ "Freq" = {v[n + ":Freq"]} "Q" = {v[n + ":Q"]} "Gain" = {v[n + ":Gain"]} }} }}')
+                links += [f'{{ output = "{previo}" input = "{n}:In" }}',
+                          f'{{ output = "{n}:Out" input = "m{i}_{side}:In {k + 1}" }}']
+            previo = f"m{i}_{side}:Out"
+    outputs = '"m9_l:Out" "m9_r:Out"'
     if compressor:
         settings = " ".join(f'"{port}" = {v[f"comp:{port}"]}' for port, *_rest in COMP.values())
         nodes.append(f'{{ type = ladspa name = comp plugin = sc4_1882 label = sc4 control = '
                      f'{{ "RMS/peak" = 0.0 {settings} }} }}')
-        links += ['{ output = "b9_l:Out" input = "comp:Left input" }',
-                  '{ output = "b9_r:Out" input = "comp:Right input" }']
+        links += ['{ output = "m9_l:Out" input = "comp:Left input" }',
+                  '{ output = "m9_r:Out" input = "comp:Right input" }']
         outputs = '"comp:Left output" "comp:Right output"'
     pad = "\n                    "
     return f'''# Generado por eq.py. No editar a mano.
@@ -299,9 +300,7 @@ def main(argv=None):
     state = clean(json.loads(a.json)) if a.json else old
     texto = CONF.read_text() if CONF.exists() else ""
     had_comp = "name = comp " in texto if texto else has_comp()
-    # tipos de filtro de la configuración en uso (si cambian hay que reiniciar el servicio)
-    habia = [texto.split(f"name = b{i}_l label = bq_", 1)[1].split()[0] if f"name = b{i}_l label = bq_" in texto
-             else "peaking" for i in range(10)]
+    vieja = bool(texto) and "label = mixer" not in texto    # configuración anterior (un tipo fijo por filtro)
     save(state)
     print(json.dumps({"comp": has_comp()}))
     if a.command == "write":
@@ -309,7 +308,7 @@ def main(argv=None):
     # Encender y apagar se hace en caliente (apagado = filtro transparente): el audio no cambia de ruta, sin corte.
     # Solo se arranca el servicio si no estaba corriendo (p. ej. la primera vez, o con la versión anterior, que lo
     # detenía al apagar).
-    if had_comp != has_comp() or (texto and habia != tipos(state)):
+    if had_comp != has_comp() or vieja:
         ok = systemctl("restart", SERVICE)
     elif apply_live(state):
         ok = True

@@ -75,6 +75,7 @@ DEFECTO = {
     "pausar_en_llamada": True,  # pausa la música de la laptop al sonar el celular
     "luna_llamadas": True,      # Luna dice quién llama
     "audio_pantalla": False,    # scrcpy con el audio del celular
+    "fotos_ocultas": [],        # carpetas de fotos que no se muestran (ruta relativa al celular)
 }
 
 
@@ -904,14 +905,52 @@ class Pozol:
 
     @staticmethod
     def raices(punto):
-        """KDE Connect de Android expone cada almacenamiento como subcarpeta («Almacenamiento interno», «Tarjeta SD»…)
-        cuando hay varios, o directamente si hay uno. Devuelve las carpetas que contienen DCIM o Pictures."""
-        candidatas = [punto]
-        try:
-            candidatas += sorted(d for d in punto.iterdir() if d.is_dir() and not d.name.startswith("."))
-        except OSError:
-            pass
-        return [c for c in candidatas if (c / "DCIM").is_dir() or (c / "Pictures").is_dir()]
+        """Carpetas del celular que contienen DCIM o Pictures. Según la versión, KDE Connect expone el almacenamiento
+        directamente, como subcarpeta («Almacenamiento interno», «Tarjeta SD»…) o desde la raíz de Android
+        (/storage/emulated/0). Android no deja listar /storage/emulated, así que esas rutas se prueban directo."""
+        vistas, salida = set(), []
+        def probar(c):
+            try:
+                clave = str(c.resolve())
+                if clave in vistas or not c.is_dir():
+                    return
+                vistas.add(clave)
+                if (c / "DCIM").is_dir() or (c / "Pictures").is_dir():
+                    salida.append(c)
+            except OSError:
+                pass
+        def hijas(c):
+            try:
+                return sorted(d for d in c.iterdir() if not d.name.startswith(".") and d.is_dir())
+            except OSError:
+                return []
+        for rel in ("", "storage/emulated/0", "sdcard", "storage/self/primary"):
+            probar(punto / rel if rel else punto)
+        for d in hijas(punto):                       # almacenamientos como subcarpetas
+            probar(d)
+            probar(d / "emulated" / "0")
+            for e in hijas(d)[:12]:                   # /storage/XXXX-XXXX (tarjeta SD)
+                probar(e)
+        return salida
+
+    @staticmethod
+    def carpetas_fotos(punto, raices):
+        """DCIM, Pictures y sus subcarpetas (Camera, Screenshots, WhatsApp…): [(clave, nombre, ruta)]."""
+        r = []
+        for raiz in raices:
+            for base in ("DCIM", "Pictures"):
+                b = raiz / base
+                if not b.is_dir():
+                    continue
+                try:
+                    subs = sorted(d for d in b.iterdir() if not d.name.startswith(".") and d.is_dir())
+                except OSError:
+                    subs = []
+                for c in [b] + subs:
+                    clave = str(c.relative_to(punto))
+                    nombre = str(c.relative_to(raiz)) if len(raices) == 1 else f"{raiz.name}/{c.relative_to(raiz)}"
+                    r.append((clave, nombre, c))
+        return r
 
     def fotos(self, cuantas=48):
         punto = self.montar()
@@ -924,22 +963,31 @@ class Pozol:
             raise RuntimeError(f"Se abrieron los archivos del celular, pero no encontré DCIM ni Pictures (hay: {hay}). "
                                "En KDE Connect del celular, en «Exponer el sistema de archivos», agrega el "
                                "almacenamiento interno.")
-        carpetas = [raiz / c for raiz in raices
-                    for c in ("DCIM/Camera", "Pictures/Screenshots", "DCIM/Screenshots", "Pictures")]
-        vistas = DATOS / "miniaturas"
-        vistas.mkdir(exist_ok=True)
-        archivos = []
-        for c in carpetas:
+        ocultas = set(ajustes().get("fotos_ocultas") or [])
+        archivos, carpetas = [], []
+        for clave, nombre, c in self.carpetas_fotos(punto, raices):
+            n = 0
             try:
-                for f in c.iterdir():
-                    if f.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".heic"):
-                        archivos.append((f.stat().st_mtime, f, "captura" if "Screenshot" in str(c) else "camara"))
+                with os.scandir(c) as it:
+                    for f in it:
+                        if f.name.startswith(".") or os.path.splitext(f.name)[1].lower() not in \
+                                (".jpg", ".jpeg", ".png", ".webp", ".heic"):
+                            continue
+                        n += 1
+                        if clave not in ocultas:
+                            archivos.append((f.stat().st_mtime, Path(f.path),
+                                             "captura" if "screenshot" in clave.lower() else "camara"))
             except OSError:
                 continue
+            if n:
+                carpetas.append({"clave": clave, "nombre": nombre, "n": n, "visible": clave not in ocultas})
+        vistas = DATOS / "miniaturas"
+        vistas.mkdir(exist_ok=True)
         archivos.sort(reverse=True)
         if not archivos:
-            self.emitir({"t": "aviso", "texto": "No hay fotos en DCIM/Camera ni en las capturas del celular.",
-                         "simbolo": "photo_library"})
+            self.emitir({"t": "aviso", "simbolo": "photo_library", "texto":
+                         "Todas las carpetas de fotos están ocultas." if carpetas else
+                         "No encontré fotos en DCIM ni en Pictures del celular."})
         r = []
         for mtime, f, tipo in archivos[:cuantas]:
             mini = vistas / (hashlib.sha1(f"{f}{mtime}".encode()).hexdigest()[:16] + ".jpg")
@@ -950,7 +998,7 @@ class Pozol:
             r.append({"ruta": str(f), "mini": str(mini), "fecha": int(mtime), "tipo": tipo, "nombre": f.name})
         nueva = r and self.fotos_cache and r[0]["ruta"] != self.fotos_cache[0]["ruta"] and r[0]["tipo"] == "captura"
         self.fotos_cache = r
-        self.emitir({"t": "fotos", "fotos": r})
+        self.emitir({"t": "fotos", "fotos": r, "carpetas": carpetas})
         if nueva:
             self.emitir({"t": "aviso", "texto": "Nueva captura del celular", "simbolo": "screenshot", "ruta": r[0]["ruta"]})
 
@@ -1189,6 +1237,14 @@ class Pozol:
         elif t == "sms_nuevo":
             self.sms_nuevo(m["numero"], m["texto"])
         elif t == "fotos":
+            threading.Thread(target=self._seguro, args=(self.fotos,), daemon=True).start()
+        elif t == "fotos_carpeta":                    # mostrar u ocultar una carpeta de fotos
+            a = ajustes()
+            ocultas = [c for c in a.get("fotos_ocultas") or [] if c != m["clave"]]
+            if not m.get("visible", True):
+                ocultas.append(m["clave"])
+            a["fotos_ocultas"] = ocultas
+            guardar_ajustes(a)
             threading.Thread(target=self._seguro, args=(self.fotos,), daemon=True).start()
         elif t == "archivos":
             threading.Thread(target=self._seguro, args=(self.archivos, m.get("ruta", "")), daemon=True).start()

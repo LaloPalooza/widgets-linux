@@ -38,15 +38,15 @@ def balanced(text):
 
 calls = run(on=True, preset="Rock", gains=presets["Rock"])
 conf = eq.CONF.read_text()
-assert conf.count("bq_peaking") == 20 and "label = sc4" in conf and balanced(conf)
+assert conf.count("bq_peaking") == 20 and conf.count("label = mixer") == 20 and "label = sc4" in conf and balanced(conf)
 assert "pw-cli set-param 77 Props" in calls and '"comp:Ratio (1:n)" 1' in calls  # compresor en bypass
 assert '"comp:Threshold level (dB)" -18' in run(comp={"on": True, "threshold": -18})
 # Apagar y encender: en caliente (filtro transparente), sin systemctl: el audio no cambia de ruta (sin corte)
 calls = run(on=True, gains=presets["Rock"], power=False)
-assert "systemctl" not in calls and '"b0_l:Gain" 0' in calls and '"comp:Ratio (1:n)" 1' in calls, calls
+assert "systemctl" not in calls and '"b0_peaking_l:Gain" 0' in calls and '"comp:Ratio (1:n)" 1' in calls, calls[:300]
 assert "systemctl" not in run(desk=False)
 calls = run(power=True)
-assert "systemctl" not in calls and f'"b0_l:Gain" {round(presets["Rock"][0], 2)}' in calls, calls
+assert "systemctl" not in calls and f'"b0_peaking_l:Gain" {round(presets["Rock"][0], 2)}' in calls, calls[:300]
 # Filtro sin correr (primera vez, o la versión anterior lo detuvo al apagar): se arranca
 (fake / "pw-dump").write_text(f'#!/bin/sh\necho pw-dump >> {log}\necho "[]"\n')
 run(power=False)
@@ -56,21 +56,28 @@ assert "systemctl" not in run(power=False)               # apagado y sin correr:
 (fake / "sc4_1882.so").unlink()
 assert "systemctl --user restart lalo-eq" in run()
 conf = eq.CONF.read_text()
-assert "sc4" not in conf and balanced(conf) and "b9_r:Out" in conf
+assert "sc4" not in conf and balanced(conf) and "m9_r:Out" in conf
 off = eq.controls(eq.clean({"on": False, "gains": [12] * 10}), False)
-assert all(v == (1 if k.endswith("Mult") else 0) for k, v in off.items() if not k.endswith(("Freq", "Q")))
-# Modo paramétrico: frecuencia/Q/ganancia en caliente; cambiar el tipo de un filtro reinicia el servicio
+assert all(v == (1 if k.endswith(("Mult", "Gain 1")) else 0) for k, v in off.items() if not k.endswith(("Freq", "Q")))
+# Modo paramétrico: todo en caliente (también modo y tipo: 7 tipos en paralelo + mezclador por filtro)
 param = eq.clean({})["param"]
 param[4].update(freq=600, q=2.5, gain=-6)
-calls = run(on=True, modo="parametrico", param=param, comp={})
+calls = run(on=True, power=True, modo="parametrico", param=param, comp={})
 conf = eq.CONF.read_text()
-assert "systemctl --user restart lalo-eq" in calls and "bq_highpass" in conf and "bq_lowshelf" in conf, calls
-assert balanced(conf) and conf.count("label = bq_") == 20
+assert "systemctl" not in calls and "bq_highpass" in conf and "bq_lowshelf" in conf, calls
+assert balanced(conf) and conf.count("label = bq_") == 140 and conf.count("label = mixer") == 20
+assert '"b4_peaking_l:Gain" -6' in calls and '"m4_l:Gain 1" 1.0' in calls and '"m0_l:Gain 5" 0.0' in calls, calls[:300]
+# configuración vieja (un tipo fijo por filtro): se reinicia una sola vez
+eq.CONF.write_text(conf.replace("label = mixer", "label = linear"))
+assert "systemctl --user restart lalo-eq" in run(on=True, modo="parametrico", param=param)
+assert "systemctl" not in run(on=True, modo="parametrico", param=param)
 param[4].update(freq=700)
 calls = run(on=True, modo="parametrico", param=param)
-assert "systemctl" not in calls and '"b4_l:Freq" 700.0' in calls and '"b4_l:Q" 2.5' in calls, calls
+assert "systemctl" not in calls and '"b4_notch_l:Freq" 700.0' in calls and '"b4_peaking_l:Q" 2.5' in calls, calls[:300]
 param[4]["tipo"] = "notch"
-assert "systemctl --user restart lalo-eq" in run(on=True, modo="parametrico", param=param)
+calls = run(on=True, modo="parametrico", param=param)
+assert "systemctl" not in calls and '"m4_l:Gain 6" 1.0' in calls and '"m4_l:Gain 1" 0.0' in calls, calls[:300]
+assert "systemctl" not in run(on=True, modo="grafico")
 # Pasa-altos/bajos apagados = fuera del rango audible; respuesta plana con todo en 0
 st = eq.clean({"on": True, "modo": "parametrico"})
 flat = max(abs(eq.response_db(None, 20 * 1000 ** (i / 200), eq.filtros(st))) for i in range(201))

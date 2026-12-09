@@ -45,6 +45,7 @@ ShellRoot {
     property int hiloAbierto: -1
     property var mensajes: []
     property var fotos: []
+    property var carpetasFotos: []           // [{clave, nombre, n, visible}]
     property bool cargandoFotos: false
     property var archivos: ({ ruta: "", raiz: "", entradas: [] })
     property bool cargandoArchivos: false
@@ -72,7 +73,7 @@ ShellRoot {
         case "portapapeles": items = m.items; break
         case "sms_hilos": hilos = m.hilos; break
         case "sms_hilo": if (m.hilo === hiloAbierto) mensajes = m.mensajes; break
-        case "fotos": fotos = m.fotos; cargandoFotos = false; break
+        case "fotos": fotos = m.fotos; carpetasFotos = m.carpetas ?? []; cargandoFotos = false; break
         case "archivos": archivos = m; cargandoArchivos = false; break
         case "aviso": avisar(m.texto, m.simbolo === "error"); cargandoFotos = cargandoArchivos = false; break
         }
@@ -407,7 +408,23 @@ ShellRoot {
                             Boton { simbolo: "refresh"; texto: "Actualizar"; enabled: root.enLinea
                                     onClicked: { root.cargandoFotos = true; root.enviar({ t: "fotos" }) } }
                         }
-                        Parrafo { text: "Cámara y capturas de pantalla. Arrastra una foto al escritorio o a otra app; doble clic la abre." }
+                        Parrafo { text: "Elige qué carpetas mostrar. Arrastra una foto al escritorio o a otra app; doble clic la abre." }
+                        Flow {          // carpetas de DCIM y Pictures: clic para mostrar u ocultar
+                            Layout.fillWidth: true
+                            visible: root.carpetasFotos.length > 0
+                            spacing: 6
+                            Repeater {
+                                model: root.carpetasFotos
+                                delegate: Boton {
+                                    required property var modelData
+                                    activo: modelData.visible
+                                    simbolo: modelData.visible ? "check" : "visibility_off"
+                                    texto: modelData.nombre + " · " + modelData.n
+                                    onClicked: { root.cargandoFotos = true
+                                                 root.enviar({ t: "fotos_carpeta", clave: modelData.clave, visible: !modelData.visible }) }
+                                }
+                            }
+                        }
                         GridView {
                             id: rejilla
                             Layout.fillWidth: true
