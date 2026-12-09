@@ -461,7 +461,7 @@ ShellRoot {
                             }
                             Vacio { visible: rejilla.count === 0; simbolo: root.cargandoFotos ? "hourglass_top" : "photo_library"
                                     texto: root.cargandoFotos ? "Abriendo las fotos del celular…" : root.enLinea
-                                           ? "Pulsa «Actualizar». La primera vez el celular pide permiso de archivos en KDE Connect."
+                                           ? "Pulsa «Actualizar». Antes, en el celular: KDE Connect → tu laptop → ⋮ → Ajustes de plugins → «Exponer el sistema de archivos» activado (Android pide «Acceso a todos los archivos»)."
                                            : "Celular desconectado" }
                         }
                     }

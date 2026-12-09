@@ -658,3 +658,11 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   no estaba a la vista, pasa al espacio «minimizadas» (Super+Alt+N) sin quitar el foco de donde estabas (`spotify.py
   _ocultar`, en segundo plano). Probado con un `hyprctl` falso (solo oculta la ventana nueva; no toca la que ya estaba a
   la vista ni la minimizada) y `prueba_spotify.sh` / `prueba_spotify_entrar.sh`: OK. Sin probar en Hyprland real.
+
+## PozolPhone: «Fotos recientes» no hacía nada (9 dic 2026)
+- Probable causa: KDE Connect de Android expone cada almacenamiento como subcarpeta del punto de montaje («Almacenamiento
+  interno»…); se buscaba `DCIM/Camera` en la raíz → lista vacía sin aviso. Ahora busca en la raíz y en sus subcarpetas
+  (probado con carpetas falsas: un almacenamiento directo, varios en subcarpetas, ninguno). Además avisa en claro si falta
+  `sshfs`, si el plugin «Exponer el sistema de archivos» está apagado en el celular (`hasPlugin`), el error de montaje
+  (`getMountError`) o si no hay fotos. El texto de la vista ya no dice que el celular pide permiso solo (no lo hace:
+  se activa en la app del celular). Sin probar con el Honor real.

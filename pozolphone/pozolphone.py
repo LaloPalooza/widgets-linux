@@ -882,13 +882,50 @@ class Pozol:
 
     # -- fotos y archivos (SFTP de KDE Connect)
     def montar(self):
+        if not shutil.which("sshfs"):
+            raise RuntimeError("Falta sshfs en la laptop: sudo pacman -S --needed sshfs")
+        try:
+            con_plugin = self.dispositivo_llamar("", "", "hasPlugin", "s", "kdeconnect_sftp")
+        except RuntimeError:
+            con_plugin = True                   # versión de KDE Connect sin hasPlugin: se intenta igual
+        if not con_plugin:
+            raise RuntimeError("En el celular, abre KDE Connect → tu laptop → ⋮ → Ajustes de plugins y activa "
+                               "«Exponer el sistema de archivos» (o «Navegar por archivos»); Android pedirá "
+                               "«Acceso a todos los archivos»: permítelo.")
         if not self.dispositivo_llamar("/sftp", ".sftp", "mountAndWait", timeout=30):
-            raise RuntimeError("El celular no dejó montar sus archivos (¿permiso de archivos en KDE Connect?)")
+            try:
+                detalle = self.dispositivo_llamar("/sftp", ".sftp", "getMountError") or ""
+            except RuntimeError:
+                detalle = ""
+            raise RuntimeError("El celular no dejó abrir sus archivos" + (f": {detalle}" if detalle else "") +
+                               ". En el celular: KDE Connect → Ajustes de plugins → «Exponer el sistema de archivos» "
+                               "activado, y en Android, permiso de «Acceso a todos los archivos» para KDE Connect.")
         return Path(self.dispositivo_llamar("/sftp", ".sftp", "mountPoint"))
 
+    @staticmethod
+    def raices(punto):
+        """KDE Connect de Android expone cada almacenamiento como subcarpeta («Almacenamiento interno», «Tarjeta SD»…)
+        cuando hay varios, o directamente si hay uno. Devuelve las carpetas que contienen DCIM o Pictures."""
+        candidatas = [punto]
+        try:
+            candidatas += sorted(d for d in punto.iterdir() if d.is_dir() and not d.name.startswith("."))
+        except OSError:
+            pass
+        return [c for c in candidatas if (c / "DCIM").is_dir() or (c / "Pictures").is_dir()]
+
     def fotos(self, cuantas=48):
-        raiz = self.montar()
-        carpetas = [raiz / c for c in ("DCIM/Camera", "Pictures/Screenshots", "DCIM/Screenshots", "Pictures")]
+        punto = self.montar()
+        raices = self.raices(punto)
+        if not raices:
+            try:
+                hay = ", ".join(sorted(d.name for d in punto.iterdir())[:8]) or "nada"
+            except OSError as e:
+                hay = f"no se pudo leer ({e.strerror})"
+            raise RuntimeError(f"Se abrieron los archivos del celular, pero no encontré DCIM ni Pictures (hay: {hay}). "
+                               "En KDE Connect del celular, en «Exponer el sistema de archivos», agrega el "
+                               "almacenamiento interno.")
+        carpetas = [raiz / c for raiz in raices
+                    for c in ("DCIM/Camera", "Pictures/Screenshots", "DCIM/Screenshots", "Pictures")]
         vistas = DATOS / "miniaturas"
         vistas.mkdir(exist_ok=True)
         archivos = []
@@ -900,6 +937,9 @@ class Pozol:
             except OSError:
                 continue
         archivos.sort(reverse=True)
+        if not archivos:
+            self.emitir({"t": "aviso", "texto": "No hay fotos en DCIM/Camera ni en las capturas del celular.",
+                         "simbolo": "photo_library"})
         r = []
         for mtime, f, tipo in archivos[:cuantas]:
             mini = vistas / (hashlib.sha1(f"{f}{mtime}".encode()).hexdigest()[:16] + ".jpg")
