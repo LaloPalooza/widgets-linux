@@ -47,6 +47,8 @@ Item {
     LiquidPopup {
         id: popup
         open: root.open
+        cerrarFuera: root.open
+        onClicFuera: root.open = false
         anchorItem: root
         ns: "quickshell:lalo-fotos"
         teclado: WlrKeyboardFocus.OnDemand

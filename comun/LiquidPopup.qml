@@ -7,6 +7,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 // Ventana que "gotea" desde la barra. La usan el ecualizador y el menú multimedia.
 // El contenido debe tener tamaño implícito y las propiedades "shown" y "busy".
@@ -21,6 +22,20 @@ LazyLoader {
     readonly property bool bottom: Config.options.bar.bottom
     readonly property bool hovered: item?.hovered ?? false
     readonly property bool busy: item?.busy ?? false
+    // Abierto con clic: se cierra al hacer clic fuera (en otra ventana, el escritorio o al abrir otro globo). El dueño
+    // pone cerrarFuera y en clicFuera() cambia su «open» a false. La barra queda dentro del enganche para que su botón
+    // siga alternando sin que el globo se cierre y se vuelva a abrir con el mismo clic.
+    property bool cerrarFuera: false
+    signal clicFuera()
+    readonly property bool enganchado: open && cerrarFuera
+    // (Un Connections dentro del LazyLoader no se activa: el anterior se cierra con una llamada directa)
+    onEnganchadoChanged: {
+        const previo = Globos.abierto
+        if (enganchado) {
+            Globos.abierto = root
+            if (previo && previo !== root && previo.enganchado) previo.clicFuera()
+        } else if (previo === root) Globos.abierto = null
+    }
 
     onOpenChanged: if (open) active = true
     Component.onCompleted: if (open) active = true
@@ -51,6 +66,12 @@ LazyLoader {
         implicitHeight: bodyHeight + belly
         margins { top: popup.edge; bottom: popup.edge }
         mask: Region { item: holder }
+
+        HyprlandFocusGrab {
+            active: root.enganchado && popup.visible
+            windows: [popup, root.anchorItem?.QsWindow.window].filter(w => !!w)
+            onCleared: if (root.enganchado) root.clicFuera()
+        }
 
         function locate() {
             const total = screen?.width ?? 1920

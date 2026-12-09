@@ -31,6 +31,8 @@ Scope {
     LiquidPopup {
         id: popup
         open: GlobalStates.mediaControlsOpen
+        cerrarFuera: GlobalStates.mediaControlsOpen
+        onClicFuera: root.show(false)
         anchorItem: MediaState.anchor
         ns: "quickshell:lalo-media"
         content: Component { MediaView {} }

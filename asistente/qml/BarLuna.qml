@@ -68,6 +68,8 @@ Item {
     LiquidPopup {
         id: popup
         open: root.open
+        cerrarFuera: root.open && !root.porVoz
+        onClicFuera: root.open = false
         anchorItem: root
         ns: "quickshell:lalo-luna"
         teclado: WlrKeyboardFocus.OnDemand

@@ -5,6 +5,7 @@ import qs.modules.ii.lalo
 import qs.modules.common
 import qs.modules.common.widgets
 import QtQuick
+import Quickshell.Wayland
 
 // Globo de ajustes en la barra. Se abre con clic.
 Item {
@@ -51,6 +52,9 @@ Item {
         open: root.open
         anchorItem: root
         ns: "quickshell:lalo-ajustes"
+        teclado: WlrKeyboardFocus.OnDemand        // campos de texto (Client ID de Spotify, fuentes de noticias…)
+        cerrarFuera: root.open
+        onClicFuera: root.open = false
         content: Component { AjustesPanel { framed: false } }
     }
 }

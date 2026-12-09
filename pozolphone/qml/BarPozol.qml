@@ -86,6 +86,8 @@ Item {
     LiquidPopup {
         id: popup
         open: root.open
+        cerrarFuera: root.fijo
+        onClicFuera: root.open = false
         anchorItem: root
         ns: "quickshell:lalo-pozolphone"
         teclado: WlrKeyboardFocus.OnDemand

@@ -55,6 +55,8 @@ Item {
     LiquidPopup {
         id: popup
         open: root.open
+        cerrarFuera: root.fijo
+        onClicFuera: root.open = false
         anchorItem: root
         ns: "quickshell:lalo-spotify"
         teclado: WlrKeyboardFocus.OnDemand

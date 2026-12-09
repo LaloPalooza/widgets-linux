@@ -617,3 +617,19 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   combinaciones de módulos que tocan ese archivo, y de punta a punta en una carpeta desechable. OK. `prueba_instalador.py` OK.
 - Sin probar: `hyprctl reload` con la configuración Lua real (que Hyprland tome las reglas nuevas sin cerrar sesión),
   el cambio de carga real en la ZBook y la ASUS. La app de fondos (videos y shaders) no sigue este interruptor.
+
+## Barra: pegar el Client ID de Spotify y globos que no se cerraban (9 dic 2026, end-4 real en sway)
+- Reportado por Lalo: en Ajustes → Spotify no se podía pegar el Client ID. Causa: el globo de Ajustes es una capa sin
+  teclado (`WlrKeyboardFocus.None`). Ahora `OnDemand`. Reproducido con clic en el campo + Ctrl+V: antes queda vacío,
+  después se pega y se guarda en `spotify.json` (`pruebas-nube/barra-globos/01-client-id-antes-despues.png`).
+  Lo mismo valía para cualquier campo de texto dentro de Ajustes.
+- Reportado: algunos globos no se ocultaban al hacer clic en otra parte. Los que se abren con clic (Ajustes, Fotos,
+  Luna, Spotify y PozolPhone fijados, multimedia) solo se cerraban con su botón o al entrar y salir con el ratón.
+  Ahora `LiquidPopup` usa `HyprlandFocusGrab` (como end-4) con la barra dentro del enganche: un clic fuera lo cierra
+  y el botón sigue alternando. Además, abrir otro globo cierra el anterior (`comun/Globos.qml`): probado, Ajustes ↔
+  Spotify (`02-abrir-otro-globo-cierra-el-anterior.jpg`).
+- Corregido al probar: un `Connections` dentro del `LazyLoader` de `LiquidPopup` nunca se activaba; se usa una llamada
+  directa al globo anterior.
+- Sin probar: el cierre con clic fuera (sway no tiene el protocolo `hyprland_focus_grab_v1`; Quickshell lo avisa y no
+  hace nada), y que el enganche no robe el teclado a otras ventanas en Hyprland real (solo se activa con globos abiertos
+  con clic).
