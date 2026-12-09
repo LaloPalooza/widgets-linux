@@ -59,7 +59,7 @@ conf = eq.CONF.read_text()
 assert "sc4" not in conf and balanced(conf) and "b9_r:Out" in conf
 off = eq.controls(eq.clean({"on": False, "gains": [12] * 10}), False)
 assert all(v == (1 if k.endswith("Mult") else 0) for k, v in off.items())
-assert eq.clean({"gains": [99, -99, "nan"]})["gains"][:3] == [12, -12, 0]
+assert eq.clean({"gains": [99, -99, "nan"]})["gains"][:3] == [18, -18, 0]
 assert eq.clean({"comp": {"ratio": 999, "attack": "x"}})["comp"]["ratio"] == 20
 eq.STATE.write_text("basura")
 assert eq.load()["preset"] == "Flat"

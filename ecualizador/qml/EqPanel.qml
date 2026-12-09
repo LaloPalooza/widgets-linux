@@ -356,8 +356,8 @@ Rectangle {
                 delegate: Item {
                     id: band
                     required property int index
-                    property real level: root.shown ? (EqState.gains[index] ?? 0) : -12
-                    readonly property real knobY: 7 + (12 - level) / 24 * (bands.trackHeight - 14)
+                    property real level: root.shown ? (EqState.gains[index] ?? 0) : -18
+                    readonly property real knobY: 7 + (18 - level) / 36 * (bands.trackHeight - 14)
                     x: index * bands.slot
                     width: bands.slot
                     height: bands.height
@@ -407,7 +407,7 @@ Rectangle {
                         height: bands.trackHeight
                         preventStealing: true
                         cursorShape: Qt.PointingHandCursor
-                        function pick(y) { EqState.setGain(band.index, 12 - (y - 7) / (height - 14) * 24) }
+                        function pick(y) { EqState.setGain(band.index, 18 - (y - 7) / (height - 14) * 36) }
                         onPressedChanged: bands.busy += pressed ? 1 : -1
                         onPressed: event => pick(event.y)
                         onPositionChanged: event => { if (pressed) pick(event.y) }

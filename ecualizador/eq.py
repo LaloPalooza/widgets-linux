@@ -17,7 +17,7 @@ from pathlib import Path
 
 FREQS = [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 Q = 1.41          # ~1 octava por banda
-LIMIT = 12.0      # dB
+LIMIT = 18.0      # dB (más dB con el mismo recorrido)
 RATE = 48000
 NODE = "effect_input.lalo_eq"
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")

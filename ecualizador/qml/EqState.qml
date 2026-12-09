@@ -44,7 +44,7 @@ Singleton {
 
     function setGain(index, value) {
         const next = gains.slice()
-        next[index] = Math.round(Math.max(-12, Math.min(12, value)) * 2) / 2
+        next[index] = Math.round(Math.max(-18, Math.min(18, value)) * 2) / 2
         gains = next
         preset = "Manual"
         active = true
