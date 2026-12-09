@@ -163,7 +163,9 @@ def response_db(gains, f, bands=None):
     return total
 
 
-def controls(state, compressor=None):
+def controls(state, compressor=None, completo=False):
+    """Valores de los controles del filtro. En vivo solo hace falta el nodo activo de cada banda y su mezclador
+    (los demás tipos no suenan); completo=True da todos, para escribir la configuración."""
     compressor = has_comp() if compressor is None else compressor
     # Apagado (power) = transparente: el filtro sigue en la ruta del audio (cambiarla causa un corte)
     mult = 1.0      # sin atenuación previa: subir o bajar una banda no cambia el volumen de las demás
@@ -180,9 +182,10 @@ def controls(state, compressor=None):
                                f"b{i}_{side}:Gain": round(g, 2)})
                 continue
             for k, tipo in enumerate(TIPOS):         # los 7 tipos con los mismos valores; el mezclador elige uno
-                values.update({f"b{i}_{tipo}_{side}:Freq": round(f, 1), f"b{i}_{tipo}_{side}:Q": round(q, 3),
-                               f"b{i}_{tipo}_{side}:Gain": round(g, 2) if tipo == t else 0.0,
-                               f"m{i}_{side}:Gain {k + 1}": 1.0 if tipo == t else 0.0})
+                if completo or tipo == t:
+                    values.update({f"b{i}_{tipo}_{side}:Freq": round(f, 1), f"b{i}_{tipo}_{side}:Q": round(q, 3),
+                                   f"b{i}_{tipo}_{side}:Gain": round(g, 2) if tipo == t else 0.0})
+                values[f"m{i}_{side}:Gain {k + 1}"] = 1.0 if tipo == t else 0.0
     if compressor:
         c = state["comp"]
         for key, (port, *_rest) in COMP.items():
@@ -195,7 +198,7 @@ def controls(state, compressor=None):
 
 def render_conf(state):
     compressor = has_comp()
-    v = controls(state, compressor)
+    v = controls(state, compressor, completo=True)
     nodes, links = [], []
     for side in "lr":
         nodes.append(f'{{ type = builtin name = pre_{side} label = linear control = '
@@ -363,9 +366,16 @@ def apply_live(state, dump=None):
         node = find_node(dump if dump is not None else pw_dump())
         if node is None:
             return False
-        params = " ".join(f'"{k}" {v}' for k, v in controls(state).items())
-        subprocess.run(["pw-cli", "set-param", str(node), "Props", f"{{ params = [ {params} ] }}"],
-                       capture_output=True, timeout=8, check=True)
+        # En bloques: pw-cli de algunas versiones arma el mensaje en un búfer fijo (~4 KB) y rechaza uno más grande
+        # (el grafo con mezcladores tiene cientos de controles; así el ecualizador dejaba de cambiar el sonido).
+        items = list(controls(state).items())
+        for n in range(0, len(items), 40):
+            params = " ".join(f'"{k}" {v}' for k, v in items[n:n + 40])
+            r = subprocess.run(["pw-cli", "set-param", str(node), "Props", f"{{ params = [ {params} ] }}"],
+                               capture_output=True, text=True, timeout=8)
+            if r.returncode != 0 or "rror" in (r.stdout + r.stderr):
+                registrar("pw-cli falló: " + (r.stderr or r.stdout).strip()[:200])
+                return False
         return True
     except (OSError, ValueError, subprocess.SubprocessError):
         return False

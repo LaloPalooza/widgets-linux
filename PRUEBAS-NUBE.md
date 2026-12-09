@@ -717,3 +717,11 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   antes (un filtro fijo por banda; cambiar tipo o modo reinicia). Probado forzando `eq-simple` con mpv: plano, +12 dB a
   1 kHz, pasa altos (63 Hz a -89 dB) y pasa bajos ecualizan. Ya no se reinicia en bucle si los valores leídos no coinciden
   (solo se registra). `eq.py diagnostico` muestra el grafo en uso y la versión de PipeWire.
+
+## Ecualizador: los cambios no llegaban al filtro (9 dic 2026)
+- Registro de la laptop (journalctl): `lalo-eq` corre sin errores y procesa audio (1 min de CPU en 53 min), pero no
+  ecualiza. Causa probable: `apply_live` mandaba ~900 controles en un solo `pw-cli set-param` (~14 KB); algunas versiones
+  de pw-cli arman el mensaje en un búfer fijo y lo rechazan. Antes eran ~60 (~2 KB).
+- Ahora solo se mandan el nodo activo de cada banda y su mezclador (~200 controles), en bloques de 40 (< 3 KB por
+  llamada); si pw-cli falla queda en `~/.cache/lalo-widgets/eq.log`. Contenedor: plano, +12 dB a 1 kHz, pasa altos
+  (63 Hz a -88 dB), pasa bajos y regreso, con el mismo pid y mpv sonando. Sin confirmar en la laptop.

@@ -82,7 +82,10 @@ assert "systemctl --user restart lalo-eq" in run(on=True, modo="parametrico", pa
 assert "systemctl" not in run(on=True, modo="parametrico", param=param)
 param[4].update(freq=700)
 calls = run(on=True, modo="parametrico", param=param)
-assert "systemctl" not in calls and '"b4_notch_l:Freq" 700.0' in calls and '"b4_peaking_l:Q" 2.5' in calls, calls[:300]
+assert "systemctl" not in calls and '"b4_peaking_l:Freq" 700.0' in calls and '"b4_peaking_l:Q" 2.5' in calls, calls[:300]
+# pw-cli en bloques pequeños (algunas versiones rechazan mensajes de más de ~4 KB)
+assert all(len(l) < 3000 for l in calls.splitlines() if l.startswith("pw-cli")), max(map(len, calls.splitlines()))
+assert '"b4_notch_l:Freq"' not in calls                        # los tipos que no suenan no se mandan
 param[4]["tipo"] = "notch"
 calls = run(on=True, modo="parametrico", param=param)
 assert "systemctl" not in calls and '"m4_l:Gain 6" 1.0' in calls and '"m4_l:Gain 1" 0.0' in calls, calls[:300]
