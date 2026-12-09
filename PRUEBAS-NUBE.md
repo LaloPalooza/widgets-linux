@@ -651,3 +651,10 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Sin probar en la laptop: la causa del volumen más bajo no se pudo ver. Candidatas: la versión anterior del módulo
   (atenuaba toda la señal según la banda más alta; se quitó el 5 dic), un volumen menor guardado por WirePlumber para
   los nodos del ecualizador (ahora se fija al 100 % y no se restaura), o la propia curva o el compresor.
+
+## Spotify: el desplegable abría la app completa (9 dic 2026)
+- Causa: al reproducir, si Spotify no corría se lanzaba con `--minimized` (la app de Linux no lo respeta) y, sin Premium,
+  `playerctl open` (OpenUri) trae la ventana al frente. Ahora, si la ventana aparece por una orden del desplegable y antes
+  no estaba a la vista, pasa al espacio «minimizadas» (Super+Alt+N) sin quitar el foco de donde estabas (`spotify.py
+  _ocultar`, en segundo plano). Probado con un `hyprctl` falso (solo oculta la ventana nueva; no toca la que ya estaba a
+  la vista ni la minimizada) y `prueba_spotify.sh` / `prueba_spotify_entrar.sh`: OK. Sin probar en Hyprland real.

@@ -271,7 +271,61 @@ def spotify_abierto():
     return subprocess.run(["playerctl", "-p", "spotify", "status"], capture_output=True).returncode == 0
 
 
+def _hypr(*args):
+    try:
+        return subprocess.run(["hyprctl", *args], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def ventanas_spotify():
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or not shutil.which("hyprctl"):
+        return []
+    try:
+        return [c for c in json.loads(_hypr("clients", "-j") or "[]")
+                if "spotify" in ((c.get("class") or "") + (c.get("initialClass") or "")).lower()]
+    except ValueError:
+        return []
+
+
+def visibles_spotify():
+    return [c["address"] for c in ventanas_spotify() if not c["workspace"]["name"].startswith("special:")]
+
+
+def en_segundo_plano(antes):
+    """Lo que se haga desde el desplegable no debe mostrar la app: si su ventana aparece (al abrirla, o porque
+    OpenUri la trae al frente) y antes no estaba a la vista, pasa al espacio «minimizadas» (Super+Alt+N la muestra).
+    Corre aparte para no retrasar la respuesta."""
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        return
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "_ocultar", ",".join(antes)],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+
+
+def ocultar(antes="", espera="15"):
+    previas = set(filter(None, antes.split(",")))
+    fin = time.time() + float(espera)
+    while time.time() < fin:
+        for c in ventanas_spotify():
+            if c["address"] in previas or c["workspace"]["name"].startswith("special:"):
+                continue
+            try:
+                activa = json.loads(_hypr("activewindow", "-j") or "{}").get("address", "")
+            except ValueError:
+                activa = ""
+            _hypr("dispatch", f'hl.dsp.focus({{ window = "address:{c["address"]}" }})')
+            _hypr("dispatch", 'hl.dsp.window.move({ workspace = "special:minimizadas", follow = false })')
+            if activa and activa != c["address"]:
+                _hypr("dispatch", f'hl.dsp.focus({{ window = "address:{activa}" }})')
+            time.sleep(1.5)                 # Spotify a veces vuelve a mostrarse al terminar de cargar
+            previas.discard(c["address"])
+        time.sleep(0.3)
+    return {"ok": True}
+
+
 def abrir_spotify():
+    en_segundo_plano(visibles_spotify())
     for app in ("spotify", "spotify-launcher", "flatpak"):
         if shutil.which(app):
             cmd = ["flatpak", "run", "com.spotify.Client"] if app == "flatpak" else [app]
@@ -310,6 +364,8 @@ def mpris_abrir(uri):
     if not spotify_abierto():
         abrir_spotify()
         time.sleep(4)
+    else:
+        en_segundo_plano(visibles_spotify())
     r = subprocess.run(["playerctl", "-p", "spotify", "open", uri], capture_output=True)
     if r.returncode != 0:
         raise Error("No pude abrir la canción en Spotify (¿está abierto?)")
@@ -529,7 +585,8 @@ def salir_sesion():
 ORDENES = {"entrar": entrar, "salir": salir_sesion, "estado": estado, "fila": fila, "playlists": playlists,
            "playlist": playlist, "buscar": buscar, "reproducir": reproducir, "encolar": encolar,
            "saltar": lambda n: saltar(max(0, min(30, int(n)))), "agregar": agregar, "quitar": quitar,
-           "crear": crear, "gusta": gusta, "megusta": megusta, "aleatorio": aleatorio, "dispositivos": lambda: api("GET", "/me/player/devices")}
+           "crear": crear, "gusta": gusta, "megusta": megusta, "aleatorio": aleatorio, "dispositivos": lambda: api("GET", "/me/player/devices"),
+           "_ocultar": ocultar}
 
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] not in ORDENES:
