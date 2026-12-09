@@ -709,3 +709,11 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   al instante y queda en `fotos_ocultas`; doble clic abre la foto en un visor dentro de la app (`pruebas-nube/pozol-fotos/`).
   Caché en `~/.cache/lalo-widgets/pozolphone/` (miniaturas: 14 días o 150 MB; visor: 2 días o 300 MB), se limpia al
   arrancar y como mucho cada hora; la carpeta vieja de miniaturas en `~/.local/share` se vacía.
+
+## Ecualizador: respaldo con el grafo sencillo (9 dic 2026, contenedor)
+- Lalo: «ahora el ecualizador no ecualiza» tras la versión con mezcladores. Sin diagnóstico de la laptop todavía.
+  Sospecha: su PipeWire no carga el grafo de 140 biquads + mezcladores (en el contenedor, PipeWire 1.6.12, sí carga).
+- Ahora, si tras reiniciar no aparece el nodo, `eq.py` crea `~/.config/lalo-widgets/eq-simple` y vuelve al grafo de
+  antes (un filtro fijo por banda; cambiar tipo o modo reinicia). Probado forzando `eq-simple` con mpv: plano, +12 dB a
+  1 kHz, pasa altos (63 Hz a -89 dB) y pasa bajos ecualizan. Ya no se reinicia en bucle si los valores leídos no coinciden
+  (solo se registra). `eq.py diagnostico` muestra el grafo en uso y la versión de PipeWire.

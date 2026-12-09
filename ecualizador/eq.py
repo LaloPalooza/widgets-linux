@@ -33,6 +33,20 @@ CONF = CONFIG_HOME / "pipewire" / "lalo-eq.conf"
 SERVICE = "lalo-eq"
 LOG = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "lalo-widgets" / "eq.log"
 PROPIOS = (NODE, "effect_output.lalo_eq")
+# Si el filtro con mezcladores no arranca (p. ej. otra versión de PipeWire), se usa el grafo sencillo de antes:
+# un filtro fijo por banda; cambiar el tipo o el modo reinicia el servicio (corte breve).
+SIMPLE = STATE.with_name("eq-simple")
+
+
+def simple():
+    return SIMPLE.exists()
+
+
+def tipos(state):
+    """Tipo de cada nodo en el grafo sencillo (una banda apagada es campana: transparente con 0 dB)."""
+    if state.get("modo") != "parametrico":
+        return ["peaking"] * 10
+    return [b["tipo"] if b["on"] else "peaking" for b in state["param"]]
 LADSPA_DIRS = os.environ.get("LADSPA_PATH", "/usr/lib/ladspa:/usr/lib64/ladspa").split(":")
 # clave: (puerto del plugin, mínimo, máximo, valor inicial)
 COMP = {"threshold": ("Threshold level (dB)", -30, 0, -18),
@@ -157,6 +171,14 @@ def controls(state, compressor=None):
     for side in "lr":
         values[f"pre_{side}:Mult"] = mult
         for i, (t, f, q, g) in enumerate(filtros(state)):
+            if simple():                             # grafo sencillo: un nodo por banda con su tipo fijo
+                fijo = tipos(state)[i]
+                if t != fijo:                        # ecualizador apagado: llevar el filtro fuera de lo audible
+                    f, q, g = {"lowpass": (23000.0, 0.71), "highpass": (5.0, 0.71),
+                               "notch": (23000.0, 10.0)}.get(fijo, (f, q)) + (0.0,)
+                values.update({f"b{i}_{side}:Freq": round(f, 1), f"b{i}_{side}:Q": round(q, 3),
+                               f"b{i}_{side}:Gain": round(g, 2)})
+                continue
             for k, tipo in enumerate(TIPOS):         # los 7 tipos con los mismos valores; el mezclador elige uno
                 values.update({f"b{i}_{tipo}_{side}:Freq": round(f, 1), f"b{i}_{tipo}_{side}:Q": round(q, 3),
                                f"b{i}_{tipo}_{side}:Gain": round(g, 2) if tipo == t else 0.0,
@@ -180,6 +202,13 @@ def render_conf(state):
                      f'{{ "Mult" = {v[f"pre_{side}:Mult"]} "Add" = 0.0 }} }}')
         previo = f"pre_{side}:Out"
         for i in range(10):
+            if simple():
+                n = f"b{i}_{side}"
+                nodes.append(f'{{ type = builtin name = {n} label = bq_{tipos(state)[i]} control = '
+                             f'{{ "Freq" = {v[n + ":Freq"]} "Q" = {v[n + ":Q"]} "Gain" = {v[n + ":Gain"]} }} }}')
+                links.append(f'{{ output = "{previo}" input = "{n}:In" }}')
+                previo = f"{n}:Out"
+                continue
             mezcla = " ".join(f'"Gain {k + 1}" = {v[f"m{i}_{side}:Gain {k + 1}"]}' for k in range(len(TIPOS)))
             nodes.append(f'{{ type = builtin name = m{i}_{side} label = mixer control = {{ {mezcla} }} }}')
             for k, tipo in enumerate(TIPOS):
@@ -189,13 +218,14 @@ def render_conf(state):
                 links += [f'{{ output = "{previo}" input = "{n}:In" }}',
                           f'{{ output = "{n}:Out" input = "m{i}_{side}:In {k + 1}" }}']
             previo = f"m{i}_{side}:Out"
-    outputs = '"m9_l:Out" "m9_r:Out"'
+    fin = "b9" if simple() else "m9"
+    outputs = f'"{fin}_l:Out" "{fin}_r:Out"'
     if compressor:
         settings = " ".join(f'"{port}" = {v[f"comp:{port}"]}' for port, *_rest in COMP.values())
         nodes.append(f'{{ type = ladspa name = comp plugin = sc4_1882 label = sc4 control = '
                      f'{{ "RMS/peak" = 0.0 {settings} }} }}')
-        links += ['{ output = "m9_l:Out" input = "comp:Left input" }',
-                  '{ output = "m9_r:Out" input = "comp:Right input" }']
+        links += [f'{{ output = "{fin}_l:Out" input = "comp:Left input" }}',
+                  f'{{ output = "{fin}_r:Out" input = "comp:Right input" }}']
         outputs = '"comp:Left output" "comp:Right output"'
     pad = "\n                    "
     return f'''# Generado por eq.py. No editar a mano.
@@ -357,10 +387,20 @@ def reiniciar(state, motivo):
     registrar(f"reinicio: {motivo}")
     systemctl("reset-failed", SERVICE)
     ok = systemctl("restart", SERVICE)
-    for _ in range(30):                     # esperar el nodo nuevo
+    for _ in range(40):                     # esperar el nodo nuevo
         time.sleep(0.1)
         if apply_live(state):
             return True
+    if not simple():
+        registrar("el filtro con mezcladores no arrancó: se usa el grafo sencillo")
+        SIMPLE.touch()
+        atomic_write(CONF, render_conf(state))
+        systemctl("reset-failed", SERVICE)
+        systemctl("restart", SERVICE)
+        for _ in range(40):
+            time.sleep(0.1)
+            if apply_live(state):
+                return True
     registrar("el filtro no apareció tras reiniciar")
     return ok
 
@@ -395,7 +435,8 @@ def main(argv=None):
     if a.command == "diagnostico":
         dump, st = pw_dump(), load()
         activo = subprocess.run(["systemctl", "--user", "is-active", SERVICE], capture_output=True, text=True).stdout
-        print(json.dumps({"servicio": activo.strip(), "nodo": find_node(dump), "valores_aplicados": aplicado(st, dump),
+        print(json.dumps({"servicio": activo.strip(), "nodo": find_node(dump), "grafo": "sencillo" if simple() else "mezcladores",
+                          "pipewire": subprocess.run(["pipewire", "--version"], capture_output=True, text=True).stdout.split()[-1:], "valores_aplicados": aplicado(st, dump),
                           "sin_ecualizar": desviados(dump), "estado": {k: st[k] for k in ("power", "on", "modo")}},
                          ensure_ascii=False, indent=1))
         print("".join(LOG.read_text().splitlines(True)[-15:]) if LOG.exists() else "(sin registro)")
@@ -404,7 +445,12 @@ def main(argv=None):
     state = clean(json.loads(a.json)) if a.json else old
     texto = CONF.read_text() if CONF.exists() else ""
     had_comp = "name = comp " in texto if texto else has_comp()
-    vieja = bool(texto) and "label = mixer" not in texto    # configuración anterior (un tipo fijo por filtro)
+    if simple():                            # grafo sencillo: reiniciar si cambia algún tipo
+        habia = [texto.split(f"name = b{i}_l label = bq_", 1)[1].split()[0] if f"name = b{i}_l label = bq_" in texto
+                 else "?" for i in range(10)]
+        vieja = bool(texto) and ("label = mixer" in texto or habia != tipos(state))
+    else:
+        vieja = bool(texto) and "label = mixer" not in texto    # configuración anterior (un tipo fijo por filtro)
     save(state)
     print(json.dumps({"comp": has_comp()}))
     if a.command == "write":
@@ -434,7 +480,9 @@ def main(argv=None):
                     time.sleep(0.2)
                     dump = pw_dump()
                     if aplicado(state, dump) is False:
-                        ok = reiniciar(state, "el filtro no aceptó los valores")
+                        registrar("el filtro no refleja los valores: " + ", ".join([
+                            k for k, v in controls(state).items()
+                            if k in leidos(dump) and abs(float(leidos(dump)[k]) - float(v)) > 0.02][:6]))
             fuera = desviados(dump) if state["power"] and state["on"] else []
             if fuera:
                 registrar("música sin pasar por el ecualizador: " + ", ".join(fuera))

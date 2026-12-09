@@ -50,8 +50,17 @@ assert "systemctl" not in calls and f'"b0_peaking_l:Gain" {round(presets["Rock"]
 # Filtro sin correr (primera vez, o la versión anterior lo detuvo al apagar): se arranca
 (fake / "pw-dump").write_text(f'#!/bin/sh\necho pw-dump >> {log}\necho "[]"\n')
 run(power=False)
-assert "systemctl --user restart lalo-eq" in run(power=True)
+calls = run(power=True)
+assert "systemctl --user restart lalo-eq" in calls
+# el filtro con mezcladores no apareció: se pasa al grafo sencillo (un tipo fijo por banda), como antes
+assert eq.simple() and "label = mixer" not in eq.CONF.read_text() and "b9_r:Out" in eq.CONF.read_text()
+p2 = eq.clean({})["param"]; p2[0]["on"] = True
+st2 = eq.clean({"on": True, "modo": "parametrico", "param": p2})
+assert eq.tipos(st2)[:2] == ["highpass", "lowshelf"] and eq.controls(st2, False)["b0_l:Freq"] == 30.0
+st2["on"] = False                                       # apagado: el pasa altos se lleva a 5 Hz
+assert eq.controls(st2, False)["b0_l:Freq"] == 5.0
 assert "systemctl" not in run(power=False)               # apagado y sin correr: nada
+eq.SIMPLE.unlink()
 (fake / "pw-dump").write_text(f"#!/bin/sh\necho pw-dump >> {log}\necho '{dump}'\n")
 (fake / "sc4_1882.so").unlink()
 assert "systemctl --user restart lalo-eq" in run()
