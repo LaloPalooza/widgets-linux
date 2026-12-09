@@ -697,3 +697,15 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   y subcarpetas aunque `/storage/emulated` no se pueda listar (simulado con permisos 111). Carpetas: DCIM, Pictures y
   sus subcarpetas, con botones para mostrar u ocultar (`fotos_ocultas` en pozolphone.json). Probado con un árbol
   simulado; la app carga sin errores. Sin probar con el Honor real.
+
+## Ecualizador que «deja de funcionar», carpetas y visor de PozolPhone (9 dic 2026, contenedor)
+- EQ: cada cambio ahora comprueba (1) que exista el nodo del filtro (si no: `reset-failed` + reinicio; antes
+  `enable --now` no lo revivía si systemd lo creía activo o lo dejó en «failed»), (2) que el filtro tenga los valores
+  pedidos (se leen de vuelta) y (3) que la música pase por él: si un reproductor está enlazado directo a la salida, se le
+  pone el ecualizador como destino (`pw-metadata ID target.object effect_input.lalo_eq`). Reiniciar el filtro NO lo
+  regresaba. Simulado: desvío de mpv y filtro muerto con kill -9; ambos se repararon al mover una perilla, mpv siguió
+  sonando. Registro en `~/.cache/lalo-widgets/eq.log`; `eq.py diagnostico`. Sin saber la causa exacta en la laptop.
+- PozolPhone: con un servicio falso (código real de fotos/ver/carpetas) y la app real: la carpeta desmarcada se oculta
+  al instante y queda en `fotos_ocultas`; doble clic abre la foto en un visor dentro de la app (`pruebas-nube/pozol-fotos/`).
+  Caché en `~/.cache/lalo-widgets/pozolphone/` (miniaturas: 14 días o 150 MB; visor: 2 días o 300 MB), se limpia al
+  arrancar y como mucho cada hora; la carpeta vieja de miniaturas en `~/.local/share` se vacía.

@@ -50,7 +50,7 @@ assert "systemctl" not in calls and f'"b0_peaking_l:Gain" {round(presets["Rock"]
 # Filtro sin correr (primera vez, o la versión anterior lo detuvo al apagar): se arranca
 (fake / "pw-dump").write_text(f'#!/bin/sh\necho pw-dump >> {log}\necho "[]"\n')
 run(power=False)
-assert "systemctl --user enable --now lalo-eq" in run(power=True)
+assert "systemctl --user restart lalo-eq" in run(power=True)
 assert "systemctl" not in run(power=False)               # apagado y sin correr: nada
 (fake / "pw-dump").write_text(f"#!/bin/sh\necho pw-dump >> {log}\necho '{dump}'\n")
 (fake / "sc4_1882.so").unlink()
@@ -91,6 +91,23 @@ assert eq.clean({"modo": "x", "param": [{"tipo": "raro", "freq": 1e9, "q": 0}]})
 run(modo="grafico", gains=[0] * 10)
 assert eq.clean({"gains": [99, -99, "nan"]})["gains"][:3] == [18, -18, 0]
 assert eq.clean({"comp": {"ratio": 999, "attack": "x"}})["comp"]["ratio"] == 20
+# Autorreparación: valores no aplicados o música que no pasa por el filtro → reinicio; sin nodo → reinicio
+st = eq.clean({"on": True, "power": True})
+props = {"info": {"props": {"node.name": "effect_input.lalo_eq"}, "params": {"Props": [{"params": [
+    k for kv in eq.controls(st).items() for k in kv]}]}}}
+props["id"] = 77
+assert eq.aplicado(st, [props]) is True
+props["info"]["params"]["Props"][0]["params"][1] = 0.5        # pre_l:Mult distinto
+assert eq.aplicado(st, [props]) is False
+red = [{"id": 5, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Stream/Output/Audio",
+        "node.name": "spotify", "application.name": "Spotify"}}},
+       {"id": 6, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink", "node.name": "tarjeta"}}},
+       {"id": 9, "type": "PipeWire:Interface:Metadata", "props": {"metadata.name": "default"},
+        "metadata": [{"key": "default.audio.sink", "value": {"name": "tarjeta"}}]},
+       {"id": 10, "type": "PipeWire:Interface:Link", "info": {"output-node-id": 5, "input-node-id": 6}}]
+assert eq.desviados(red) == ["Spotify"]
+red[3]["info"]["input-node-id"] = 77
+assert eq.desviados(red + [props]) == []
 eq.STATE.write_text("basura")
 assert eq.load()["preset"] == "Flat"
 print("encendido/apagado, compresor y estado: ok")

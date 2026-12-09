@@ -41,6 +41,10 @@ except ImportError:                 # sin el módulo «sistema», el monitor del
 
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lalo-widgets"
 DATOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "lalo-widgets/pozolphone"
+# Caché de imágenes (miniaturas y fotos para el visor): se borra sola, ver limpiar_cache()
+CACHE = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "lalo-widgets/pozolphone"
+LIMITES_CACHE = {"miniaturas": (14, 150), "vistas": (2, 300)}    # carpeta: (días sin usar, MB máximos)
+IMAGENES = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif", ".gif", ".bmp")
 SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "pozolphone.sock"
 LUNA_SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lalo-luna.sock"
 AJUSTES = CONFIG / "pozolphone.json"
@@ -81,6 +85,33 @@ DEFECTO = {
 
 def log(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+
+_ultima_limpieza = 0.0
+
+
+def limpiar_cache(forzar=False):
+    """Borra lo que lleva días sin usarse y, si una carpeta pasa de su límite, lo más viejo. Máximo una vez por hora.
+    También vacía la carpeta de miniaturas de versiones anteriores (en ~/.local/share)."""
+    global _ultima_limpieza
+    if not forzar and time.time() - _ultima_limpieza < 3600:
+        return
+    _ultima_limpieza = time.time()
+    carpetas = [(CACHE / n, d, mb) for n, (d, mb) in LIMITES_CACHE.items()] + [(DATOS / "miniaturas", 0, 0)]
+    for carpeta, dias, mb in carpetas:
+        try:
+            archivos = sorted(((f.stat().st_mtime, f.stat().st_size, f) for f in carpeta.iterdir() if f.is_file()),
+                              reverse=True)
+        except OSError:
+            continue
+        total, limite = 0, mb * 1024 * 1024
+        for mtime, tam, f in archivos:
+            total += tam
+            if time.time() - mtime > dias * 86400 or total > limite:
+                try:
+                    f.unlink()
+                except OSError:
+                    pass
 
 
 def ajustes():
@@ -970,32 +1001,35 @@ class Pozol:
             try:
                 with os.scandir(c) as it:
                     for f in it:
-                        if f.name.startswith(".") or os.path.splitext(f.name)[1].lower() not in \
-                                (".jpg", ".jpeg", ".png", ".webp", ".heic"):
+                        if f.name.startswith(".") or os.path.splitext(f.name)[1].lower() not in IMAGENES:
                             continue
                         n += 1
                         if clave not in ocultas:
                             archivos.append((f.stat().st_mtime, Path(f.path),
-                                             "captura" if "screenshot" in clave.lower() else "camara"))
+                                             "captura" if "screenshot" in clave.lower() else "camara", clave))
             except OSError:
                 continue
             if n:
                 carpetas.append({"clave": clave, "nombre": nombre, "n": n, "visible": clave not in ocultas})
-        vistas = DATOS / "miniaturas"
-        vistas.mkdir(exist_ok=True)
+        limpiar_cache()
+        vistas = CACHE / "miniaturas"
+        vistas.mkdir(parents=True, exist_ok=True)
         archivos.sort(reverse=True)
         if not archivos:
             self.emitir({"t": "aviso", "simbolo": "photo_library", "texto":
                          "Todas las carpetas de fotos están ocultas." if carpetas else
                          "No encontré fotos en DCIM ni en Pictures del celular."})
         r = []
-        for mtime, f, tipo in archivos[:cuantas]:
+        for mtime, f, tipo, carpeta in archivos[:cuantas]:
             mini = vistas / (hashlib.sha1(f"{f}{mtime}".encode()).hexdigest()[:16] + ".jpg")
-            if not mini.exists():
+            if mini.exists():
+                os.utime(mini)                       # en uso: no caduca
+            else:
                 if correr("magick", str(f) + "[0]", "-auto-orient", "-thumbnail", "320x320^", "-gravity", "center",
                           "-extent", "320x320", "-quality", "80", str(mini), timeout=30)[0] != 0:
                     mini = f
-            r.append({"ruta": str(f), "mini": str(mini), "fecha": int(mtime), "tipo": tipo, "nombre": f.name})
+            r.append({"ruta": str(f), "mini": str(mini), "fecha": int(mtime), "tipo": tipo, "nombre": f.name,
+                      "carpeta": carpeta})
         nueva = r and self.fotos_cache and r[0]["ruta"] != self.fotos_cache[0]["ruta"] and r[0]["tipo"] == "captura"
         self.fotos_cache = r
         self.emitir({"t": "fotos", "fotos": r, "carpetas": carpetas})
@@ -1020,6 +1054,27 @@ class Pozol:
         entradas.sort(key=lambda x: (not x["carpeta"], x["nombre"].lower()))
         self.emitir({"t": "archivos", "ruta": str(destino.relative_to(raiz.resolve())) if destino != raiz.resolve() else "",
                      "raiz": str(raiz), "entradas": entradas})
+
+    def ver(self, ruta):
+        """Prepara una foto del celular para el visor de la app: copia ajustada a 2560 px en la caché (rápida de
+        abrir, con la orientación corregida y también para HEIC). Se reutiliza mientras la foto no cambie."""
+        limpiar_cache()
+        raiz = self.montar().resolve()
+        origen = (raiz / ruta).resolve() if not ruta.startswith("/") else Path(ruta).resolve()
+        if raiz not in origen.parents:
+            raise RuntimeError("Fuera del celular")
+        carpeta = CACHE / "vistas"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        st = origen.stat()
+        destino = carpeta / (hashlib.sha1(f"{origen}{st.st_mtime}{st.st_size}".encode()).hexdigest()[:16] + ".jpg")
+        if destino.exists():
+            os.utime(destino)                        # usada: no caduca todavía
+        elif correr("magick", str(origen) + "[0]", "-auto-orient", "-resize", "2560x2560>", "-quality", "90",
+                    str(destino), timeout=60)[0] != 0:
+            shutil.copy2(origen, destino.with_suffix(origen.suffix.lower()))   # sin ImageMagick: copia tal cual
+            destino = destino.with_suffix(origen.suffix.lower())
+        self.emitir({"t": "ver", "ruta": str(origen), "imagen": str(destino), "nombre": origen.name,
+                     "fecha": int(st.st_mtime), "peso": st.st_size})
 
     def traer(self, ruta):
         """Copia un archivo del celular a ~/Descargas."""
@@ -1248,6 +1303,8 @@ class Pozol:
             threading.Thread(target=self._seguro, args=(self.fotos,), daemon=True).start()
         elif t == "archivos":
             threading.Thread(target=self._seguro, args=(self.archivos, m.get("ruta", "")), daemon=True).start()
+        elif t == "ver":
+            threading.Thread(target=self._seguro, args=(self.ver, m["ruta"]), daemon=True).start()
         elif t == "traer":
             threading.Thread(target=self._seguro, args=(self.traer, m["ruta"]), daemon=True).start()
         elif t == "pantalla":
@@ -1411,6 +1468,7 @@ class Servidor(socketserver.ThreadingUnixStreamServer):
 
 
 def servicio():
+    threading.Thread(target=limpiar_cache, args=(True,), daemon=True).start()
     SOCKET.unlink(missing_ok=True)
     pozol = Pozol()
     srv = Servidor(str(SOCKET), Manejador)

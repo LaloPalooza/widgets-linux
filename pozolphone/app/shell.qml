@@ -46,6 +46,9 @@ ShellRoot {
     property var mensajes: []
     property var fotos: []
     property var carpetasFotos: []           // [{clave, nombre, n, visible}]
+    property var visor: null                 // foto abierta en el visor: {ruta, imagen, nombre, fecha, peso, mini}
+    readonly property var esImagen: /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i
+    function abrirFoto(ruta, mini) { visor = { ruta: ruta, mini: mini ?? "", imagen: "" }; enviar({ t: "ver", ruta: ruta }) }
     property bool cargandoFotos: false
     property var archivos: ({ ruta: "", raiz: "", entradas: [] })
     property bool cargandoArchivos: false
@@ -73,9 +76,11 @@ ShellRoot {
         case "portapapeles": items = m.items; break
         case "sms_hilos": hilos = m.hilos; break
         case "sms_hilo": if (m.hilo === hiloAbierto) mensajes = m.mensajes; break
+        case "ver": if (visor && visor.ruta === m.ruta) visor = Object.assign({}, visor, m); break
         case "fotos": fotos = m.fotos; carpetasFotos = m.carpetas ?? []; cargandoFotos = false; break
         case "archivos": archivos = m; cargandoArchivos = false; break
-        case "aviso": avisar(m.texto, m.simbolo === "error"); cargandoFotos = cargandoArchivos = false; break
+        case "aviso": if (m.simbolo === "error" && visor && !visor.imagen) visor = null
+                      avisar(m.texto, m.simbolo === "error"); cargandoFotos = cargandoArchivos = false; break
         }
     }
     Socket {
@@ -420,8 +425,15 @@ ShellRoot {
                                     activo: modelData.visible
                                     simbolo: modelData.visible ? "check" : "visibility_off"
                                     texto: modelData.nombre + " · " + modelData.n
-                                    onClicked: { root.cargandoFotos = true
-                                                 root.enviar({ t: "fotos_carpeta", clave: modelData.clave, visible: !modelData.visible }) }
+                                    onClicked: {
+                                        // Al instante en la vista (el servicio guarda el cambio y vuelve a leer las fotos)
+                                        const clave = modelData.clave, visible = !modelData.visible
+                                        root.carpetasFotos = root.carpetasFotos.map(c => c.clave === clave
+                                            ? Object.assign({}, c, { visible: visible }) : c)
+                                        if (!visible) root.fotos = root.fotos.filter(f => f.carpeta !== clave)
+                                        root.cargandoFotos = true
+                                        root.enviar({ t: "fotos_carpeta", clave: clave, visible: visible })
+                                    }
                                 }
                             }
                         }
@@ -472,7 +484,7 @@ ShellRoot {
                                     anchors.bottomMargin: 46
                                     hoverEnabled: true
                                     drag.target: marco
-                                    onDoubleClicked: Quickshell.execDetached(["xdg-open", foto.modelData.ruta])
+                                    onDoubleClicked: root.abrirFoto(foto.modelData.ruta, foto.modelData.mini)
                                     onReleased: { marco.x = 4; marco.y = 4 }
                                 }
                             }
@@ -525,7 +537,8 @@ ShellRoot {
                                     anchors { fill: parent; rightMargin: 46 }
                                     hoverEnabled: true
                                     onDoubleClicked: ar.modelData.carpeta ? root.enviar({ t: "archivos", ruta: ar.modelData.ruta })
-                                                                          : Quickshell.execDetached(["xdg-open", ar.completa])
+                                        : root.esImagen.test(ar.completa) ? root.abrirFoto(ar.completa)
+                                        : Quickshell.execDetached(["xdg-open", ar.completa])
                                     onClicked: if (ar.modelData.carpeta) root.enviar({ t: "archivos", ruta: ar.modelData.ruta })
                                 }
                             }
@@ -698,6 +711,50 @@ ShellRoot {
                     Text { anchors.centerIn: parent; text: root.aviso; elide: Text.ElideRight; width: parent.width - 30
                            horizontalAlignment: Text.AlignHCenter; color: root.avisoError ? "white" : root.sobreSecundario; font.pixelSize: 13 }
                 }
+            }
+        }
+
+        // Visor de fotos del celular (doble clic en una foto). La copia ajustada vive en la caché, que se borra sola.
+        Rectangle {
+            anchors.fill: parent
+            visible: root.visor !== null
+            color: "#ee101010"
+            focus: visible
+            Keys.onEscapePressed: root.visor = null
+            MouseArea { anchors.fill: parent; onClicked: root.visor = null }
+            Image {                    // miniatura mientras llega la foto completa
+                anchors { fill: parent; margins: 60 }
+                visible: completa.status !== Image.Ready
+                source: root.visor?.mini ? root.url(root.visor.mini) : ""
+                fillMode: Image.PreserveAspectFit
+                opacity: 0.6
+            }
+            Image {
+                id: completa
+                anchors { fill: parent; margins: 60 }
+                source: root.visor?.imagen ? root.url(root.visor.imagen) : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                autoTransform: true
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: !!root.visor && completa.status !== Image.Ready
+                text: "Abriendo la foto…"
+                color: "white"; font.pixelSize: 15
+            }
+            RowLayout {
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                spacing: 8
+                Text {
+                    Layout.fillWidth: true
+                    elide: Text.ElideMiddle
+                    color: "white"; font.pixelSize: 14
+                    text: (root.visor?.nombre ?? "") + (root.visor?.fecha ? " · " + root.hora(root.visor.fecha * 1000) : "")
+                }
+                Boton { simbolo: "download"; texto: "Guardar"; onClicked: root.enviar({ t: "traer", ruta: root.visor.ruta }) }
+                Boton { simbolo: "open_in_new"; onClicked: Quickshell.execDetached(["xdg-open", root.visor.imagen || root.visor.ruta]) }
+                Boton { simbolo: "close"; onClicked: root.visor = null }
             }
         }
     }

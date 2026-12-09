@@ -10,6 +10,7 @@ reproductor se detiene), así que cada uno de los 10 filtros tiene los 7 tipos e
   eq.py set --json '{...}'   guarda y aplica (enciende o apaga el servicio si cambia)
   eq.py write                (re)genera la configuración con el estado guardado
   eq.py status               informa si el compresor está instalado
+  eq.py diagnostico          servicio, nodo, valores aplicados, música que no pasa por el filtro y registro
 """
 import argparse
 import cmath
@@ -30,6 +31,8 @@ CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 STATE = CONFIG_HOME / "lalo-widgets" / "eq.json"
 CONF = CONFIG_HOME / "pipewire" / "lalo-eq.conf"
 SERVICE = "lalo-eq"
+LOG = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "lalo-widgets" / "eq.log"
+PROPIOS = (NODE, "effect_output.lalo_eq")
 LADSPA_DIRS = os.environ.get("LADSPA_PATH", "/usr/lib/ladspa:/usr/lib64/ladspa").split(":")
 # clave: (puerto del plugin, mínimo, máximo, valor inicial)
 COMP = {"threshold": ("Threshold level (dB)", -30, 0, -18),
@@ -247,26 +250,119 @@ def save(state):
     atomic_write(CONF, render_conf(state))
 
 
+def registrar(texto):
+    """Registro corto en ~/.cache/lalo-widgets/eq.log (últimas 200 líneas) para diagnosticar fallas."""
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        lineas = LOG.read_text().splitlines()[-199:] if LOG.exists() else []
+        LOG.write_text("\n".join(lineas + [time.strftime("%d/%m %H:%M:%S ") + texto]) + "\n")
+    except OSError:
+        pass
+
+
+def pw_dump():
+    try:
+        out = subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=8, check=True)
+        return json.loads(out.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def find_node(dump):
-    for obj in dump:
+    for obj in dump or []:
         if (obj.get("info") or {}).get("props", {}).get("node.name") == NODE:
             return obj["id"]
     return None
 
 
-def apply_live(state):
+def leidos(dump):
+    """Valores de los controles que el filtro tiene ahora (Props → params)."""
+    for obj in dump or []:
+        info = obj.get("info") or {}
+        if info.get("props", {}).get("node.name") == NODE:
+            for p in (info.get("params") or {}).get("Props", []):
+                lista = p.get("params") if isinstance(p, dict) else None
+                if lista:
+                    return dict(zip(lista[::2], lista[1::2]))
+    return {}
+
+
+def desviados(dump, enlaces=False):
+    """Reproductores enlazados directo a la salida por defecto, sin pasar por el ecualizador (filter.smart falló:
+    pasa a veces tras suspender o al reconectar la tarjeta). Devuelve sus nombres, o con enlaces=True
+    [(id del reproductor, nombre, id del enlace)]."""
+    dump = dump or []
+    nodos = {o["id"]: (o.get("info") or {}).get("props", {}) for o in dump if o.get("type", "").endswith(":Node")}
+    defecto = None
+    for o in dump:
+        if (o.get("props") or {}).get("metadata.name") == "default":
+            for item in o.get("metadata") or []:
+                if item.get("key") == "default.audio.sink":
+                    defecto = (item.get("value") or {}).get("name")
+    r, detalle = set(), []
+    for o in dump:
+        if not o.get("type", "").endswith(":Link"):
+            continue
+        info = o.get("info") or {}
+        sale, entra = nodos.get(info.get("output-node-id"), {}), nodos.get(info.get("input-node-id"), {})
+        if (sale.get("media.class") == "Stream/Output/Audio" and sale.get("node.name") not in PROPIOS
+                and entra.get("media.class") == "Audio/Sink" and entra.get("node.name") not in PROPIOS
+                and (defecto is None or entra.get("node.name") == defecto)):
+            nombre = sale.get("application.name") or sale.get("node.name") or "?"
+            r.add(nombre)
+            detalle.append((info.get("output-node-id"), nombre, o.get("id")))
+    return detalle if enlaces else sorted(r)
+
+
+def regresar(dump):
+    """Lleva al ecualizador los reproductores que lo saltan: se les pone el filtro como destino (WirePlumber los
+    mueve) y, si aun así siguen enlazados directo, se quitan esos enlaces. Reiniciar el filtro no los regresa."""
+    fuera = desviados(dump, enlaces=True)
+    for nodo in sorted({n for n, _, _ in fuera}):
+        subprocess.run(["pw-metadata", str(nodo), "target.object", NODE], capture_output=True, timeout=5)
+    time.sleep(1)
+    for _, _, enlace in desviados(pw_dump(), enlaces=True):
+        subprocess.run(["pw-link", "-d", str(enlace)], capture_output=True, timeout=5)
+    time.sleep(0.5)
+    return desviados(pw_dump())
+
+
+def apply_live(state, dump=None):
     """Cambia los filtros en caliente. Devuelve False si el filtro no está activo."""
     try:
-        out = subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=3, check=True)
-        node = find_node(json.loads(out.stdout))
+        node = find_node(dump if dump is not None else pw_dump())
         if node is None:
             return False
         params = " ".join(f'"{k}" {v}' for k, v in controls(state).items())
         subprocess.run(["pw-cli", "set-param", str(node), "Props", f"{{ params = [ {params} ] }}"],
-                       capture_output=True, timeout=3, check=True)
+                       capture_output=True, timeout=8, check=True)
         return True
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
+
+
+def aplicado(state, dump):
+    """¿El filtro tiene los valores pedidos? (None si no se pueden leer)"""
+    actuales = leidos(dump)
+    if not actuales:
+        return None
+    for k, v in controls(state).items():
+        if k in actuales and abs(float(actuales[k]) - float(v)) > 0.02:
+            return False
+    return True
+
+
+def reiniciar(state, motivo):
+    """Reinicia el filtro (también si systemd lo dejó en «failed» por reinicios seguidos) y aplica el estado."""
+    registrar(f"reinicio: {motivo}")
+    systemctl("reset-failed", SERVICE)
+    ok = systemctl("restart", SERVICE)
+    for _ in range(30):                     # esperar el nodo nuevo
+        time.sleep(0.1)
+        if apply_live(state):
+            return True
+    registrar("el filtro no apareció tras reiniciar")
+    return ok
 
 
 def volumen_completo():
@@ -290,11 +386,19 @@ def systemctl(*args):
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument("command", choices=["set", "write", "status"])
+    p.add_argument("command", choices=["set", "write", "status", "diagnostico"])
     p.add_argument("--json")
     a = p.parse_args(argv)
     if a.command == "status":
         print(json.dumps({"comp": has_comp()}))
+        return 0
+    if a.command == "diagnostico":
+        dump, st = pw_dump(), load()
+        activo = subprocess.run(["systemctl", "--user", "is-active", SERVICE], capture_output=True, text=True).stdout
+        print(json.dumps({"servicio": activo.strip(), "nodo": find_node(dump), "valores_aplicados": aplicado(st, dump),
+                          "sin_ecualizar": desviados(dump), "estado": {k: st[k] for k in ("power", "on", "modo")}},
+                         ensure_ascii=False, indent=1))
+        print("".join(LOG.read_text().splitlines(True)[-15:]) if LOG.exists() else "(sin registro)")
         return 0
     old = load()
     state = clean(json.loads(a.json)) if a.json else old
@@ -309,18 +413,34 @@ def main(argv=None):
     # Solo se arranca el servicio si no estaba corriendo (p. ej. la primera vez, o con la versión anterior, que lo
     # detenía al apagar).
     if had_comp != has_comp() or vieja:
-        ok = systemctl("restart", SERVICE)
-    elif apply_live(state):
-        ok = True
-    elif not state["power"]:
-        return 0                            # no corre y está apagado: nada que hacer
+        ok = reiniciar(state, "cambió la configuración del filtro")
     else:
-        ok = systemctl("enable", "--now", SERVICE)
+        dump = pw_dump()
+        if find_node(dump) is None:
+            if not state["power"]:
+                return 0                    # no corre y está apagado: nada que hacer
+            # No hay nodo: primera vez, o el filtro se cayó (p. ej. tras suspender o reiniciar PipeWire). «enable --now»
+            # no basta si systemd lo cree activo o lo dejó en «failed»: se reinicia.
+            systemctl("enable", SERVICE)
+            ok = reiniciar(state, "no había nodo del ecualizador")
+        else:
+            ok = apply_live(state, dump)
+            dump = pw_dump()
+            if not ok or aplicado(state, dump) is False:
+                time.sleep(0.2)             # a veces el filtro tarda en reflejar el cambio: reintentar una vez
+                dump = pw_dump()
+                if aplicado(state, dump) is False:
+                    apply_live(state, dump)
+                    time.sleep(0.2)
+                    dump = pw_dump()
+                    if aplicado(state, dump) is False:
+                        ok = reiniciar(state, "el filtro no aceptó los valores")
+            fuera = desviados(dump) if state["power"] and state["on"] else []
+            if fuera:
+                registrar("música sin pasar por el ecualizador: " + ", ".join(fuera))
+                quedan = regresar(dump)
+                registrar("regresada al ecualizador" if not quedan else "no se pudo regresar: " + ", ".join(quedan))
     if ok and state["power"] and not old["power"]:
-        for _ in range(20):                 # recién arrancado: esperar el nodo
-            if apply_live(state):
-                break
-            time.sleep(0.1)
         volumen_completo()
     if not ok:
         print("filtro no activo: systemctl --user status lalo-eq", file=sys.stderr)
