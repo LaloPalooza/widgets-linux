@@ -11,6 +11,13 @@
 - Paquetes básicos (comandos que ejecuta Lalo): pacman → loupe, gnome-calculator, spotify-launcher, celluloid,
   file-roller, gnome-text-editor, papers, noto-fonts-emoji; AUR (paru) → brave-bin, localsend-bin y la suite Craft
   (artcraft-photocraft/vectorcraft/lightcraft/filmcraft-prebuilt/soundcraft/pdfcraft-bin, versiones tempranas).
+- **Interruptor «Modo rendimiento»** (Ajustes, arriba; 9 dic 2026): encendido = modo optimizado (ASUS), apagado = modo
+  normal (ZBook), en vivo y sin reinstalar. Solo cambia lo que genera carga, no los módulos instalados:
+  `~/.config/lalo-widgets/rendimiento.py on|off|estado` (lo instala «apariencia») escribe el modo, cambia las reglas de
+  desenfoque de las capas en `hypr/custom/rules.lua` (las mismas que pone el instalador en cada modo) y hace
+  `hyprctl reload`. El QML (`comun/Modo.qml`) ya vigilaba el archivo; ahora además el vidrio prerenderizado se rehace
+  al encender, la ola reinicia cava con su configuración, y sistema.py, tareas.py y pozolphone.py leen el modo en cada
+  vuelta (antes solo al arrancar). Prueba: `python3 comun/prueba_rendimiento.py RUTA/dots/.config`.
 - El instalador pregunta el modo la primera vez (opción 7 para cambiarlo) y lo guarda en `~/.config/lalo-widgets/modo`.
   Si ya había módulos instalados sin modo (instalador anterior, la ZBook), queda en **normal**.
 - **Normal** (ZBook): desenfoque en vivo de Hyprland, refrescos rápidos (sistema 1.5 s/3 s, tareas 2 s, reproductor

@@ -7,6 +7,8 @@ import qs.modules.ii.lalo
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
+import Quickshell
+import Quickshell.Io
 
 // Ajustes de la colección. Cada opción nueva se añade como otra sección de esta columna.
 Rectangle {
@@ -81,6 +83,45 @@ Rectangle {
                     color: Appearance.colors.colOnLayer0
                 }
             }
+
+            // Modo rendimiento. Encendido: como la ASUS (modo optimizado: vidrio prerenderizado en lugar del desenfoque
+            // en vivo de Hyprland, refrescos y cuadros por segundo más bajos). Apagado: como la ZBook (modo normal).
+            // Solo cambia lo que genera carga; rendimiento.py escribe el modo y las reglas de desenfoque de Hyprland.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+                MaterialSymbol { text: "speed"; iconSize: 18; color: Appearance.colors.colPrimary }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    StyledText { text: "Modo rendimiento"; color: Appearance.colors.colOnLayer0 }
+                    StyledText {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: cambiaModo.running ? "Cambiando…"
+                            : Modo.optimizado ? "Vidrio prerenderizado y refrescos más lentos"
+                            : "Desenfoque en vivo y refrescos rápidos"
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.colors.colSubtext
+                    }
+                }
+                StyledSwitch {
+                    id: interruptorModo
+                    checked: Modo.optimizado
+                    enabled: !cambiaModo.running
+                    onClicked: {
+                        cambiaModo.command = ["python3", (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
+                                              + "/lalo-widgets/rendimiento.py", checked ? "on" : "off"]
+                        cambiaModo.running = true
+                    }
+                }
+                Process {
+                    id: cambiaModo
+                    // El clic rompe el enlace de «checked»: volver a seguir al modo real (si falló, regresa solo)
+                    onExited: interruptorModo.checked = Qt.binding(() => Modo.optimizado)
+                }
+            }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Appearance.colors.colOutlineVariant }
 
             StyledText {
                 text: "Transparencia"

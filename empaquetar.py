@@ -8,7 +8,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final.txt", "barra/StyledPopup.qml",
-            "comun/*.qml", "comun/desenfoque.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
+            "comun/*.qml", "comun/desenfoque.py", "comun/rendimiento.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "ecualizador/qml/*.qml", "ecualizador/eq.py",
             "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py", "noticias/qml/*.qml", "noticias/noticias.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",

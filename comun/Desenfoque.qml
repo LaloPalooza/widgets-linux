@@ -28,6 +28,12 @@ Singleton {
     }
     property string pendiente: ""
     onFondoChanged: if (Modo.optimizado) rehacer(fondo)
+    // Interruptor «Modo rendimiento»: al encenderlo, el vidrio se rehace con el fondo actual (pudo cambiar mientras
+    // estaba apagado)
+    Connections {
+        target: Modo
+        function onOptimizadoChanged() { if (Modo.optimizado) root.rehacer(root.fondo) }
+    }
     // Deslizador de Ajustes: rehacer con el nivel nuevo cuando se deja de mover
     Connections {
         target: Cristal

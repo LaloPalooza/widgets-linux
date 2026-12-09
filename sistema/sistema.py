@@ -16,7 +16,21 @@ from pathlib import Path
 
 # Modo de la colección (instalador): "optimizado" refresca más despacio
 _MODO = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lalo-widgets/modo"
-OPTIMIZADO = not _MODO.exists() or _MODO.read_text().strip() != "normal"
+_modo_visto = [None, True]
+
+
+def optimizado():
+    """Modo rendimiento (interruptor de Ajustes): se vuelve a leer cuando cambia el archivo."""
+    try:
+        marca = _MODO.stat().st_mtime_ns
+    except OSError:
+        return True
+    if marca != _modo_visto[0]:
+        try:
+            _modo_visto[:] = [marca, _MODO.read_text().strip() != "normal"]
+        except OSError:
+            return True
+    return _modo_visto[1]
 
 SYS = Path(os.environ.get("LALO_SYS", "/sys"))
 PROC = Path(os.environ.get("LALO_PROC", "/proc"))
@@ -332,10 +346,10 @@ def main():
             usage = cpu.usage()
             emit(cpu=usage, memory=memory(), temps=temps + ([extra] if extra else []), batteries=batteries(),
                  load=load(), procs=procs.read(len(usage["threads"])))
-            next_fast = now + (2 if OPTIMIZADO else 1.5)
+            next_fast = now + (2 if optimizado() else 1.5)
         if now >= next_slow:
             emit(drives=drives())
-            next_slow = now + (6 if OPTIMIZADO else 3)
+            next_slow = now + (6 if optimizado() else 3)
         if select.select([fd], [], [], 0.5)[0]:
             chunk = os.read(fd, 4096)
             if not chunk:

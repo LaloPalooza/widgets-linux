@@ -44,7 +44,22 @@ DATOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / 
 SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "pozolphone.sock"
 LUNA_SOCKET = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "lalo-luna.sock"
 AJUSTES = CONFIG / "pozolphone.json"
-OPTIMIZADO = not (CONFIG / "modo").exists() or (CONFIG / "modo").read_text().strip() != "normal"
+_MODO = CONFIG / "modo"
+_modo_visto = [None, True]
+
+
+def optimizado():
+    """Modo rendimiento (interruptor de Ajustes): se vuelve a leer cuando cambia el archivo."""
+    try:
+        marca = _MODO.stat().st_mtime_ns
+    except OSError:
+        return True
+    if marca != _modo_visto[0]:
+        try:
+            _modo_visto[:] = [marca, _MODO.read_text().strip() != "normal"]
+        except OSError:
+            return True
+    return _modo_visto[1]
 
 SERVICIO = "org.kde.kdeconnect"
 RAIZ = "/modules/kdeconnect"
@@ -465,7 +480,7 @@ class Monitor:
                     self._medir()
                 except Exception as e:        # noqa: BLE001
                     log("monitor:", e)
-                time.sleep(3 if OPTIMIZADO else 1.5)
+                time.sleep(3 if optimizado() else 1.5)
             else:
                 time.sleep(1)
 
@@ -981,7 +996,7 @@ class Pozol:
         if not serie:
             raise RuntimeError("El celular no está conectado por depuración inalámbrica (ver Ajustes → PozolPhone)")
         cmd = ["scrcpy", "-s", serie, "--window-title", "PozolPhone · pantalla", "--stay-awake",
-               "--max-size", "1600" if not OPTIMIZADO else "1200", "--video-bit-rate", "8M" if not OPTIMIZADO else "4M"]
+               "--max-size", "1600" if not optimizado() else "1200", "--video-bit-rate", "8M" if not optimizado() else "4M"]
         if not a["audio_pantalla"]:
             cmd.append("--no-audio")
         try:

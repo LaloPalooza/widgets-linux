@@ -605,3 +605,15 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   desechable: instala, no repite líneas al actualizar y al quitar deja los .lua vacíos.
 - Sin probar: el atajo y la regla `no_anim` en Hyprland real, teclado físico, descargar y aplicar desde MotionBGs en el
   abanico, miniaturas de Wikimedia (thumb.wikimedia.org bloqueado aquí), uso de CPU del desenfoque en la laptop y en la ASUS.
+
+## Interruptor «Modo rendimiento» en Ajustes (9 dic 2026, end-4 real en el contenedor; sin Hyprland)
+- Clic real en el interruptor del panel de Ajustes (`pruebas-nube/rendimiento/01-encendido-apagado-encendido.png`):
+  apagado → `modo` = normal, `rules.lua` con `blur = true` + `ignore_alpha = 0.05`, desaparece el vidrio prerenderizado
+  (en sway no hay desenfoque en vivo: se ve el fondo; en Hyprland lo desenfoca él), cava se reinicia con
+  `ola-cava-normal.conf`. Encendido → `modo` = optimizado, `rules.lua` idéntico al original (diff vacío), vidrio rehecho
+  (`desenfoque.json` nuevo), cava con `ola-cava.conf`.
+- sistema.py sin reiniciar: actualizaciones cada 2.0 s → 1.5 s al apagar (medido con marcas de tiempo).
+- `comun/prueba_rendimiento.py`: el interruptor deja `rules.lua` igual que el instalador en el otro modo, en las 16
+  combinaciones de módulos que tocan ese archivo, y de punta a punta en una carpeta desechable. OK. `prueba_instalador.py` OK.
+- Sin probar: `hyprctl reload` con la configuración Lua real (que Hyprland tome las reglas nuevas sin cerrar sesión),
+  el cambio de carga real en la ZBook y la ASUS. La app de fondos (videos y shaders) no sigue este interruptor.

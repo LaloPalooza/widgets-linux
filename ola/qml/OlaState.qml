@@ -34,7 +34,18 @@ Singleton {
         onTriggered: root.niveles = root.niveles.map(v => v * 0.85)
     }
 
+    // Interruptor «Modo rendimiento»: cava toma su configuración (cuadros por segundo) solo al arrancar
+    Connections {
+        target: Modo
+        function onOptimizadoChanged() {
+            if (!cava.running) return
+            cava.running = false
+            Qt.callLater(() => cava.running = Qt.binding(() => root.escuchando))
+        }
+    }
+
     Process {
+        id: cava
         running: root.escuchando
         command: ["cava", "-p", root.base + (Modo.optimizado ? "/lalo-widgets/ola-cava.conf" : "/lalo-widgets/ola-cava-normal.conf")]
         stdout: SplitParser {

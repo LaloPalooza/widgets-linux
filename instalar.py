@@ -99,7 +99,8 @@ ACTUALIZADOR = ["actualizador.py", "lalo-actualizador@.service", "lalo-actualiza
 COPIAS = {
     "ventanas": [("ventanas/ventanas.sh", f"{LW}/ventanas.sh"),
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
-    "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
+    "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
+                   ("comun/rendimiento.py", f"{LW}/rendimiento.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
     "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
