@@ -666,3 +666,11 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   `sshfs`, si el plugin «Exponer el sistema de archivos» está apagado en el celular (`hasPlugin`), el error de montaje
   (`getMountError`) o si no hay fotos. El texto de la vista ya no dice que el celular pide permiso solo (no lo hace:
   se activa en la app del celular). Sin probar con el Honor real.
+
+## Ecualizador ±18 dB y modos del RTA (9 dic 2026, contenedor)
+- EQ: rango ±18 dB con la misma altura; arrastrar 49 px dio +12 dB (antes +8). `ecualizador/prueba.py`: TODO OK.
+- RTA: `rta.py basico|medio|avanzado`. Tono de prueba: 1 kHz y 10 kHz a 0 dBFS en la banda correcta en ambos
+  análisis; en 1/12 de octava los graves (< 60 Hz) tienen menos resolución que la banda (bins de 1.5 Hz).
+- Los tres modos se dibujaron con música real en el panel (`pruebas-nube/rta-modos/modos.jpg`); la lectura bajo
+  el cursor del modo avanzado funciona. Sin probar: la ventana flotante del RTA en modo fino y la CPU en la laptop.
+- Hace falta reiniciar Quickshell una vez tras actualizar (tipo nuevo `RtaModo`). Contenedor restaurado.

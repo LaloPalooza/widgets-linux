@@ -446,6 +446,7 @@ Rectangle {
                 color: Appearance.colors.colOnLayer1
                 font.pixelSize: Appearance.font.pixelSize.smaller
             }
+            RtaModo {}
             HeaderButton {
                 simbolo: RtaState.show ? "visibility" : "visibility_off"
                 toggled: RtaState.show

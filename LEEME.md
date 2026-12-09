@@ -93,6 +93,10 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
   nodos del ecualizador van sin volumen restaurado por WirePlumber (`state.restore-props = false`) y al encender se
   ponen al 100 %. Antes: `systemctl --user disable --now lalo-eq` (corte al cambiar de ruta).
 - Icono en la barra a la izquierda de los indicadores de CPU/memoria (grupo central izquierdo); se abre al pasar el mouse
+- Ecualizador gráfico de ±18 dB (antes ±12) con el mismo recorrido: más sensible.
+- RTA con tres modos (píldora junto a los botones, se guarda en `rta.json` como `modo`): **Básico** (tercios de
+  octava), **Medio** (1/12 de octava relleno, línea de picos y «Pico: Hz, dB») y **Avanzado** (línea instantánea
+  + promedio de ≈1 s, rejilla de frecuencias y lectura de Hz/dB bajo el cursor). `rta.py MODO`.
 - Analizador RTA (tercios de octava 20 Hz–20 kHz, dBFS, picos retenidos) del audio ya ecualizado. Botones: mostrar/ocultar,
   ventana flotante ("Analizador RTA", regla flotante en hypr/custom/rules.lua) y siempre al frente (capa Overlay
   "quickshell:lalo-rta", encima incluso de pantalla completa; se arrastra por la cabecera y cambia de tamaño por la esquina).

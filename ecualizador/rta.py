@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Analizador de espectro en tiempo real (RTA) del audio que sale, ya ecualizado (enlace manual: ver connect()).
 
-Lee el monitor de la salida por defecto con pw-record y escribe una línea JSON por cuadro (25 por segundo):
-{"bands": [dBFS x31], "peaks": [dBFS x31]} en tercios de octava ISO de 20 Hz a 20 kHz.
+Lee el monitor de la salida por defecto con pw-record y escribe una línea JSON por cuadro (25 por segundo).
+Modo (primer argumento):
+  basico    {"bands": [dBFS x31], "peaks": [dBFS x31]} en tercios de octava ISO de 20 Hz a 20 kHz.
+  medio     {"fine": [dBFS x120], "peaks": [x120]}: 1/12 de octava, bajada suave y picos retenidos.
+  avanzado  {"fine": [x120], "avg": [x120]}: 1/12 de octava instantáneo y promedio (≈1 s).
 Solo lee audio; no cambia nada. Necesita numpy (viene en el venv de end-4).
 """
 import json
+import math
 import subprocess
 import sys
 import time
@@ -26,33 +30,48 @@ CENTERS = [20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500,
            1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000]
 
 
+FINE = [20 * 2 ** (k / 12) for k in range(120)]   # 1/12 de octava: 20 Hz – 19.4 kHz
 LONG, SPLIT = 32768, 250      # graves (< 250 Hz) con ventana larga: 1.5 Hz por bin
+MODES = ("basico", "medio", "avanzado")
 
 
-def edges(size):
-    """Rango de bins [a, b) de cada tercio de octava: bandas contiguas, sin bins repetidos."""
+def edges(size, centers, half):
+    """Rango de bins [a, b) de cada banda (fc / half .. fc * half): al menos un bin por banda."""
     step = RATE / size
     result = []
-    for fc in CENTERS:
-        lo = int(round(fc / 2 ** (1 / 6) / step))
-        hi = int(round(fc * 2 ** (1 / 6) / step))
+    for fc in centers:
+        if half > 1.05:                      # tercios: bandas contiguas, sin bins repetidos
+            lo, hi = int(round(fc / half / step)), int(round(fc * half / step))
+        else:                                # fino: los bins cuyo centro cae en la banda (o el más cercano)
+            lo, hi = math.ceil(fc / half / step), math.floor(fc * half / step) + 1
+            if hi <= lo:
+                lo = int(round(fc / step)); hi = lo + 1
         result.append((max(1, lo), max(lo + 1, hi)))
     return result
 
 
-def analyzer():
-    """Graves con FFT de 32768 muestras (con 8192 un tono de 31 Hz encendía tres bandas) y el resto con 8192."""
+def analyzer(centers, half):
+    """Graves con FFT de 32768 muestras (con 8192 un tono de 31 Hz encendía tres bandas) y el resto con 8192.
+    Devuelve la potencia lineal de cada banda (seno a escala completa = 1, o sea 0 dBFS)."""
     plans = []
+    low = np.array([fc < SPLIT for fc in centers])
     for size in (LONG, SIZE):
         window = np.hanning(size)
-        plans.append((size, window, (window.sum() / 2) ** 2 * 1.5, edges(size)))   # seno a escala completa = 0 dBFS
+        bins = edges(size, centers, half)
+        plans.append((size, window, (window.sum() / 2) ** 2 * 1.5,
+                      np.array([a for a, _ in bins]), np.array([b for _, b in bins])))
     def bands(block):
         out = []
-        for size, window, scale, bins in plans:
+        for size, window, scale, a, b in plans:
             power = np.abs(np.fft.rfft(block[-size:] * window)) ** 2 / scale
-            out.append([10 * np.log10(max(power[a:b].sum(), 1e-12)) for a, b in bins])
-        return np.array([out[0][i] if fc < SPLIT else out[1][i] for i, fc in enumerate(CENTERS)])
+            acc = np.concatenate(([0.0], np.cumsum(power)))
+            out.append(acc[b] - acc[a])
+        return np.where(low, out[0], out[1])
     return bands
+
+
+def db(power):
+    return np.maximum(10 * np.log10(np.maximum(power, 1e-12)), FLOOR)
 
 
 def default_sink():
@@ -99,6 +118,7 @@ def connect(sink, old=None):
 
 
 def main():
+    mode = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] in MODES else "basico"
     command = ["pw-record", "--raw", "--rate", str(RATE), "--channels", "2", "--format", "f32",
                "-P", f"{{ node.autoconnect=false node.name={NODE} media.name=RTA }}", "-"]
     try:
@@ -106,10 +126,12 @@ def main():
     except FileNotFoundError:
         print(json.dumps({"error": "Falta pw-record (pipewire)"}), flush=True)
         return
-    bands = analyzer()
+    centers = CENTERS if mode == "basico" else FINE
+    bands = analyzer(centers, 2 ** (1 / 6) if mode == "basico" else 2 ** (1 / 24))
     ring = np.zeros(LONG, dtype=np.float32)
-    shown = np.full(len(CENTERS), FLOOR)
-    peaks, held = shown.copy(), np.zeros(len(CENTERS))
+    shown = np.full(len(centers), FLOOR)
+    average = np.full(len(centers), 1e-9)
+    peaks, held = shown.copy(), np.zeros(len(centers))
     chunk = HOP * 2 * 4
     linked, count = None, 1
     for _ in range(30):                               # sin enlace no llega audio y read() esperaría
@@ -134,13 +156,19 @@ def main():
                 break
             frame = np.frombuffer(raw, dtype="<f4").reshape(-1, 2).mean(axis=1)
             ring = np.concatenate((ring[HOP:], frame))
-            level = np.maximum(np.nan_to_num(bands(ring), nan=FLOOR, posinf=0.0, neginf=FLOOR), FLOOR)
+            power = np.nan_to_num(bands(ring), nan=0.0, posinf=1.0, neginf=0.0)
+            level = db(power)
+            if mode == "avanzado":                           # instantáneo + promedio exponencial (≈1 s)
+                average = average * 0.96 + power * 0.04
+                print(json.dumps({"fine": [round(v, 1) for v in level.tolist()],
+                                  "avg": [round(v, 1) for v in db(average).tolist()]}), flush=True)
+                continue
             shown = np.maximum(level, shown - FALL)          # sube al instante, baja suave
             now = time.monotonic()
             rising = shown >= peaks
             peaks = np.where(rising, shown, np.where(now - held > HOLD, np.maximum(shown, peaks - PEAK_FALL), peaks))
             held = np.where(rising, now, held)
-            print(json.dumps({"bands": [round(v, 1) for v in shown.tolist()],
+            print(json.dumps({"bands" if mode == "basico" else "fine": [round(v, 1) for v in shown.tolist()],
                               "peaks": [round(v, 1) for v in peaks.tolist()]}), flush=True)
     except (BrokenPipeError, KeyboardInterrupt):
         pass

@@ -65,6 +65,7 @@ Rectangle {
                     text: "Analizador (RTA)"
                     color: Appearance.colors.colOnLayer0
                 }
+                RtaModo {}
                 Boton {
                     simbolo: "push_pin"
                     toggled: RtaState.onTop
