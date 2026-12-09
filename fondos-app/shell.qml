@@ -370,6 +370,13 @@ ShellRoot {
         descarga.running = true
         avisar("Descargando " + item.titulo + "…", false)
     }
+    // Video que mueve la vista previa (archivo descargado o la previa del sitio); "" si no es video
+    function videoDe(e) {
+        if (!e || e.shader) return ""
+        if (e.ruta) return "file://" + e.ruta
+        const l = local(e.id)
+        return l ? "file://" + l.ruta : (e.previa ?? "")
+    }
     function local(id) { if (!id) return undefined; return locales.find(l => l.nombre.startsWith(id.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/\.[a-z0-9]+$/, ""))) }
     function mb(b) { return ((b ?? 0) / 1048576).toFixed(1) + " MB" }
     function aplicarElegido() {
@@ -602,6 +609,19 @@ ShellRoot {
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                             }
+                            Repeater {      // videos: se mueven con el ratón encima o al elegirlos
+                                model: (sobre.containsMouse || celda.elegida) && root.videoDe(celda.modelData)
+                                       ? [root.videoDe(celda.modelData)] : []
+                                delegate: Video {
+                                    required property string modelData
+                                    anchors { fill: parent; margins: celda.elegida ? 3 : 0 }
+                                    source: modelData
+                                    loops: MediaPlayer.Infinite
+                                    muted: true
+                                    autoPlay: true
+                                    fillMode: VideoOutput.PreserveAspectCrop
+                                }
+                            }
                             Loader {        // shaders: miniatura viva (sin ratón)
                                 anchors { fill: parent; margins: celda.elegida ? 3 : 0 }
                                 active: !!celda.modelData.shader
@@ -629,7 +649,9 @@ ShellRoot {
                                 }
                             }
                             MouseArea {
+                                id: sobre
                                 anchors.fill: parent
+                                hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: { rejilla.currentIndex = celda.index; root.elegido = celda.modelData; rejilla.forceActiveFocus() }
                                 onDoubleClicked: { rejilla.currentIndex = celda.index; root.elegido = celda.modelData; root.aplicarElegido() }

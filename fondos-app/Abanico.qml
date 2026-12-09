@@ -351,6 +351,19 @@ PanelWindow {
                                     opacity: status === Image.Ready ? 1 : 0
                                     Behavior on opacity { NumberAnimation { duration: 260 } }
                                 }
+                                Repeater {     // la tarjeta del centro reproduce su video al detenerse
+                                    model: t.i === w.actual && Math.abs(w.posicion - w.actual) < 0.05 && !w.vistazo
+                                           && w.app.videoDe(t.e) ? [w.app.videoDe(t.e)] : []
+                                    delegate: Video {
+                                        required property string modelData
+                                        anchors.fill: parent
+                                        source: modelData
+                                        loops: MediaPlayer.Infinite
+                                        muted: true
+                                        autoPlay: true
+                                        fillMode: VideoOutput.PreserveAspectCrop
+                                    }
+                                }
                                 Loader {
                                     anchors.fill: parent
                                     active: !!t.e.shader

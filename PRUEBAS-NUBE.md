@@ -681,3 +681,9 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - En el panel: cambio de modo, arrastre de un punto (+9 dB a 1.4 kHz) y cambio de tipo (el filtro se reinició con
   `bq_notch`), capturas en `pruebas-nube/eq-parametrico/`. Sin probar: la rueda (el puntero virtual no tiene rueda)
   y cómo suena en la laptop. Contenedor restaurado.
+
+## Fondos: vistas previas animadas (9 dic 2026, contenedor)
+- Abanico con «Mis fondos» (2 videos descargados): dos capturas a 0.7 s difieren en 716 px dentro de la tarjeta del
+  centro y en 0 en la lateral: el video corre solo en la elegida (`pruebas-nube/fondos-previa/`).
+- Sin probar: la cuadrícula clásica con el ratón encima (mismo código de video) y las previas remotas de MotionBGs y
+  moewalls (el reenvío del proxy no estaba activo: «Sin conexión»). Contenedor restaurado.

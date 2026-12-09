@@ -391,3 +391,8 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia
+
+### Fondos: vistas previas en movimiento (9 dic 2026)
+En el Abanico, la tarjeta del centro reproduce su video (sin sonido) al detenerse; en la cuadrícula clásica, la
+miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran miniaturas vivas. Solo un video a la vez
+(dos con ratón y elegida en la clásica) para no cargar el decodificador.
