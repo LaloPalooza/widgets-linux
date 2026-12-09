@@ -29,7 +29,7 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
 - **noticias**: pestaña "Noticias" (ícono corazón) en lugar de la IA; RSS de Vogue/Glamour México, Elle, Cosmopolitan,
   ¡Hola!, Quién, Infobae Teleshow (`noticias/noticias.py`, caché 30 min). Fuentes propias: `~/.config/lalo-widgets/noticias-fuentes.json`.
 - **menu**: menú de apps estilo Windows 11 al centro (tecla Super); fila de ventanas minimizadas; buscar.
-- **botones**: minimizar/maximizar/cerrar sobre cada ventana (plugin hyprbars vía hyprpm; Super+Alt+M muestra las minimizadas).
+- **botones**: minimizar/maximizar/cerrar sobre cada ventana (plugin hyprbars vía hyprpm; Super+Alt+N muestra las minimizadas).
 - **rosa**: `switchwall.sh` pasa a matugen un rosa derivado del fondo (`rosa/rosa.py`).
 - **apariencia**: desenfoque PRERENDERIZADO (`comun/desenfoque.py`, `Desenfoque.qml`, `Vidrio.qml`): una imagen fija que
   se rehace solo al cambiar el fondo; Hyprland ya no desenfoca en vivo (blur false en las capas). Barras laterales, menú y
@@ -213,8 +213,8 @@ Siempre como líquido pegado a la barra (comun/LiquidPopup.qml); en las vistas p
 Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de todas las fuentes posibles.
 - `python3 fondos-app/empaquetar.py` -> `dist/lalo-fondos-instalador.sh` (instalar/actualizar/quitar, respaldo en
   ~/.config/lalo-widgets/respaldos/fondos-FECHA/, sin sudo). Instala ~/.config/quickshell/lalo-fondos/
-  (shell.qml, fondos.py, shaders/), el lanzador lalo-fondos-app.desktop y, si se acepta, en hypr/custom/ el arranque
-  oculto al iniciar sesión (execs.lua) y la regla flotante (rules.lua), líneas marcadas «-- lalo-fondos».
+  (*.qml, fondos.py, paleta.py, shaders/), el lanzador lalo-fondos-app.desktop y, si se acepta, en hypr/custom/ el arranque
+  oculto al iniciar sesión (execs.lua), las reglas (rules.lua) y el atajo (keybinds.lua), líneas marcadas «-- lalo-fondos».
 - Motor (shell.qml): capa Bottom en cada pantalla (detrás de las ventanas, encima del fondo y widgets de end-4) con
   video en bucle sin sonido (QtMultimedia) o shader (ShaderEffect). Estado en ~/.config/lalo-widgets/fondo-animado.json.
   Cerrar la ventana no detiene el fondo; sin fondo animado la app termina. Con LALO_FONDOS_OCULTO=1 arranca sin ventana.
@@ -231,6 +231,26 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   MoeWalls descartado: oculta la descarga con un código. Pixabay y Shadertoy: pendientes (necesitan cuenta y clave de Lalo).
 - Shaders propios (fondos-app/shaders/*.frag -> .frag.qsb con qsb de qt6-shadertools; end-4 ya lo instala): Aurora, Fluido,
   Estrellas, Ondas. Usan los colores del tema y responden al ratón cuando está sobre el escritorio.
+- Interfaz «Abanico» (9 dic 2026; diseño pedido por Lalo con dos capturas de referencia): `Abanico.qml`, capa Overlay a
+  pantalla completa (espacio `lalo-fondos-abanico`, teclado exclusivo). Tarjetas en arco abajo; la elegida sube y muestra
+  la paleta Material You que tendría el tema (PRIMARIO, SECUNDARIO, TERCIARIO, CONTENEDOR, SUPERFICIE con su hex);
+  de fondo, el fondo elegido desenfocado con fundido; barra superior con pestañas (Mis fondos, Favoritos, MotionBGs,
+  Wikimedia, Interactivos), búsqueda (filtro en las locales), ajustes, vistazo y cerrar; tira de colores con la posición;
+  fila de atajos. Animaciones: entrada escalonada (760 ms), salida (300 ms), deslizamiento del arco (460 ms), fundido del
+  fondo, panel de ajustes; «Animaciones completas» desactivado las acorta.
+- Paletas: `paleta.py` (venv de end-4, materialyoucolor, mismo cálculo que `generate_colors_material.py`, respeta
+  `appearance.palette.type`), miniaturas de videos con ffmpeg, caché en ~/.cache/lalo-fondos (paletas.json, miniaturas/).
+  Los shaders usan los colores actuales del tema.
+- Interfaz «Clásica»: la ventana de siempre, ahora con Favoritos, paleta en la vista previa y teclado. Se elige en
+  Ajustes de la app (botón de ajustes, en las dos interfaces). Ajustes en ~/.config/lalo-widgets/fondos-app.json
+  (interfaz, desenfoque, paletas, animaciones, favoritos).
+- Atajos: **Super+Shift+W** abre o cierra la app (`abrir.sh alternar` → IPC `fondos toggle`; libre en end-4 21733c3 y
+  en la colección; va en hypr/custom/keybinds.lua, por el instalador grande (marca «-- lalo») o el propio de la app
+  (marca «-- lalo-fondos»); si ya está, el otro no lo repite). Dentro del abanico: ←/→ elegir, Inicio/Fin, RePág/AvPág
+  (de 5 en 5), ↑/↓ o Tab cambiar de pestaña, Enter aplicar, Espacio vistazo, R al azar, F favorito, D descargar,
+  / buscar, Esc cerrar; rueda y clic. En la clásica: flechas, Enter, F, D, /, Esc.
+- Revisión de atajos (9 dic 2026): `botones` usaba Super+Alt+M, que end-4 ya usa para silenciar el micrófono: pasó a
+  **Super+Alt+N**. No hay más choques entre la colección y end-4 21733c3.
 - Pendiente: fondos según hora/estación/clima, Pixabay, Shadertoy, pausar con ventanas a pantalla completa.
 - El módulo 10 (Wallhaven, imágenes) queda obsoleto; sigue en el instalador grande solo para poder quitarlo.
 

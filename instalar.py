@@ -115,7 +115,9 @@ COPIAS = {
     "rosa": [("rosa/rosa.py", f"{LW}/rosa.py")],
     "chrome": [("chrome/chrome-flags.conf", "chrome-flags.conf")],
     "fondos": [("fondos-app/shell.qml", f"{FONDOS}/shell.qml"), ("fondos-app/fondos.py", f"{FONDOS}/fondos.py"),
-               ("fondos-app/abrir.sh", f"{FONDOS}/abrir.sh"), ("fondos-app/shaders/*", f"{FONDOS}/shaders/")],
+               ("fondos-app/abrir.sh", f"{FONDOS}/abrir.sh"), ("fondos-app/paleta.py", f"{FONDOS}/paleta.py"),
+               ("fondos-app/Abanico.qml", f"{FONDOS}/Abanico.qml"), ("fondos-app/AjustesFondos.qml", f"{FONDOS}/AjustesFondos.qml"),
+               ("fondos-app/ShaderFondo.qml", f"{FONDOS}/ShaderFondo.qml"), ("fondos-app/shaders/*", f"{FONDOS}/shaders/")],
     "actualizador": [("actualizador/qml/*.qml", f"{QS}/actualizador/")]
                     + [(f"actualizador/{a}", f"{LW}/actualizador/{a}") for a in ACTUALIZADOR],
     "asistente": [("asistente/qml/*.qml", f"{QS}/asistente/"), ("asistente/luna.py", f"{LW}/luna.py"),

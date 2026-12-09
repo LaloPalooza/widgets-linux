@@ -14,7 +14,7 @@ ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
             "fotos/qml/*.qml", "fotos/fotos.py", "ola/qml/*.qml", "ola/qml/*.qsb", "ola/ola-cava.conf", "ola/ola-cava-normal.conf",
             "tareas/qml/*.qml", "tareas/tareas.py", "menu/qml/*.qml", "botones/lalo-botones.lua", "botones/ventana.sh", "rosa/rosa.py",
-            "fondos-app/shell.qml", "fondos-app/fondos.py", "fondos-app/abrir.sh", "fondos-app/shaders/*", "chrome/chrome-flags.conf", "actualizador/qml/*.qml", "actualizador/*.py",
+            "fondos-app/*.qml", "fondos-app/fondos.py", "fondos-app/paleta.py", "fondos-app/abrir.sh", "fondos-app/shaders/*", "chrome/chrome-flags.conf", "actualizador/qml/*.qml", "actualizador/*.py",
             "actualizador/*.sh", "actualizador/*.service", "actualizador/*.timer", "actualizador/*.rules",
             "pozolphone/qml/*.qml", "pozolphone/app/shell.qml", "pozolphone/pozolphone.py", "pozolphone/abrir.sh",
             "pozolphone/panel*", "pozolphone/lalo-pozolphone.service",

@@ -57,5 +57,5 @@ hl.plugin.hyprbars.add_button({ bg_color = "rgb(" .. k.suave .. ")", fg_color = 
 -- Sin barra en lo que no la necesita (paneles de Quickshell, imagen en imagen)
 hl.window_rule({ match = { class = "^(org.quickshell)$" }, ["hyprbars:no_bar"] = true })
 hl.window_rule({ match = { title = "^(Picture.in.[Pp]icture|Imagen en imagen)$" }, ["hyprbars:no_bar"] = true })
--- Super+Alt+M: ver las ventanas minimizadas
-hl.bind("SUPER + ALT + M", hl.dsp.workspace.toggle_special("minimizadas"), { description = "Ventanas minimizadas" })
+-- Super+Alt+N: ver las ventanas minimizadas (Super+Alt+M ya es «silenciar micrófono» en end-4)
+hl.bind("SUPER + ALT + N", hl.dsp.workspace.toggle_special("minimizadas"), { description = "Ventanas minimizadas" })

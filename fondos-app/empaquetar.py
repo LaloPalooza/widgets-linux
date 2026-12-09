@@ -12,7 +12,9 @@ AQUI = Path(__file__).resolve().parent
 
 
 def archivos():
-    lista = {"shell.qml": AQUI / "shell.qml", "fondos.py": AQUI / "fondos.py", "abrir.sh": AQUI / "abrir.sh"}
+    lista = {f.name: f for f in sorted(AQUI.glob("*.qml"))}           # shell.qml, Abanico.qml, AjustesFondos.qml…
+    for n in ("fondos.py", "paleta.py", "abrir.sh"):
+        lista[n] = AQUI / n
     for f in sorted((AQUI / "shaders").glob("*.frag*")):          # fuente .frag y compilado .frag.qsb
         lista[f"shaders/{f.name}"] = f
     return lista
@@ -32,6 +34,7 @@ LANZADOR="$APPS/lalo-fondos-app.desktop"
 VIEJO="$APPS/lalo-fondos.desktop"            # ícono del módulo 10 (Wallhaven), ya sin uso
 EXECS="$CFG/hypr/custom/execs.lua"
 REGLAS="$CFG/hypr/custom/rules.lua"
+ATAJOS="$CFG/hypr/custom/keybinds.lua"
 MARCA="-- lalo-fondos"
 RESPALDO="$CFG/lalo-widgets/respaldos/fondos-$(date +%Y-%m-%d_%H%M%S)"
 TMP=$(mktemp -d)
@@ -53,6 +56,8 @@ FIN
 ARRANQUE='hl.on("hyprland.start", function () hl.exec_cmd("LALO_FONDOS_OCULTO=1 qs -n -d -c lalo-fondos") end) '"$MARCA"
 REGLA1='hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, float = true }) '"$MARCA"
 REGLA2='hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true }) '"$MARCA"
+REGLA3='hl.layer_rule({ match = { namespace = "lalo-fondos-abanico" }, no_anim = true }) '"$MARCA"
+ATAJO='hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("sh ~/.config/quickshell/lalo-fondos/abrir.sh alternar"), { description = "Fondos de pantalla" }) '"$MARCA"
 
 poner_lineas() {   # archivo línea...  (añade al final las que falten)
     f="$1"; shift
@@ -71,25 +76,32 @@ instalar() {
     fi
     mkdir -p "$DEST/shaders" "$APPS"
     cambiados=""
-    for f in $(cd "$TMP" && find shell.qml fondos.py abrir.sh shaders -type f); do
+    for f in $(cd "$TMP" && find *.qml fondos.py paleta.py abrir.sh shaders -type f); do
         if [ -f "$DEST/$f" ] && ! cmp -s "$TMP/$f" "$DEST/$f"; then respaldar "$DEST/$f"; cambiados="$cambiados $f"; fi
         cp "$TMP/$f" "$DEST/$f"
     done
     [ -n "$cambiados" ] && echo "Actualizado (versión anterior respaldada en $RESPALDO):$cambiados"
-    chmod +x "$DEST/fondos.py" "$DEST/abrir.sh"
+    chmod +x "$DEST/fondos.py" "$DEST/paleta.py" "$DEST/abrir.sh"
     cmp -s "$TMP/lanzador.desktop" "$LANZADOR" 2>/dev/null || { [ -f "$LANZADOR" ] && respaldar "$LANZADOR"; cp "$TMP/lanzador.desktop" "$LANZADOR"; }
     echo "Instalado en $DEST. Lanzador: «Fondos de pantalla» en el menú de apps."
     if [ -f "$VIEJO" ]; then
         pregunta "Hay otro ícono «Fondos de pantalla» (el del módulo 10, ya sin uso). ¿Quitarlo? (se respalda)" \
             && respaldar "$VIEJO" && rm -f "$VIEJO" && echo "  quitado"
     fi
-    if ! grep -qF "$MARCA" "$EXECS" 2>/dev/null; then
+    if ! grep -qF -- "$MARCA" "$EXECS" 2>/dev/null; then
         echo "Para que el fondo animado vuelva al iniciar sesión hay que añadir una línea a $EXECS"
         echo "  $ARRANQUE"
         pregunta "¿Añadirla? (se respalda el archivo)" && poner_lineas "$EXECS" "$ARRANQUE" && echo "  añadida"
     fi
-    if ! grep -qF "$MARCA" "$REGLAS" 2>/dev/null; then
-        pregunta "¿Añadir a $REGLAS la regla para que la ventana salga flotante y centrada?" && poner_lineas "$REGLAS" "$REGLA1" "$REGLA2" && echo "  añadida"
+    if ! grep -qF -- "$MARCA" "$REGLAS" 2>/dev/null; then
+        pregunta "¿Añadir a $REGLAS la regla para que la ventana salga flotante y centrada?" && poner_lineas "$REGLAS" "$REGLA1" "$REGLA2" "$REGLA3" && echo "  añadida"
+    elif ! grep -qF "lalo-fondos-abanico" "$REGLAS" 2>/dev/null; then
+        poner_lineas "$REGLAS" "$REGLA3" && echo "Añadida a $REGLAS la regla de la interfaz abanico (sin animación de Hyprland; respaldado)."
+    fi
+    if ! grep -qF "lalo-fondos/abrir.sh alternar" "$ATAJOS" 2>/dev/null; then
+        echo "Atajo propuesto: Super+Shift+W abre o cierra la app (libre en end-4 y en la colección). Línea para $ATAJOS:"
+        echo "  $ATAJO"
+        pregunta "¿Añadirla? (se respalda el archivo)" && poner_lineas "$ATAJOS" "$ATAJO" && echo "  añadida"
     fi
     if [ -d "$CFG/quickshell/ii/modules/ii/fondos" ]; then
         echo "Nota: sigue instalado el módulo 10 (Fondos, Wallhaven) del instalador de widgets. Ya no hace falta:"
@@ -112,7 +124,7 @@ quitar() {
     for f in $(cd "$DEST" 2>/dev/null && find . -type f | sed 's|^\./||'); do respaldar "$DEST/$f"; done
     rm -rf "$DEST"
     [ -f "$LANZADOR" ] && respaldar "$LANZADOR" && rm -f "$LANZADOR"
-    quitar_lineas "$EXECS"; quitar_lineas "$REGLAS"
+    quitar_lineas "$EXECS"; quitar_lineas "$REGLAS"; quitar_lineas "$ATAJOS"
     echo "Quitado (respaldo en $RESPALDO). El fondo vuelve a ser la imagen de end-4."
 }
 

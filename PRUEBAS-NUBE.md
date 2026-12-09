@@ -583,3 +583,25 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   `16-ancho-reproductor-0-120-320.png`). Detalle: si se agarra justo el punto del extremo derecho no arrastra; tocando
   la pista sí. El aviso `BarContent.qml: Unable to assign [undefined] to double` del registro es de end-4 (sale igual
   sin parches).
+
+## Fondos: interfaz «Abanico», paletas, ajustes y atajos (9 dic 2026, Quickshell real en sway; sin Hyprland)
+- Probado con la app real (`qs -c lalo-fondos`), capturas en `pruebas-nube/fondos-abanico/`: arco con la tarjeta
+  elegida levantada y su paleta real (`01-abanico.jpg`); flechas con animación y fondo desenfocado que cambia
+  (`02-flechas.jpg`); ↑/↓ entre pestañas, Favoritos vacío, Interactivos con shaders vivos (`03-pestanas-arriba-abajo.jpg`);
+  Enter aplicó un video local: `fondo-animado.json` cambió, end-4 tomó la paleta que la tarjeta mostraba y salió
+  «✓ actual» (`04-aplicado-paleta-en-end4.jpg`); panel de ajustes con interruptores, deslizador y lista de atajos
+  (`05-ajustes-y-atajos.jpg`); cambio a la interfaz clásica y flechas en ella (`06-clasica-flechas.jpg`);
+  `abrir.sh alternar` cierra y abre con animación (`07-super-shift-w-alternar.jpg`). Espacio (vistazo), F (favorito).
+- `paleta.py`: 3 fuentes en ~2.7 s; mismos colores que end-4 al aplicar.
+- Corregido: el fondo no cambiaba en videos locales cuya miniatura llega después; el aviso «vacío» no se leía sobre fondo
+  oscuro; en la clásica no se marcaba la tarjeta elegida (comparaba objetos; ahora por clave). Instalador propio de la
+  app: `grep -qF "-- lalo-fondos"` tomaba la marca como opción y volvía a preguntar en cada actualización (error previo).
+- Nota del entorno: en sway sin pantalla una capa de end-4 retiene el teclado y las ventanas normales no reciben teclas;
+  la clásica se probó con end-4 detenido. El abanico (teclado exclusivo) sí las recibe. Con wtype se pierde la primera
+  tecla de cada llamada: se antepone Shift_L.
+- Un diálogo de fallo de Quickshell apareció una vez al cambiar de interfaz; con experimentos controlados (cerrar con cada
+  interfaz, alternar, recargar en caliente con el abanico abierto y cerrado) no se repitió: 0 fallos nuevos.
+- Instalador: `prueba_instalador.py` OK (657 combinaciones, 2 modos); el instalador propio probado en una carpeta
+  desechable: instala, no repite líneas al actualizar y al quitar deja los .lua vacíos.
+- Sin probar: el atajo y la regla `no_anim` en Hyprland real, teclado físico, descargar y aplicar desde MotionBGs en el
+  abanico, miniaturas de Wikimedia (thumb.wikimedia.org bloqueado aquí), uso de CPU del desenfoque en la laptop y en la ASUS.

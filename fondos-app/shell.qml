@@ -10,6 +10,8 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // Fondos animados e interactivos: app independiente (qs -c lalo-fondos), sin parches a end-4.
+// Dos interfaces (se elige en sus ajustes): «Abanico» (Abanico.qml, pantalla completa con las tarjetas en arco y la
+// paleta de cada fondo) y «Clásica» (ventana con rejilla, aquí abajo). Atajo: Super+Shift+W (abrir.sh alternar).
 // - Motor: una capa detrás de las ventanas (Bottom) en cada pantalla que reproduce un video en bucle o un shader
 //   interactivo (responde al ratón cuando está sobre el escritorio). Tapa el fondo y los widgets de escritorio de end-4.
 // - Fuentes: MotionBGs y Wikimedia Commons (videos, fondos.py) y shaders propios incluidos (shaders/*.frag.qsb).
@@ -48,6 +50,8 @@ ShellRoot {
     readonly property color terciario: col("tertiary", "#745470")
     readonly property color base: col("background", "#121318")
     readonly property color rojo: col("error", "#ba1a1a")
+    readonly property bool oscuro: base.r * 0.299 + base.g * 0.587 + base.b * 0.114 < 0.5
+    function alfa(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }
     FileView {
         path: (Quickshell.env("XDG_STATE_HOME") || root.home + "/.local/state") + "/quickshell/user/generated/colors.json"
         watchChanges: true
@@ -69,6 +73,108 @@ ShellRoot {
         }
     }
     property bool cargado: false
+    readonly property var activoFondo: activo
+
+    // ---------------------------------------------------------------- ajustes de la app (los dos tipos de interfaz)
+    FileView {
+        id: archivoAjustes
+        path: root.cfg + "/lalo-widgets/fondos-app.json"
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) writeAdapter(); root.ajustesListos = true }
+        onLoaded: root.ajustesListos = true
+        JsonAdapter {
+            id: ajustesJson
+            property string interfaz: "abanico"      // "abanico" | "clasica"
+            property real desenfoque: 0.8
+            property bool paletas: true
+            property bool animaciones: true
+            property var favoritos: []
+        }
+    }
+    readonly property var ajustes: ajustesJson
+    property bool ajustesListos: false
+    onAjustesListosChanged: if (ajustesListos && !oculto) abrir()
+    function ponerAjuste(nombre, valor) { ajustesJson[nombre] = valor; archivoAjustes.writeAdapter() }
+    function ponerInterfaz(i) {
+        if (ajustesJson.interfaz === i) return
+        const estaba = root.abierta || root.abanico
+        ponerAjuste("interfaz", i)
+        if (!estaba) return
+        if (i === "abanico") { root.abierta = false; root.abanico = true }
+        else { cargaAbanico.item?.cerrar(); root.abierta = true }
+    }
+    readonly property var atajos: [["Super + Shift + W", "abrir o cerrar Fondos"], ["← → · rueda", "recorrer fondos"],
+        ["↑ ↓ · Tab", "cambiar de fuente (abanico)"], ["Enter", "aplicar"], ["Espacio", "vistazo sin la interfaz (abanico)"],
+        ["R", "uno al azar"], ["F", "favorito"], ["D", "descargar"], ["/", "buscar"], ["Esc", "cerrar"]]
+
+    // Favoritos: copias de los fondos (de cualquier fuente) en fondos-app.json
+    function clave(e) { return !e ? "" : e.shader ? "shader:" + e.nombre : e.ruta ? "archivo:" + e.ruta : "web:" + e.id }
+    function esFavorito(e) { const k = clave(e); return !!k && ajustesJson.favoritos.some(f => clave(f) === k) }
+    function alternarFavorito(e) {
+        if (!e) return
+        const k = clave(e)
+        if (esFavorito(e)) {
+            ponerAjuste("favoritos", ajustesJson.favoritos.filter(f => clave(f) !== k))
+            avisar("Quitado de favoritos: " + (e.titulo ?? e.nombre), false)
+        } else {
+            ponerAjuste("favoritos", ajustesJson.favoritos.concat([JSON.parse(JSON.stringify(e))]))
+            avisar("En favoritos: " + (e.titulo ?? e.nombre), false)
+        }
+    }
+
+    // Paletas: las de Material You que end-4 sacaría de cada fondo (paleta.py con el python de end-4)
+    readonly property string paletaPy: ruta(Qt.resolvedUrl("paleta.py"))
+    property var paletas: ({})                // fuente -> {miniatura, paleta} (null: no se pudo)
+    property var colaPaletas: []
+    onOscuroChanged: paletas = ({})
+    function fuentePaleta(e) { return !e || e.shader ? "" : (e.miniatura || e.ruta || "") }
+    function miniaturaDe(e) {
+        if (!e || e.shader) return ""
+        if (e.miniatura) return e.miniatura
+        const m = paletas[e.ruta]?.miniatura
+        return m ? "file://" + m : ""
+    }
+    function paletaDe(e) {
+        if (!e) return null
+        if (e.shader) return { primario: col("primary", "#4a5c92"), sobre_primario: col("on_primary", "#fff"),
+            secundario: col("secondary", "#5a5d72"), sobre_secundario: col("on_secondary", "#fff"),
+            terciario: col("tertiary", "#745470"), sobre_terciario: col("on_tertiary", "#fff"),
+            contenedor: col("primary_container", "#dbe1ff"), sobre_contenedor: col("on_primary_container", "#00174b"),
+            superficie: col("surface", "#faf8ff"), sobre_superficie: col("on_surface", "#1a1b21") }
+        return paletas[fuentePaleta(e)]?.paleta ?? null
+    }
+    function pedirPaletas(listaFondos, centro, radio) {
+        const orden = []
+        for (let k = 0; k <= radio; k++) {
+            for (const j of (k ? [centro + k, centro - k] : [centro])) {
+                const f = fuentePaleta(listaFondos[j])
+                if (f && paletas[f] === undefined && !orden.includes(f)) orden.push(f)
+            }
+        }
+        if (!orden.length) return
+        colaPaletas = orden.concat(colaPaletas.filter(f => !orden.includes(f))).slice(0, 80)
+        if (!trabajador.running) siguientesPaletas()
+    }
+    function siguientesPaletas() {
+        const lote = colaPaletas.slice(0, 6)
+        if (!lote.length) return
+        colaPaletas = colaPaletas.slice(6)
+        trabajador.command = [root.python, root.paletaPy, "--cache", root.cache, "--modo", root.oscuro ? "dark" : "light"].concat(lote)
+        trabajador.running = true
+    }
+    Process {
+        id: trabajador
+        stdout: SplitParser {
+            onRead: linea => {
+                let d
+                try { d = JSON.parse(linea) } catch (e) { return }
+                if (!d.clave) return
+                const n = Object.assign({}, root.paletas)
+                n[d.clave] = d.error ? null : d
+                root.paletas = n
+            }
+        }
+        onRunningChanged: if (!running) Qt.callLater(root.siguientesPaletas)
+    }
     function poner(tipo, valor, titulo) {
         activo.tipo = tipo
         activo.ruta = valor
@@ -113,30 +219,8 @@ ShellRoot {
     }
 
     // ---------------------------------------------------------------- piezas comunes
-    component Shader: ShaderEffect {
-        id: sh
-        property string nombre: "aurora"
-        property real tiempo: 0
-        property vector2d res: Qt.vector2d(width, height)
-        property vector2d raton: Qt.vector2d(width / 2, height / 2)
-        property real cerca: 0
-        property color color1: root.primario
-        property color color2: root.terciario
-        property color fondo: root.base
-        property bool interactivo: true
-        fragmentShader: nombre ? Qt.resolvedUrl("shaders/" + nombre + ".frag.qsb") : ""
-        property bool pausado: false
-        FrameAnimation { running: sh.visible && !sh.pausado; onTriggered: sh.tiempo += frameTime }
-        Behavior on cerca { NumberAnimation { duration: 400 } }
-        MouseArea {
-            anchors.fill: parent
-            enabled: sh.interactivo
-            hoverEnabled: true
-            acceptedButtons: Qt.NoButton
-            onPositionChanged: m => sh.raton = Qt.vector2d(m.x, m.y)   // y hacia abajo, igual que qt_TexCoord0
-            onContainsMouseChanged: sh.cerca = containsMouse ? 1 : 0
-        }
-    }
+    // Shader con los colores del tema (ShaderFondo.qml)
+    component Shader: ShaderFondo { color1: root.primario; color2: root.terciario; fondo: root.base }
 
     // ---------------------------------------------------------------- pausa cuando las ventanas tapan el escritorio
     readonly property real umbralPausa: 0.5           // fracción de la pantalla tapada a partir de la cual se pausa
@@ -244,11 +328,32 @@ ShellRoot {
     property bool aplicarAlTerminar: false
     property string mensaje: ""
     property bool error: false
-    property int fuente: 0                 // 0 MotionBGs, 1 Wikimedia, 2 Interactivos, 3 Mis fondos
+    property int fuente: 0                 // 0 MotionBGs, 1 Wikimedia, 2 Interactivos, 3 Mis fondos, 4 Favoritos
     readonly property var fuentes: ["motionbgs", "commons"]
     property var elegido: null
 
     function avisar(t, e) { mensaje = t; error = e; olvidar.restart() }
+    function itemsDe(f) {
+        return f < 2 ? resultados : f === 2 ? shaders.map(s => Object.assign({ shader: true }, s))
+             : f === 3 ? locales : ajustesJson.favoritos
+    }
+    function nombreFuente(f) { return ["MotionBGs", "Wikimedia", "Interactivos", "Mis fondos", "Favoritos"][f] ?? "" }
+    function detalleDe(e) {
+        if (!e) return ""
+        if (e.shader) return "Interactivo · colores del tema"
+        if (e.ruta) return "Video descargado · " + mb(e.peso)
+        return (local(e.id) ? "Descargado · " : "") + (e.fuente ?? "") + (e.info ? " · " + e.info : "")
+    }
+    function cambiarFuente(f, texto) {
+        fuente = f
+        elegido = null
+        if (f < 2) buscar(texto ?? "")
+        else if (f === 3) lista.running = true
+    }
+    function alAbrir() {
+        lista.running = true
+        if (fuente < 2 && !resultados.length && !busqueda.running) buscar("")
+    }
     function buscar(t) { consulta = t; resultados = []; pagina = 0; hayMas = false; elegido = null; mas() }
     function mas() {
         if (busqueda.running || fuente > 1) return
@@ -317,9 +422,25 @@ ShellRoot {
     }
     Timer { id: olvidar; interval: 9000; onTriggered: root.mensaje = "" }
 
+    property bool abanico: false
+    function abrir() {
+        if (ajustesJson.interfaz === "abanico") { root.abierta = false; root.abanico = true }
+        else root.abierta = true
+    }
+    function alternar() {
+        if (root.abanico) cargaAbanico.item?.cerrar()
+        else if (root.abierta) root.abierta = false
+        else abrir()
+    }
+    LazyLoader {
+        id: cargaAbanico
+        active: root.abanico
+        Abanico { app: root }
+    }
     IpcHandler {
         target: "fondos"
-        function open(): void { root.abierta = true }
+        function open(): void { root.abrir() }
+        function toggle(): void { root.alternar() }
         function quitar(): void { root.quitarAnimado() }
         function video(ruta: string): void { root.poner("video", ruta, ruta.split("/").pop()) }
     }
@@ -346,7 +467,7 @@ ShellRoot {
         MouseArea { id: zona; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (b.enabled) b.clicked() }
     }
 
-    property bool abierta: !oculto
+    property bool abierta: false
     LazyLoader {
     active: root.abierta
     FloatingWindow {
@@ -357,7 +478,7 @@ ShellRoot {
         color: root.fondo
         // Al cerrar: si hay fondo animado la app sigue (es el motor); si no, termina
         onClosed: root.abierta = false        // la app sigue en segundo plano (sin fondo animado no gasta CPU)
-        Component.onCompleted: { if (!root.resultados.length) root.buscar(""); lista.running = true }
+        Component.onCompleted: { root.alAbrir(); rejilla.forceActiveFocus() }
 
         RowLayout {
             anchors { fill: parent; margins: 14 }
@@ -370,21 +491,35 @@ ShellRoot {
                 spacing: 10
 
                 RowLayout {
+                    Layout.fillWidth: true
                     spacing: 8
                     Repeater {
-                        model: [["movie", "MotionBGs"], ["public", "Wikimedia"], ["touch_app", "Interactivos"], ["folder", "Mis fondos"]]
+                        model: [["movie", "MotionBGs"], ["public", "Wikimedia"], ["touch_app", "Interactivos"], ["folder", "Mis fondos"],
+                                ["favorite", "Favoritos"]]
                         delegate: Boton {
                             required property var modelData
                             required property int index
                             simbolo: modelData[0]
-                            texto: modelData[1] + (index === 3 ? " (" + root.locales.length + ")" : "")
+                            texto: modelData[1] + (index === 3 ? " (" + root.locales.length + ")"
+                                                 : index === 4 ? " (" + root.ajustes.favoritos.length + ")" : "")
                             activo: root.fuente === index
-                            onClicked: {
-                                root.fuente = index
-                                root.elegido = null
-                                if (index < 2) root.buscar(campo.text)
-                                else if (index === 3) lista.running = true
-                            }
+                            onClicked: { root.cambiarFuente(index, campo.text); rejilla.currentIndex = -1; rejilla.forceActiveFocus() }
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Boton {
+                        simbolo: "tune"
+                        activo: ajustesClasica.visible
+                        onClicked: ajustesClasica.visible ? ajustesClasica.close() : ajustesClasica.open()
+                        Popup {
+                            id: ajustesClasica
+                            y: parent.height + 8
+                            x: parent.width - width
+                            padding: 0
+                            background: null
+                            AjustesFondos { app: root }
+                            enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 160 } }
+                            exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 120 } }
                         }
                     }
                 }
@@ -402,7 +537,8 @@ ShellRoot {
                         placeholderTextColor: root.sutil
                         background: Rectangle { radius: 18; color: root.capa }
                         leftPadding: 14
-                        onAccepted: root.buscar(text)
+                        onAccepted: { root.buscar(text); rejilla.forceActiveFocus() }
+                        Keys.onEscapePressed: rejilla.forceActiveFocus()
                     }
                     Boton { simbolo: "search"; texto: "Buscar"; onClicked: root.buscar(campo.text) }
                 }
@@ -414,10 +550,30 @@ ShellRoot {
                     clip: true
                     cellWidth: width / Math.max(1, Math.floor(width / 220))
                     cellHeight: cellWidth * 9 / 16
-                    model: root.fuente < 2 ? root.resultados
-                         : root.fuente === 2 ? root.shaders.map(s => Object.assign({ shader: true }, s))
-                         : root.locales
+                    model: root.itemsDe(root.fuente)
                     boundsBehavior: Flickable.StopAtBounds
+                    // Teclado: flechas para elegir, Enter aplica, F favorito, D descarga, / buscar
+                    focus: true
+                    keyNavigationEnabled: true
+                    currentIndex: -1
+                    onCurrentIndexChanged: if (currentIndex >= 0 && model[currentIndex]) {
+                        root.elegido = model[currentIndex]
+                        root.pedirPaletas(model, currentIndex, 6)
+                        positionViewAtIndex(currentIndex, GridView.Contain)
+                    }
+                    onCountChanged: root.pedirPaletas(model, Math.max(0, currentIndex), 24)
+                    Keys.onPressed: ev => {
+                        if (ev.key === Qt.Key_Return || ev.key === Qt.Key_Enter) root.aplicarElegido()
+                        else if (ev.key === Qt.Key_F) root.alternarFavorito(root.elegido)
+                        else if (ev.key === Qt.Key_D && root.elegido && !root.elegido.shader && !root.elegido.ruta
+                                 && !root.local(root.elegido.id)) root.descargar(root.elegido, false)
+                        else if (ev.key === Qt.Key_Slash) campo.forceActiveFocus()
+                        else if (ev.key === Qt.Key_Escape) root.abierta = false
+                        else if ((ev.key === Qt.Key_Right || ev.key === Qt.Key_Down || ev.key === Qt.Key_Left || ev.key === Qt.Key_Up)
+                                 && currentIndex < 0 && count) currentIndex = 0
+                        else return
+                        ev.accepted = true
+                    }
                     ScrollBar.vertical: ScrollBar {}
                     onAtYEndChanged: if (atYEnd && root.fuente < 2 && count > 0 && root.hayMas) root.mas()
                     // Cambiar el arreglo del modelo regresa la vista al inicio: al anexar, volver a donde estaba
@@ -427,9 +583,10 @@ ShellRoot {
                     delegate: Item {
                         id: celda
                         required property var modelData
+                        required property int index
                         width: rejilla.cellWidth
                         height: rejilla.cellHeight
-                        readonly property bool elegida: root.elegido === modelData
+                        readonly property bool elegida: !!root.elegido && root.clave(root.elegido) === root.clave(modelData)
                         Rectangle {
                             anchors { fill: parent; margins: 4 }
                             radius: 10
@@ -438,9 +595,9 @@ ShellRoot {
                             border.color: root.primario
                             clip: true
                             Image {
-                                visible: !!celda.modelData.miniatura
+                                visible: !!root.miniaturaDe(celda.modelData)
                                 anchors { fill: parent; margins: celda.elegida ? 3 : 0 }
-                                source: celda.modelData.miniatura ?? ""
+                                source: root.miniaturaDe(celda.modelData)
                                 sourceSize.width: 440
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
@@ -450,8 +607,8 @@ ShellRoot {
                                 active: !!celda.modelData.shader
                                 sourceComponent: Shader { nombre: celda.modelData.nombre; interactivo: false }
                             }
-                            Text {          // videos descargados: solo nombre
-                                visible: !!celda.modelData.ruta
+                            Text {          // videos descargados sin miniatura todavía: solo nombre
+                                visible: !!celda.modelData.ruta && !root.miniaturaDe(celda.modelData)
                                 anchors { fill: parent; margins: 10 }
                                 text: "movie\n" + (celda.modelData.nombre ?? "")
                                 wrapMode: Text.Wrap
@@ -462,11 +619,10 @@ ShellRoot {
                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
                                 height: 22
                                 color: "#99000000"
-                                visible: !celda.modelData.ruta
                                 Text {
                                     anchors { fill: parent; leftMargin: 8 }
                                     verticalAlignment: Text.AlignVCenter
-                                    text: celda.modelData.titulo ?? ""
+                                    text: (root.esFavorito(celda.modelData) ? "♥ " : "") + (celda.modelData.titulo ?? celda.modelData.nombre ?? "")
                                     elide: Text.ElideRight
                                     font.pixelSize: 11
                                     color: "white"
@@ -475,8 +631,8 @@ ShellRoot {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.elegido = celda.modelData
-                                onDoubleClicked: { root.elegido = celda.modelData; root.aplicarElegido() }
+                                onClicked: { rejilla.currentIndex = celda.index; root.elegido = celda.modelData; rejilla.forceActiveFocus() }
+                                onDoubleClicked: { rejilla.currentIndex = celda.index; root.elegido = celda.modelData; root.aplicarElegido() }
                             }
                         }
                     }
@@ -487,6 +643,7 @@ ShellRoot {
                     text: root.buscando ? "Buscando…"
                         : root.fuente < 2 ? `${root.resultados.length} resultados` + (root.hayMas ? " · baja para ver más" : "")
                         : root.fuente === 2 ? "Shaders incluidos: usan los colores del tema y responden al ratón sobre el escritorio"
+                        : root.fuente === 4 ? (root.ajustes.favoritos.length ? "Tus favoritos de todas las fuentes" : "Aún no tienes favoritos (F o el corazón)")
                         : root.locales.length ? "En ~/Vídeos/Fondos animados" : "Aún no has descargado videos"
                     font.pixelSize: 12
                     color: root.sutil
@@ -510,8 +667,8 @@ ShellRoot {
                     readonly property var e: root.elegido
                     Image {
                         anchors.fill: parent
-                        visible: !!previa.e?.miniatura
-                        source: previa.e?.miniatura ?? ""
+                        visible: !!root.miniaturaDe(previa.e)
+                        source: root.miniaturaDe(previa.e)
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                     }
@@ -553,6 +710,34 @@ ShellRoot {
                     color: root.texto
                 }
 
+                // Paleta que tendría el tema con este fondo
+                RowLayout {
+                    id: paletaPrevia
+                    Layout.fillWidth: true
+                    visible: !!root.elegido && root.ajustes.paletas
+                    spacing: 4
+                    readonly property var pal: root.paletaDe(root.elegido)
+                    Repeater {
+                        model: [["Primario", "primario"], ["Secundario", "secundario"], ["Terciario", "terciario"],
+                                ["Contenedor", "contenedor"], ["Superficie", "superficie"]]
+                        delegate: Rectangle {
+                            id: muestra
+                            required property var modelData
+                            Layout.fillWidth: true
+                            implicitHeight: 46
+                            radius: 8
+                            color: paletaPrevia.pal ? paletaPrevia.pal[modelData[1]] : root.capa
+                            Behavior on color { ColorAnimation { duration: 300 } }
+                            readonly property color tinta: paletaPrevia.pal ? paletaPrevia.pal["sobre_" + modelData[1]] : root.sutil
+                            Column {
+                                anchors { left: parent.left; bottom: parent.bottom; margins: 6 }
+                                Text { text: muestra.modelData[0]; font.pixelSize: 10; font.weight: Font.DemiBold; color: muestra.tinta }
+                                Text { text: paletaPrevia.pal ? paletaPrevia.pal[muestra.modelData[1]] : "···"; font.pixelSize: 9; font.family: "monospace"; color: muestra.tinta }
+                            }
+                        }
+                    }
+                }
+
                 Item { Layout.fillHeight: true }
 
                 Text {
@@ -575,11 +760,17 @@ ShellRoot {
                     Layout.fillWidth: true
                     spacing: 8
                     Boton {
-                        visible: root.fuente < 2
+                        visible: root.fuente < 2 || (!!root.elegido && !root.elegido.shader && !root.elegido.ruta)
                         enabled: !!root.elegido && !root.local(root.elegido.id) && !root.descargando
                         simbolo: "download"
                         texto: root.descargando && !root.aplicarAlTerminar ? "Descargando…" : "Descargar"
                         onClicked: root.descargar(root.elegido, false)
+                    }
+                    Boton {
+                        visible: !!root.elegido
+                        simbolo: "favorite"
+                        activo: root.esFavorito(root.elegido)
+                        onClicked: root.alternarFavorito(root.elegido)
                     }
                     Boton {
                         visible: !!activo.tipo

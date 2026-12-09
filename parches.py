@@ -328,9 +328,21 @@ def reglas_eq(text):
 
 
 def reglas_fondos(text):
-    """Ventana del selector de fondos: flotante y centrada."""
+    """Ventana del selector de fondos: flotante y centrada. El abanico (pantalla completa) lleva sus propias
+    animaciones: sin la de Hyprland para las capas."""
     return _al_final(text, ['hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, float = true })',
-                            'hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true })'])
+                            'hl.window_rule({ match = { title = "^(Fondos de pantalla)$" }, center = true })',
+                            'hl.layer_rule({ match = { namespace = "lalo-fondos-abanico" }, no_anim = true })'])
+
+
+def fondos_atajo(text):
+    """Super+Shift+W abre o cierra la app de fondos (libre en end-4 21733c3 y en la colección).
+    Si ya lo puso el instalador propio de la app (línea «-- lalo-fondos»), no se repite: dos atajos iguales
+    abrirían y cerrarían la app con una sola pulsación."""
+    if "lalo-fondos/abrir.sh alternar" in text:
+        return text
+    return _al_final(text, ['hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd("sh ~/.config/quickshell/lalo-fondos/abrir.sh alternar"), '
+                            '{ description = "Fondos de pantalla" })'])
 
 
 def reglas_pozol(text):
@@ -430,7 +442,8 @@ MODULOS = {
     "menu": {_FAMILIA: familia_menu, _II + "bar/BarContent.qml": barra_menu, "hypr/custom/keybinds.lua": menu_atajo},
     "botones": {"hypr/custom/keybinds.lua": botones, "hypr/custom/execs.lua": botones_arranque},
     "rosa": {"quickshell/ii/scripts/colors/switchwall.sh": rosa},
-    "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos},
+    "fondos": {"hypr/custom/execs.lua": fondos_arranque, "hypr/custom/rules.lua": reglas_fondos,
+               "hypr/custom/keybinds.lua": fondos_atajo},
     "actualizador": {_II + "bar/BarContent.qml": barra_actualizador},
     "asistente": {_II + "bar/BarContent.qml": barra_luna, "hypr/custom/keybinds.lua": luna_atajo},
     "pozolphone": {_II + "bar/BarContent.qml": barra_pozol, "hypr/custom/keybinds.lua": pozol_atajo,
