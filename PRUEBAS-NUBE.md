@@ -633,3 +633,21 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Sin probar: el cierre con clic fuera (sway no tiene el protocolo `hyprland_focus_grab_v1`; Quickshell lo avisa y no
   hace nada), y que el enganche no robe el teclado a otras ventanas en Hyprland real (solo se activa con globos abiertos
   con clic).
+
+## Spotify «Conectar» se quedaba cargando y ecualizador con corte (9 dic 2026, contenedor)
+- Spotify (captura de Lalo: autorización cargando y «Respuesta ilegible de spotify.py»). Causa: `entrar` abría el
+  navegador con `subprocess.run(..., capture_output=True)`; si el navegador no estaba abierto, hereda la tubería y
+  `run` espera a que se cierre: el servidor de retorno (127.0.0.1:8767) nunca atendía y la página se quedaba cargando.
+  Al pulsar «Conectar» otra vez: puerto ocupado → traceback → «Respuesta ilegible». Ahora abre el navegador sin
+  esperarlo, una segunda pulsación cancela la anterior (`/cancelar`) y cualquier error sale como JSON.
+  Prueba nueva `pruebas-nube/herramientas/prueba_spotify_entrar.sh` (navegador falso que retiene la salida, como Chrome,
+  y `spotify_falso.py` con `/api/token`): versión anterior → se cuelga y luego traceback «Address already in use»;
+  nueva → ENTRAR OK (conecta; dos pulsaciones: la primera se cancela y la segunda conecta).
+- Ecualizador (Lalo: al encenderlo baja el volumen y hay un corte). Medido en el contenedor con PipeWire real y música:
+  la versión anterior, al apagar, detenía el servicio: el audio cambiaba de ruta y mpv se quedó sin salida y se pausó.
+  Nueva: apagar = filtro transparente en caliente; apagar y encender: 0 ms de silencio, mpv sigue sonando, nodos al
+  100 %. Con el ecualizador plano, el nivel con y sin filtro es el mismo (-20.5 / -20.9 dBFS, variación de la música).
+  `ecualizador/prueba.py` actualizada: TODO OK.
+- Sin probar en la laptop: la causa del volumen más bajo no se pudo ver. Candidatas: la versión anterior del módulo
+  (atenuaba toda la señal según la banda más alta; se quitó el 5 dic), un volumen menor guardado por WirePlumber para
+  los nodos del ecualizador (ahora se fija al 100 % y no se restaura), o la propia curva o el compresor.

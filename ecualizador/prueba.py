@@ -41,9 +41,18 @@ conf = eq.CONF.read_text()
 assert conf.count("bq_peaking") == 20 and "label = sc4" in conf and balanced(conf)
 assert "pw-cli set-param 77 Props" in calls and '"comp:Ratio (1:n)" 1' in calls  # compresor en bypass
 assert '"comp:Threshold level (dB)" -18' in run(comp={"on": True, "threshold": -18})
-assert "systemctl --user disable --now lalo-eq" in run(power=False)
-assert "pw-cli" not in run(desk=False)
+# Apagar y encender: en caliente (filtro transparente), sin systemctl: el audio no cambia de ruta (sin corte)
+calls = run(on=True, gains=presets["Rock"], power=False)
+assert "systemctl" not in calls and '"b0_l:Gain" 0' in calls and '"comp:Ratio (1:n)" 1' in calls, calls
+assert "systemctl" not in run(desk=False)
+calls = run(power=True)
+assert "systemctl" not in calls and f'"b0_l:Gain" {round(presets["Rock"][0], 2)}' in calls, calls
+# Filtro sin correr (primera vez, o la versión anterior lo detuvo al apagar): se arranca
+(fake / "pw-dump").write_text(f'#!/bin/sh\necho pw-dump >> {log}\necho "[]"\n')
+run(power=False)
 assert "systemctl --user enable --now lalo-eq" in run(power=True)
+assert "systemctl" not in run(power=False)               # apagado y sin correr: nada
+(fake / "pw-dump").write_text(f"#!/bin/sh\necho pw-dump >> {log}\necho '{dump}'\n")
 (fake / "sc4_1882.so").unlink()
 assert "systemctl --user restart lalo-eq" in run()
 conf = eq.CONF.read_text()

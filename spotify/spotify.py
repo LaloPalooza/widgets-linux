@@ -439,6 +439,18 @@ def crear(nombre):
 
 # ---------------------------------------------------------------- inicio de sesión (PKCE)
 
+def abrir_navegador(url):
+    """Abre el navegador sin esperarlo. (Con subprocess.run y la salida capturada, si el navegador no estaba abierto
+    hereda la tubería y run() espera a que se cierre: el servidor de retorno nunca atendía y la página se quedaba
+    cargando.)"""
+    for cmd in (["xdg-open", url], ["gio", "open", url]):
+        if shutil.which(cmd[0]):
+            subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            return
+    webbrowser.open(url)
+
+
 def entrar():
     cid = ajustes().get("client_id", "").strip()
     if not cid:
@@ -457,6 +469,12 @@ def entrar():
 
         def do_GET(self):
             q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            if urllib.parse.urlsplit(self.path).path == "/cancelar":     # otro «Conectar» reemplaza a este
+                resultado.update(error="se volvió a pulsar «Conectar»")
+                self.send_response(200)
+                self.end_headers()
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return
             if urllib.parse.urlsplit(self.path).path != "/callback":
                 self.send_response(404)
                 self.end_headers()
@@ -471,11 +489,26 @@ def entrar():
                               + "</body>").encode())
             threading.Thread(target=self.server.shutdown, daemon=True).start()
 
-    srv = http.server.HTTPServer(("127.0.0.1", PUERTO), Manejador)
-    threading.Timer(300, srv.shutdown).start()           # 5 min para autorizar
-    if not subprocess.run(["xdg-open", url], capture_output=True).returncode == 0:
-        webbrowser.open(url)
+    srv = None
+    for intento in range(2):
+        try:
+            srv = http.server.HTTPServer(("127.0.0.1", PUERTO), Manejador)
+            break
+        except OSError:
+            # Una autorización anterior sigue esperando: se cancela y se toma su lugar
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{PUERTO}/cancelar", timeout=3).read()
+            except OSError:
+                pass
+            time.sleep(1)
+    if srv is None:
+        raise Error(f"El puerto {PUERTO} está ocupado por otro programa: ciérralo y vuelve a pulsar «Conectar»")
+    temporizador = threading.Timer(300, srv.shutdown)    # 5 min para autorizar
+    temporizador.daemon = True
+    temporizador.start()
+    abrir_navegador(url)
     srv.serve_forever()
+    temporizador.cancel()
     srv.server_close()
     if not resultado.get("codigo"):
         raise Error("No se autorizó" + (f": {resultado['error']}" if resultado.get("error") else " (tiempo agotado)"))
@@ -516,3 +549,5 @@ if __name__ == "__main__":
                  "no_existe": "Spotify no lo encontró", "vacia": "No hay canciones",
                  "inteligente": "El aleatorio inteligente solo se enciende en la app de Spotify"}.get(str(e), str(e))
         salir({"error": texto, "codigo": str(e), "orden": sys.argv[1]})
+    except Exception as e:                  # noqa: BLE001  nunca salir sin JSON («Respuesta ilegible»)
+        salir({"error": f"Error en spotify.py ({sys.argv[1]}): {type(e).__name__}: {e}"[:300], "orden": sys.argv[1]})

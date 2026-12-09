@@ -213,6 +213,11 @@ class Api(BaseHTTPRequestHandler):
     def do_POST(self):
         u = urlsplit(self.path)
         ruta, q = u.path.removeprefix("/v1"), parse_qs(u.query)
+        if u.path == "/api/token":          # cuentas (LALO_SPOTIFY_CUENTAS=http://127.0.0.1:8799): PKCE de prueba
+            f = parse_qs(self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode())
+            if f.get("code") == ["codigo-prueba"] and f.get("code_verifier") or f.get("grant_type") == ["refresh_token"]:
+                return self.responder(200, {"access_token": "prueba", "refresh_token": "prueba", "expires_in": 3600})
+            return self.responder(400, {"error": "invalid_grant"})
         d = self.cuerpo()
         with CANDADO:
             if ruta == "/me/player/queue":

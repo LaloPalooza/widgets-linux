@@ -88,7 +88,10 @@ Sin ecualizador ni terminal (borrados) ni el módulo 10 de fondos. Módulos nuev
 - Estilo: vidrio translúcido (EqPanel.glass = 0.55) con desenfoque de Hyprland
 - Barra: apertura "líquida" fusionada con la barra (BarEq.qml); video_previa.py genera la simulación
 - Compresor SC4 (paquete swh-plugins, pacman); cadena EQ -> compresor. Sin el plugin, el EQ funciona igual
-- Botón: apagado total (systemctl --user disable --now lalo-eq)
+- Botón de encendido (9 dic 2026): apagar deja el filtro transparente en caliente (ganancias 0, compresor 1:1) y el
+  servicio sigue corriendo: el audio no cambia de ruta, sin corte. Solo se arranca el servicio si no corría. Los
+  nodos del ecualizador van sin volumen restaurado por WirePlumber (`state.restore-props = false`) y al encender se
+  ponen al 100 %. Antes: `systemctl --user disable --now lalo-eq` (corte al cambiar de ruta).
 - Icono en la barra a la izquierda de los indicadores de CPU/memoria (grupo central izquierdo); se abre al pasar el mouse
 - Analizador RTA (tercios de octava 20 Hz–20 kHz, dBFS, picos retenidos) del audio ya ecualizado. Botones: mostrar/ocultar,
   ventana flotante ("Analizador RTA", regla flotante en hypr/custom/rules.lua) y siempre al frente (capa Overlay

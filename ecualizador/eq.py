@@ -11,6 +11,7 @@ import json
 import math
 import os
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -88,7 +89,8 @@ def response_db(gains, f):
 
 def controls(state, compressor=None):
     compressor = has_comp() if compressor is None else compressor
-    gains = state["gains"] if state["on"] else [0.0] * 10
+    # Apagado (power) = transparente: el filtro sigue en la ruta del audio (cambiarla causa un corte)
+    gains = state["gains"] if state["on"] and state.get("power", True) else [0.0] * 10
     mult = 1.0      # sin atenuación previa: subir o bajar una banda no cambia el volumen de las demás
     values = {}
     for side in "lr":
@@ -98,7 +100,7 @@ def controls(state, compressor=None):
         c = state["comp"]
         for key, (port, *_rest) in COMP.items():
             values[f"comp:{port}"] = round(c[key], 2)
-        if not c["on"]:   # transparente: ratio 1:1 y sin ganancia
+        if not (c["on"] and state.get("power", True)):   # transparente: ratio 1:1 y sin ganancia
             values.update({"comp:Threshold level (dB)": 0, "comp:Ratio (1:n)": 1,
                            "comp:Makeup gain (dB)": 0})
     return values
@@ -155,12 +157,16 @@ context.modules = [
             capture.props = {{
                 node.name = "{NODE}"
                 media.class = Audio/Sink
+                state.restore-props = false
+                channelmix.normalize = false
                 filter.smart = true
                 filter.smart.name = "lalo-eq"
             }}
             playback.props = {{
                 node.name = "effect_output.lalo_eq"
                 node.passive = true
+                state.restore-props = false
+                channelmix.normalize = false
             }}
         }}
     }}
@@ -195,6 +201,18 @@ def apply_live(state):
         return False
 
 
+def volumen_completo():
+    """Volumen 100 % en los dos nodos del ecualizador (por si WirePlumber guardó uno menor de antes)."""
+    try:
+        dump = json.loads(subprocess.run(["pw-dump"], capture_output=True, text=True, timeout=3, check=True).stdout)
+        for obj in dump:
+            if (obj.get("info") or {}).get("props", {}).get("node.name") in (NODE, "effect_output.lalo_eq"):
+                subprocess.run(["wpctl", "set-volume", str(obj["id"]), "1.0"], capture_output=True, timeout=3)
+                subprocess.run(["wpctl", "set-mute", str(obj["id"]), "0"], capture_output=True, timeout=3)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+
+
 def systemctl(*args):
     try:
         return subprocess.run(["systemctl", "--user", *args], capture_output=True, timeout=10).returncode == 0
@@ -217,17 +235,26 @@ def main(argv=None):
     print(json.dumps({"comp": has_comp()}))
     if a.command == "write":
         return 0
-    if not state["power"]:
-        # Apagado: sin proceso de audio, tampoco al iniciar sesión
-        return 0 if systemctl("disable", "--now", SERVICE) else 1
-    if not old["power"]:
-        return 0 if systemctl("enable", "--now", SERVICE) else 1
+    # Encender y apagar se hace en caliente (apagado = filtro transparente): el audio no cambia de ruta, sin corte.
+    # Solo se arranca el servicio si no estaba corriendo (p. ej. la primera vez, o con la versión anterior, que lo
+    # detenía al apagar).
     if had_comp != has_comp():
-        return 0 if systemctl("restart", SERVICE) else 1
-    if not apply_live(state):
+        ok = systemctl("restart", SERVICE)
+    elif apply_live(state):
+        ok = True
+    elif not state["power"]:
+        return 0                            # no corre y está apagado: nada que hacer
+    else:
+        ok = systemctl("enable", "--now", SERVICE)
+    if ok and state["power"] and not old["power"]:
+        for _ in range(20):                 # recién arrancado: esperar el nodo
+            if apply_live(state):
+                break
+            time.sleep(0.1)
+        volumen_completo()
+    if not ok:
         print("filtro no activo: systemctl --user status lalo-eq", file=sys.stderr)
-        return 1
-    return 0
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":
