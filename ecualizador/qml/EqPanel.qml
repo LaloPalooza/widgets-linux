@@ -17,7 +17,7 @@ Rectangle {
 
     readonly property MprisPlayer player: MprisController.activePlayer
     property bool shown: true          // al pasar a true, las bandas suben en cascada
-    readonly property bool busy: bands.busy > 0 || seek.pressed || compView.busy
+    readonly property bool busy: bands.busy > 0 || seek.pressed || compView.busy || paramEq.busy > 0
     property int tab: 0                // 0: ecualizador, 1: compresor
 
     implicitWidth: 400
@@ -260,10 +260,29 @@ Rectangle {
                     }
                 }
             }
+            RippleButton {     // modo del ecualizador: gráfico (10 bandas fijas) o paramétrico
+                visible: root.tab === 0
+                implicitWidth: modoTexto.implicitWidth + 18
+                implicitHeight: 26
+                buttonRadius: Appearance.rounding.full
+                colBackground: Appearance.colors.colSecondaryContainer
+                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                onClicked: EqState.setModo(EqState.modo === "parametrico" ? "grafico" : "parametrico")
+                contentItem: StyledText {
+                    id: modoTexto
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: EqState.modo === "parametrico" ? "Paramétrico" : "Gráfico"
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: Appearance.colors.colOnSecondaryContainer
+                }
+                StyledToolTip { text: "Modo del ecualizador (clic para cambiar)" }
+            }
             StyledText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
+                visible: root.tab === 1 || EqState.modo !== "parametrico"
                 text: !EqState.power ? "apagado" : EqState.failed ? "inactivo"
                     : root.tab === 0 ? EqState.preset : EqState.comp.preset
                 color: EqState.failed && EqState.power ? Appearance.colors.colError : Appearance.colors.colOnLayer1
@@ -301,12 +320,23 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: 220 } }
             }
 
+            ParamEq {
+                id: paramEq
+                width: parent.width
+                height: parent.height
+                x: root.tab === 0 ? 0 : -width
+                opacity: root.tab === 0 && EqState.modo === "parametrico" ? 1 : 0
+                visible: opacity > 0
+                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 220 } }
+            }
+
             ColumnLayout {
                 width: parent.width
                 height: parent.height
                 spacing: 12
                 x: root.tab === 0 ? 0 : -width
-                opacity: root.tab === 0 ? 1 : 0
+                opacity: root.tab === 0 && EqState.modo !== "parametrico" ? 1 : 0
                 visible: opacity > 0
                 Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 220 } }

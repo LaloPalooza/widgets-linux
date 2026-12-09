@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Backend de audio: EQ de 10 bandas + compresor SC4, con el filter-chain de PipeWire.
+"""Backend de audio: EQ de 10 bandas (gráfico o paramétrico) + compresor SC4, con el filter-chain de PipeWire.
+
+Modo gráfico: 10 filtros peaking fijos (31 Hz – 16 kHz, Q 1.41). Modo paramétrico: los mismos 10 filtros con
+tipo, frecuencia, Q y ganancia libres (state["param"]). Frecuencia, Q y ganancia cambian en caliente; cambiar
+el tipo de un filtro reinicia el servicio (el filter-chain no cambia la etiqueta de un nodo en vivo).
 
   eq.py set --json '{...}'   guarda y aplica (enciende o apaga el servicio si cambia)
   eq.py write                (re)genera la configuración con el estado guardado
@@ -32,7 +36,23 @@ COMP = {"threshold": ("Threshold level (dB)", -30, 0, -18),
         "release": ("Release time (ms)", 2, 800, 200),
         "knee": ("Knee radius (dB)", 1, 10, 4),
         "makeup": ("Makeup gain (dB)", 0, 24, 0)}
-DEFAULT = {"power": True, "desk": True, "on": False, "preset": "Flat", "gains": [0.0] * 10, "comp": {}}
+TIPOS = ["peaking", "lowshelf", "highshelf", "lowpass", "highpass", "notch", "bandpass"]
+PARAM = [("highpass", 30, 0.71), ("lowshelf", 80, 0.71), ("peaking", 160, 1.0), ("peaking", 400, 1.0),
+         ("peaking", 1000, 1.0), ("peaking", 2500, 1.0), ("peaking", 5000, 1.0), ("peaking", 8000, 1.0),
+         ("highshelf", 10000, 0.71), ("lowpass", 18000, 0.71)]
+DEFAULT = {"power": True, "desk": True, "on": False, "preset": "Flat", "gains": [0.0] * 10, "comp": {},
+           "modo": "grafico", "param": []}
+
+
+def clean_param(bands):
+    out = []
+    for i, (tipo, freq, q) in enumerate(PARAM):
+        b = bands[i] if i < len(bands) and isinstance(bands[i], dict) else {}
+        t = b.get("tipo") if b.get("tipo") in TIPOS else tipo
+        out.append({"tipo": t, "freq": round(number(b.get("freq"), 20, 20000, freq), 1),
+                    "q": round(number(b.get("q"), 0.1, 10, q), 2), "gain": number(b.get("gain"), -LIMIT, LIMIT, 0.0),
+                    "on": bool(b.get("on", tipo not in ("highpass", "lowpass")))})
+    return out
 
 
 def number(value, low, high, default):
@@ -52,7 +72,31 @@ def clean(state):
         clean_comp[key] = number(comp.get(key, default), low, high, default)
     return {"power": bool(state.get("power", True)), "desk": bool(state.get("desk", True)),
             "on": bool(state.get("on", False)), "preset": str(state.get("preset", "Flat")),
-            "gains": gains, "comp": clean_comp}
+            "gains": gains, "comp": clean_comp,
+            "modo": "parametrico" if state.get("modo") == "parametrico" else "grafico",
+            "param": clean_param(state.get("param") or [])}
+
+
+def tipos(state):
+    """Tipo de cada uno de los 10 filtros (lo único que no cambia en caliente)."""
+    return [b["tipo"] for b in state["param"]] if state.get("modo") == "parametrico" else ["peaking"] * 10
+
+
+def filtros(state):
+    """(tipo, frecuencia, Q, ganancia) de cada filtro tal como debe sonar. Apagado = transparente."""
+    activo = state["on"] and state.get("power", True)
+    if state.get("modo") != "parametrico":
+        return [("peaking", float(f), Q, g if activo else 0.0) for f, g in zip(FREQS, state["gains"])]
+    out = []
+    for b in state["param"]:
+        t, f, q, g = b["tipo"], b["freq"], b["q"], b["gain"]
+        if not (activo and b["on"]):
+            g = 0.0                                      # peaking y shelves con 0 dB no hacen nada
+            if t == "lowpass": f, q = 23000.0, 0.71      # pasa-bajos y pasa-altos fuera del rango audible
+            elif t == "highpass": f, q = 5.0, 0.71
+            elif t in ("notch", "bandpass"): t, f, q = t, 23000.0, 0.1
+        out.append((t, float(f), q, g))
+    return out
 
 
 def has_comp():
@@ -73,29 +117,51 @@ def atomic_write(path, text):
     tmp.replace(path)
 
 
-def response_db(gains, f):
-    """Respuesta total de los 10 filtros peaking (RBJ) en la frecuencia f."""
+def biquad(tipo, f0, q, gain):
+    """Coeficientes (b0, b1, b2, a0, a1, a2) del filtro RBJ (los mismos que usa el filter-chain)."""
+    a = 10 ** (gain / 40)
+    w = 2 * math.pi * f0 / RATE
+    cw, alpha = math.cos(w), math.sin(w) / (2 * q)
+    if tipo == "peaking":
+        return 1 + alpha * a, -2 * cw, 1 - alpha * a, 1 + alpha / a, -2 * cw, 1 - alpha / a
+    if tipo == "lowpass":
+        return (1 - cw) / 2, 1 - cw, (1 - cw) / 2, 1 + alpha, -2 * cw, 1 - alpha
+    if tipo == "highpass":
+        return (1 + cw) / 2, -(1 + cw), (1 + cw) / 2, 1 + alpha, -2 * cw, 1 - alpha
+    if tipo == "notch":
+        return 1, -2 * cw, 1, 1 + alpha, -2 * cw, 1 - alpha
+    if tipo == "bandpass":
+        return alpha, 0, -alpha, 1 + alpha, -2 * cw, 1 - alpha
+    s = 2 * math.sqrt(a) * alpha
+    if tipo == "lowshelf":
+        return (a * ((a + 1) - (a - 1) * cw + s), 2 * a * ((a - 1) - (a + 1) * cw), a * ((a + 1) - (a - 1) * cw - s),
+                (a + 1) + (a - 1) * cw + s, -2 * ((a - 1) + (a + 1) * cw), (a + 1) + (a - 1) * cw - s)
+    return (a * ((a + 1) + (a - 1) * cw + s), -2 * a * ((a - 1) + (a + 1) * cw), a * ((a + 1) + (a - 1) * cw - s),
+            (a + 1) - (a - 1) * cw + s, 2 * ((a - 1) - (a + 1) * cw), (a + 1) - (a - 1) * cw - s)
+
+
+def response_db(gains, f, bands=None):
+    """Respuesta total (dB) en la frecuencia f: 10 peaking del modo gráfico, o los filtros dados en bands
+    como (tipo, frecuencia, Q, ganancia)."""
     z = cmath.exp(-2j * math.pi * f / RATE)
+    bands = bands or [("peaking", f0, Q, g) for f0, g in zip(FREQS, gains)]
     total = 0.0
-    for f0, g in zip(FREQS, gains):
-        a = 10 ** (g / 40)
-        w = 2 * math.pi * f0 / RATE
-        alpha = math.sin(w) / (2 * Q)
-        num = (1 + alpha * a) - 2 * math.cos(w) * z + (1 - alpha * a) * z * z
-        den = (1 + alpha / a) - 2 * math.cos(w) * z + (1 - alpha / a) * z * z
-        total += 20 * math.log10(abs(num / den))
+    for tipo, f0, q, g in bands:
+        b0, b1, b2, a0, a1, a2 = biquad(tipo, f0, q, g)
+        total += 20 * math.log10(max(abs((b0 + b1 * z + b2 * z * z) / (a0 + a1 * z + a2 * z * z)), 1e-9))
     return total
 
 
 def controls(state, compressor=None):
     compressor = has_comp() if compressor is None else compressor
     # Apagado (power) = transparente: el filtro sigue en la ruta del audio (cambiarla causa un corte)
-    gains = state["gains"] if state["on"] and state.get("power", True) else [0.0] * 10
     mult = 1.0      # sin atenuación previa: subir o bajar una banda no cambia el volumen de las demás
     values = {}
     for side in "lr":
         values[f"pre_{side}:Mult"] = mult
-        values.update({f"b{i}_{side}:Gain": round(g, 2) for i, g in enumerate(gains)})
+        for i, (_t, f, q, g) in enumerate(filtros(state)):
+            values.update({f"b{i}_{side}:Freq": round(f, 1), f"b{i}_{side}:Q": round(q, 3),
+                           f"b{i}_{side}:Gain": round(g, 2)})
     if compressor:
         c = state["comp"]
         for key, (port, *_rest) in COMP.items():
@@ -113,9 +179,10 @@ def render_conf(state):
     for side in "lr":
         nodes.append(f'{{ type = builtin name = pre_{side} label = linear control = '
                      f'{{ "Mult" = {v[f"pre_{side}:Mult"]} "Add" = 0.0 }} }}')
-        for i, f in enumerate(FREQS):
-            nodes.append(f'{{ type = builtin name = b{i}_{side} label = bq_peaking control = '
-                         f'{{ "Freq" = {float(f)} "Q" = {Q} "Gain" = {v[f"b{i}_{side}:Gain"]} }} }}')
+        for i, tipo in enumerate(tipos(state)):
+            nodes.append(f'{{ type = builtin name = b{i}_{side} label = bq_{tipo} control = '
+                         f'{{ "Freq" = {v[f"b{i}_{side}:Freq"]} "Q" = {v[f"b{i}_{side}:Q"]} '
+                         f'"Gain" = {v[f"b{i}_{side}:Gain"]} }} }}')
         chain = [f"pre_{side}"] + [f"b{i}_{side}" for i in range(10)]
         links += [f'{{ output = "{a}:Out" input = "{b}:In" }}' for a, b in zip(chain, chain[1:])]
     outputs = '"b9_l:Out" "b9_r:Out"'
@@ -230,7 +297,11 @@ def main(argv=None):
         return 0
     old = load()
     state = clean(json.loads(a.json)) if a.json else old
-    had_comp = "name = comp " in CONF.read_text() if CONF.exists() else has_comp()
+    texto = CONF.read_text() if CONF.exists() else ""
+    had_comp = "name = comp " in texto if texto else has_comp()
+    # tipos de filtro de la configuración en uso (si cambian hay que reiniciar el servicio)
+    habia = [texto.split(f"name = b{i}_l label = bq_", 1)[1].split()[0] if f"name = b{i}_l label = bq_" in texto
+             else "peaking" for i in range(10)]
     save(state)
     print(json.dumps({"comp": has_comp()}))
     if a.command == "write":
@@ -238,7 +309,7 @@ def main(argv=None):
     # Encender y apagar se hace en caliente (apagado = filtro transparente): el audio no cambia de ruta, sin corte.
     # Solo se arranca el servicio si no estaba corriendo (p. ej. la primera vez, o con la versión anterior, que lo
     # detenía al apagar).
-    if had_comp != has_comp():
+    if had_comp != has_comp() or (texto and habia != tipos(state)):
         ok = systemctl("restart", SERVICE)
     elif apply_live(state):
         ok = True

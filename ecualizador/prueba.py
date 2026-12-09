@@ -58,7 +58,30 @@ assert "systemctl --user restart lalo-eq" in run()
 conf = eq.CONF.read_text()
 assert "sc4" not in conf and balanced(conf) and "b9_r:Out" in conf
 off = eq.controls(eq.clean({"on": False, "gains": [12] * 10}), False)
-assert all(v == (1 if k.endswith("Mult") else 0) for k, v in off.items())
+assert all(v == (1 if k.endswith("Mult") else 0) for k, v in off.items() if not k.endswith(("Freq", "Q")))
+# Modo paramétrico: frecuencia/Q/ganancia en caliente; cambiar el tipo de un filtro reinicia el servicio
+param = eq.clean({})["param"]
+param[4].update(freq=600, q=2.5, gain=-6)
+calls = run(on=True, modo="parametrico", param=param, comp={})
+conf = eq.CONF.read_text()
+assert "systemctl --user restart lalo-eq" in calls and "bq_highpass" in conf and "bq_lowshelf" in conf, calls
+assert balanced(conf) and conf.count("label = bq_") == 20
+param[4].update(freq=700)
+calls = run(on=True, modo="parametrico", param=param)
+assert "systemctl" not in calls and '"b4_l:Freq" 700.0' in calls and '"b4_l:Q" 2.5' in calls, calls
+param[4]["tipo"] = "notch"
+assert "systemctl --user restart lalo-eq" in run(on=True, modo="parametrico", param=param)
+# Pasa-altos/bajos apagados = fuera del rango audible; respuesta plana con todo en 0
+st = eq.clean({"on": True, "modo": "parametrico"})
+flat = max(abs(eq.response_db(None, 20 * 1000 ** (i / 200), eq.filtros(st))) for i in range(201))
+assert flat < 0.5, flat
+st["param"][0]["on"] = True                                   # pasa-altos a 30 Hz
+assert eq.response_db(None, 10, eq.filtros(st)) < -12 and abs(eq.response_db(None, 1000, eq.filtros(st))) < 0.1
+st["param"][2].update(gain=9, on=True)
+assert abs(eq.response_db(None, 160, eq.filtros(st)) - 9) < 0.3
+assert eq.clean({"modo": "x", "param": [{"tipo": "raro", "freq": 1e9, "q": 0}]})["param"][0] == \
+    {"tipo": "highpass", "freq": 20000, "q": 0.1, "gain": 0.0, "on": False}
+run(modo="grafico", gains=[0] * 10)
 assert eq.clean({"gains": [99, -99, "nan"]})["gains"][:3] == [18, -18, 0]
 assert eq.clean({"comp": {"ratio": 999, "attack": "x"}})["comp"]["ratio"] == 20
 eq.STATE.write_text("basura")

@@ -674,3 +674,10 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Los tres modos se dibujaron con música real en el panel (`pruebas-nube/rta-modos/modos.jpg`); la lectura bajo
   el cursor del modo avanzado funciona. Sin probar: la ventana flotante del RTA en modo fino y la CPU en la laptop.
 - Hace falta reiniciar Quickshell una vez tras actualizar (tipo nuevo `RtaModo`). Contenedor restaurado.
+
+## Ecualizador paramétrico (9 dic 2026, contenedor)
+- `ecualizador/prueba.py` (TODO OK): frecuencia/Q en caliente sin systemctl; cambiar tipo reinicia; filtros apagados
+  dan respuesta plana (< 0.5 dB de 20 Hz a 20 kHz); pasa-altos a 30 Hz atenúa 10 Hz; campana +9 dB mide +9 dB.
+- En el panel: cambio de modo, arrastre de un punto (+9 dB a 1.4 kHz) y cambio de tipo (el filtro se reinició con
+  `bq_notch`), capturas en `pruebas-nube/eq-parametrico/`. Sin probar: la rueda (el puntero virtual no tiene rueda)
+  y cómo suena en la laptop. Contenedor restaurado.
