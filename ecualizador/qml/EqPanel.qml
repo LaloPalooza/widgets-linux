@@ -17,7 +17,7 @@ Rectangle {
 
     readonly property MprisPlayer player: MprisController.activePlayer
     property bool shown: true          // al pasar a true, las bandas suben en cascada
-    readonly property bool busy: bands.busy > 0 || seek.pressed || compView.busy
+    readonly property bool busy: bands.busy > 0 || seek.pressed || compView.busy || paramEq.busy > 0
     property int tab: 0                // 0: ecualizador, 1: compresor
 
     implicitWidth: 400
@@ -43,14 +43,14 @@ Rectangle {
 
     component HeaderButton: RippleButton {
         id: hb
-        property string icon
+        property string simbolo
         implicitWidth: 28
         implicitHeight: 28
         buttonRadius: Appearance.rounding.full
         colBackground: Appearance.colors.colSecondaryContainer
         colBackgroundHover: Appearance.colors.colSecondaryContainerHover
         contentItem: MaterialSymbol {
-            text: hb.icon
+            text: hb.simbolo
             iconSize: 17
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -60,7 +60,7 @@ Rectangle {
 
     component MediaButton: RippleButton {
         id: mb
-        property string icon
+        property string simbolo
         property bool primary: false
         implicitWidth: primary ? 46 : 34
         implicitHeight: implicitWidth
@@ -68,7 +68,7 @@ Rectangle {
         colBackground: primary ? Appearance.colors.colPrimary : ColorUtils.transparentize(Appearance.colors.colLayer1Hover, 1)
         colBackgroundHover: primary ? Appearance.colors.colPrimaryHover : Appearance.colors.colLayer1Hover
         contentItem: MaterialSymbol {
-            text: mb.icon
+            text: mb.simbolo
             fill: 1
             iconSize: mb.primary ? 26 : 22
             horizontalAlignment: Text.AlignHCenter
@@ -91,13 +91,8 @@ Rectangle {
                 color: Appearance.colors.colOnLayer1
                 font.pixelSize: Appearance.font.pixelSize.smaller
             }
-            HeaderButton {      // mostrar u ocultar el widget del escritorio
-                icon: "desktop_windows"
-                toggled: EqState.desk
-                onClicked: EqState.setDesk(!EqState.desk)
-            }
             HeaderButton {      // encender o apagar el procesamiento
-                icon: "power_settings_new"
+                simbolo: "power_settings_new"
                 toggled: EqState.power
                 onClicked: EqState.setPower(!EqState.power)
             }
@@ -160,13 +155,13 @@ Rectangle {
                 }
             }
 
-            MediaButton { icon: "skip_previous"; onClicked: root.player?.previous() }
+            MediaButton { simbolo: "skip_previous"; onClicked: root.player?.previous() }
             MediaButton {
                 primary: true
-                icon: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
+                simbolo: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
                 onClicked: root.player?.togglePlaying()
             }
-            MediaButton { icon: "skip_next"; onClicked: root.player?.next() }
+            MediaButton { simbolo: "skip_next"; onClicked: root.player?.next() }
         }
 
         RowLayout {
@@ -265,10 +260,29 @@ Rectangle {
                     }
                 }
             }
+            RippleButton {     // modo del ecualizador: gráfico (10 bandas fijas) o paramétrico
+                visible: root.tab === 0
+                implicitWidth: modoTexto.implicitWidth + 18
+                implicitHeight: 26
+                buttonRadius: Appearance.rounding.full
+                colBackground: Appearance.colors.colSecondaryContainer
+                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                onClicked: EqState.setModo(EqState.modo === "parametrico" ? "grafico" : "parametrico")
+                contentItem: StyledText {
+                    id: modoTexto
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    text: EqState.modo === "parametrico" ? "Paramétrico" : "Gráfico"
+                    font.pixelSize: Appearance.font.pixelSize.smaller
+                    color: Appearance.colors.colOnSecondaryContainer
+                }
+                StyledToolTip { text: "Modo del ecualizador (clic para cambiar)" }
+            }
             StyledText {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignRight
                 elide: Text.ElideRight
+                visible: root.tab === 1 || EqState.modo !== "parametrico"
                 text: !EqState.power ? "apagado" : EqState.failed ? "inactivo"
                     : root.tab === 0 ? EqState.preset : EqState.comp.preset
                 color: EqState.failed && EqState.power ? Appearance.colors.colError : Appearance.colors.colOnLayer1
@@ -306,12 +320,23 @@ Rectangle {
                 Behavior on opacity { NumberAnimation { duration: 220 } }
             }
 
+            ParamEq {
+                id: paramEq
+                width: parent.width
+                height: parent.height
+                x: root.tab === 0 ? 0 : -width
+                opacity: root.tab === 0 && EqState.modo === "parametrico" ? 1 : 0
+                visible: opacity > 0
+                Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: 220 } }
+            }
+
             ColumnLayout {
                 width: parent.width
                 height: parent.height
                 spacing: 12
                 x: root.tab === 0 ? 0 : -width
-                opacity: root.tab === 0 ? 1 : 0
+                opacity: root.tab === 0 && EqState.modo !== "parametrico" ? 1 : 0
                 visible: opacity > 0
                 Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: 220 } }
@@ -361,8 +386,8 @@ Rectangle {
                 delegate: Item {
                     id: band
                     required property int index
-                    property real level: root.shown ? (EqState.gains[index] ?? 0) : -12
-                    readonly property real knobY: 7 + (12 - level) / 24 * (bands.trackHeight - 14)
+                    property real level: root.shown ? (EqState.gains[index] ?? 0) : -18
+                    readonly property real knobY: 7 + (18 - level) / 36 * (bands.trackHeight - 14)
                     x: index * bands.slot
                     width: bands.slot
                     height: bands.height
@@ -412,7 +437,7 @@ Rectangle {
                         height: bands.trackHeight
                         preventStealing: true
                         cursorShape: Qt.PointingHandCursor
-                        function pick(y) { EqState.setGain(band.index, 12 - (y - 7) / (height - 14) * 24) }
+                        function pick(y) { EqState.setGain(band.index, 18 - (y - 7) / (height - 14) * 36) }
                         onPressedChanged: bands.busy += pressed ? 1 : -1
                         onPressed: event => pick(event.y)
                         onPositionChanged: event => { if (pressed) pick(event.y) }
@@ -439,6 +464,45 @@ Rectangle {
             }
         }
             }
+        }
+
+        // Analizador de espectro (RTA): mostrar u ocultar, sacarlo a una ventana, siempre al frente
+        RowLayout {
+            spacing: 6
+            MaterialSymbol { text: "graphic_eq"; iconSize: 18; color: Appearance.colors.colPrimary }
+            StyledText {
+                Layout.fillWidth: true
+                text: RtaState.floating ? "Analizador (RTA) · en ventana" : "Analizador (RTA)"
+                color: Appearance.colors.colOnLayer1
+                font.pixelSize: Appearance.font.pixelSize.smaller
+            }
+            RtaModo {}
+            HeaderButton {
+                simbolo: RtaState.show ? "visibility" : "visibility_off"
+                toggled: RtaState.show
+                enabled: !RtaState.floating
+                opacity: enabled ? 1 : 0.4
+                onClicked: RtaState.setShow(!RtaState.show)
+                StyledToolTip { text: RtaState.show ? "Ocultar analizador" : "Mostrar analizador" }
+            }
+            HeaderButton {
+                simbolo: "picture_in_picture_alt"
+                toggled: RtaState.floating
+                onClicked: RtaState.setFloating(!RtaState.floating)
+                StyledToolTip { text: RtaState.floating ? "Regresar al panel" : "Ventana flotante" }
+            }
+            HeaderButton {
+                simbolo: "push_pin"
+                toggled: RtaState.onTop
+                onClicked: RtaState.setOnTop(!RtaState.onTop)
+                StyledToolTip { text: RtaState.onTop ? "Quitar de siempre al frente" : "Siempre al frente" }
+            }
+        }
+        RtaView {
+            Layout.fillWidth: true
+            implicitHeight: 120
+            visible: RtaState.show && !RtaState.floating
+            live: visible && root.shown && root.visible
         }
     }
 }

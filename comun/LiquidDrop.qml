@@ -39,8 +39,8 @@ Item {
         readonly property real n: root.neck
         readonly property real w: root.target.width
         readonly property real h: root.target.height * root.grow
-        readonly property real top: Math.max(0, Math.min(n, h / 2))
-        readonly property real r: Math.max(0, Math.min(Appearance.rounding.windowRounding, h - top))
+        readonly property real cima: Math.max(0, Math.min(n, h / 2))
+        readonly property real r: Math.max(0, Math.min(Appearance.rounding.windowRounding, h - cima))
 
         ShapePath {
             strokeWidth: 1
@@ -51,12 +51,12 @@ Item {
                 GradientStop { position: 1; color: Cristal.fondo }
             }
             startX: 0; startY: 0
-            PathQuad { controlX: drop.n; controlY: 0; x: drop.n; y: drop.top }
+            PathQuad { controlX: drop.n; controlY: 0; x: drop.n; y: drop.cima }
             PathLine { x: drop.n; y: drop.h - drop.r }
             PathQuad { controlX: drop.n; controlY: drop.h; x: drop.n + drop.r; y: drop.h }
             PathQuad { controlX: drop.n + drop.w / 2; controlY: drop.h + 2 * root.sag; x: drop.n + drop.w - drop.r; y: drop.h }
             PathQuad { controlX: drop.n + drop.w; controlY: drop.h; x: drop.n + drop.w; y: drop.h - drop.r }
-            PathLine { x: drop.n + drop.w; y: drop.top }
+            PathLine { x: drop.n + drop.w; y: drop.cima }
             PathQuad { controlX: drop.n + drop.w; controlY: 0; x: drop.w + drop.n * 2; y: 0 }
         }
     }

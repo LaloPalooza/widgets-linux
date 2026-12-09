@@ -7,7 +7,7 @@ import qs.modules.ii.sistema
 import QtQuick
 import QtQuick.Layouts
 
-// Del mismo tamaño que las barras laterales: una sola columna, sin pestañas ni scroll.
+// Del mismo tamaño que las barras laterales: una columna; si no cabe, se desplaza.
 Rectangle {
     id: root
 
@@ -16,9 +16,7 @@ Rectangle {
     property bool counted: false
     readonly property bool busy: SistemaState.ejecting
     readonly property real pad: 12
-    // Si no cabe a lo alto, el contenido se encoge; el ancho de la barra no cambia
-    readonly property real fit: height > 0 ? Math.min(1, (height - 2 * pad) / Math.max(1, main.implicitHeight)) : 1
-    readonly property real naturalHeight: main.implicitHeight + 2 * pad
+    readonly property real naturalHeight: rendimiento.implicitHeight + 60
 
     implicitWidth: Appearance.sizes.sidebarWidth - Appearance.sizes.hyprlandGapsOut - Appearance.sizes.elevationMargin
     implicitHeight: naturalHeight
@@ -65,71 +63,39 @@ Rectangle {
         }
         RowLayout {
             visible: section.title.length > 0
+            Layout.fillWidth: true          // sin esto el título limita el ancho de toda la sección
             spacing: 6
             MaterialSymbol { text: section.symbol; iconSize: 18; color: Appearance.colors.colPrimary }
             StyledText { text: section.title; color: Appearance.colors.colOnLayer0 }
         }
     }
-    component Hueco: Item { Layout.fillHeight: true; implicitHeight: 6 }   // reparte el espacio sobrante
 
+    // Contenido: lo que antes era Tareas → Rendimiento (batería, CPU con hilos, discos)
     ColumnLayout {
-        id: main
-        x: root.pad
-        y: root.pad
-        width: (root.width - 2 * root.pad) / root.fit
-        height: (root.height - 2 * root.pad) / root.fit
-        scale: root.fit
-        transformOrigin: Item.TopLeft
-        spacing: 2
+        anchors { fill: parent; margins: root.pad }
+        spacing: 10
 
-        RowLayout {
-            StyledText {
-                Layout.fillWidth: true
-                text: "Sistema"
-                font.pixelSize: Appearance.font.pixelSize.larger
-                color: Appearance.colors.colOnLayer0
+        StyledText {
+            Layout.fillWidth: true
+            text: "Sistema"
+            font.pixelSize: Appearance.font.pixelSize.larger
+            color: Appearance.colors.colOnLayer0
+        }
+        Flickable {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentHeight: rendimiento.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: !SistemaState.ejecting
+            ColumnLayout {
+                id: rendimiento
+                width: parent.width
+                spacing: 14
+                Seccion { show: root.shown; order: 0; BateriaView { Layout.fillWidth: true; live: root.shown } }
+                Seccion { show: root.shown; order: 1; CpuView { Layout.fillWidth: true } }
+                Seccion { show: root.shown; order: 2; DiscosView { Layout.fillWidth: true } }
             }
-            RippleButton {
-                implicitWidth: 28
-                implicitHeight: 28
-                buttonRadius: Appearance.rounding.full
-                toggled: SistemaState.desk
-                colBackground: Appearance.colors.colSecondaryContainer
-                onClicked: SistemaState.setDesk(!SistemaState.desk)
-                contentItem: MaterialSymbol {
-                    text: "desktop_windows"
-                    iconSize: 16
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    color: SistemaState.desk ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
-                }
-            }
-        }
-        Hueco {}
-        Seccion {
-            show: root.shown
-            order: 0
-            BateriaView { Layout.fillWidth: true; live: root.shown }
-        }
-        Hueco {}
-        Seccion {
-            show: root.shown
-            order: 1
-            symbol: "memory"
-            title: "CPU y temperaturas"
-            CpuView { Layout.fillWidth: true }
-        }
-        Hueco {}
-        Seccion {
-            show: root.shown
-            order: 2
-            DiscosView { Layout.fillWidth: true }
-        }
-        Hueco {}
-        Seccion {
-            show: root.shown
-            order: 3
-            AppsView { Layout.fillWidth: true }
         }
     }
 }

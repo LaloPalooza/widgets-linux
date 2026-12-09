@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify en la barra: conectar tu cuenta</title>
+<style>
+  :root { --fondo: #fff7f9; --tarjeta: #ffffff; --texto: #2b1a22; --suave: #75606a; --primario: #8a4a6b; --borde: #ecd9e1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo: #1c1418; --tarjeta: #271c21; --texto: #f2e3ea; --suave: #b9a2ad; --primario: #f0b3d0; --borde: #3a2a31; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto); font: 16px/1.55 system-ui, "Rubik", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: var(--suave); margin: 0 0 24px; }
+  ol { padding: 0; margin: 0; list-style: none; counter-reset: paso; }
+  li { counter-increment: paso; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px;
+       padding: 16px 18px 16px 58px; margin-bottom: 12px; position: relative; }
+  li::before { content: counter(paso); position: absolute; left: 16px; top: 15px; width: 28px; height: 28px;
+               border-radius: 50%; background: var(--primario); color: var(--fondo); font-weight: 600;
+               display: grid; place-items: center; }
+  li b { display: block; margin-bottom: 4px; }
+  a { color: var(--primario); font-weight: 600; }
+  .copiar { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  code { background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 6px 10px;
+         font: 15px ui-monospace, monospace; user-select: all; }
+  button { border: 0; border-radius: 999px; padding: 7px 16px; background: var(--primario); color: var(--fondo);
+           font: inherit; font-size: .9rem; cursor: pointer; }
+  .nota { background: var(--tarjeta); border: 1px dashed var(--borde); border-radius: 16px; padding: 14px 18px;
+          margin-top: 20px; color: var(--suave); font-size: .95rem; }
+  .nota b { color: var(--texto); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Conectar Spotify a la barra</h1>
+  <p class="sub">Una sola vez. Los pasos 1 a 4 los puedes hacer desde el celular o desde la laptop; el 5, en la laptop.</p>
+
+  <ol>
+    <li><b>Entra al panel de desarrolladores de Spotify</b>
+      Abre <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a> e inicia
+      sesión con tu cuenta de Spotify. La primera vez te pide aceptar los términos (y a veces confirmar tu correo).</li>
+
+    <li><b>Crea la app</b>
+      Botón <i>Create app</i>. Llena así:
+      <br>• <i>App name</i>: Lalo widgets
+      <br>• <i>App description</i>: Barra de Lalo
+      <br>• <i>Redirect URIs</i>: pega esto y pulsa <i>Add</i>:
+      <div class="copiar"><code id="uri">http://127.0.0.1:8767/callback</code>
+        <button onclick="copiar('uri', this)">Copiar</button></div>
+      • En <i>Which API/SDKs are you planning to use?</i> marca <b style="display:inline">Web API</b>.
+      <br>• Acepta los términos y pulsa <i>Save</i>.</li>
+
+    <li><b>Copia el Client ID</b>
+      En la app que creaste, entra a <i>Settings</i> y copia el <i>Client ID</i> (32 letras y números). No necesitas el
+      <i>Client secret</i>: no lo copies ni lo compartas.</li>
+
+    <li><b>Pásalo a la laptop (si lo hiciste en el celular)</b>
+      Con PozolPhone, cópialo en el celular y toca «Enviar portapapeles» en KDE Connect: aparece en el portapapeles de la
+      laptop. También puedes mandártelo por mensaje.</li>
+
+    <li><b>Conecta en la laptop</b>
+      Abre <i>Ajustes</i> (icono de ajustes en la barra) → sección <i>Spotify</i> → pega el Client ID → <i>Conectar</i>.
+      Se abre el navegador: pulsa <i>Aceptar</i>. Cuando diga «Listo», cierra la pestaña. Desde ese momento la fila, tus
+      playlists, la búsqueda y «me gusta» funcionan en el desplegable (icono junto al de música, o Super+Alt+P).</li>
+  </ol>
+
+  <div class="nota">
+    <b>Importante:</b> desde febrero de 2026 Spotify pide que el dueño de una app como esta tenga <b>Spotify Premium</b>;
+    sin Premium, el desplegable solo muestra lo que suena con atrás, pausa y adelante (eso no usa la API).
+    <br><br>
+    <b>Aleatorio inteligente:</b> Spotify no deja encenderlo desde fuera de su app. El botón de aleatorio cambia entre
+    apagado y encendido; si enciendes el inteligente en la app, el botón lo muestra (✦) y se apaga desde la app.
+    <br><br>
+    Esta página está en <code>~/.config/lalo-widgets/spotify-LEEME.html</code> por si la necesitas otra vez.
+  </div>
+</main>
+<script>
+  function copiar(id, boton) {
+    const texto = document.getElementById(id).textContent
+    const listo = () => { boton.textContent = "Copiado"; setTimeout(() => boton.textContent = "Copiar", 1500) }
+    if (navigator.clipboard) navigator.clipboard.writeText(texto).then(listo, () => {})
+  }
+</script>
+</body>
+</html>

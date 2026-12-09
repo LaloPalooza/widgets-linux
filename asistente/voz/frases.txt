@@ -1,0 +1,269 @@
+# Frases para entrenar la voz de Luna (Piper). Una por línea; las que empiezan con # se ignoran.
+# Mezcla: frases generales (variedad de sonidos del español de México) y frases de asistente.
+# Los números van escritos con letra: así los lee Piper.
+Hola, soy Luna. ¿En qué te puedo ayudar?
+Buenos días, Lalo. Que tengas un excelente día.
+Buenas tardes. ¿Quieres que revise tus pendientes?
+Buenas noches. Ya es tarde, no olvides descansar.
+Claro que sí, ahora mismo lo hago.
+Listo, ya terminé.
+Perdón, no te entendí bien. ¿Me lo repites?
+Dame un segundo, lo estoy buscando.
+Esto es lo que encontré en internet.
+No encontré nada sobre eso, ¿quieres que lo busque de otra forma?
+Voy a ejecutar este comando. ¿Me das permiso?
+Necesito permisos de administrador. Escribe tu contraseña en la ventana.
+Cancelado. No hice ningún cambio.
+El comando terminó sin errores.
+El comando falló. Te muestro el error en el panel.
+Abriendo el navegador.
+Abriendo la terminal.
+Abriendo los ajustes del sistema.
+Subí el volumen al setenta por ciento.
+Bajé el brillo de la pantalla.
+Puse la música en pausa.
+Siguiente canción.
+Son las nueve y media de la mañana.
+Son las cuatro y cuarto de la tarde.
+Son las once con cincuenta y cinco de la noche.
+Hoy es lunes seis de diciembre.
+Mañana es martes, y tienes una reunión a las diez.
+La batería está al ochenta y dos por ciento.
+Conecta el cargador, la batería está baja.
+El procesador está a sesenta grados, todo está bien.
+La memoria está casi llena; cerré algunas pestañas que no usabas.
+Hay tres actualizaciones pendientes.
+Tu sistema está al día.
+Descargué el archivo en tu carpeta de descargas.
+Guardé la nota en tus documentos.
+Te recuerdo que tienes que llamar a tu mamá.
+¿Quieres que ponga un temporizador de cinco minutos?
+El temporizador terminó.
+Hace veintidós grados y está nublado.
+Mañana va a llover por la tarde; lleva paraguas.
+El micrófono está apagado. Yo tampoco te escucho.
+Encendí el micrófono. Di «Oye Luna» cuando me necesites.
+Me voy a dormir. Si me necesitas, aquí estaré.
+¡Qué gusto verte de nuevo!
+¡Bienvenido! Hoy es un buen día para empezar algo nuevo.
+Tu computadora encendió en doce segundos.
+Instalé el programa correctamente.
+Ese programa ya estaba instalado.
+No tengo conexión a internet en este momento.
+Ya regresó la conexión a internet.
+Cambié el fondo de pantalla por uno de atardecer.
+Activé el modo oscuro.
+Desactivé las notificaciones durante una hora.
+Uno, dos, tres, cuatro, cinco, seis, siete, ocho, nueve, diez.
+Once, doce, trece, catorce, quince, dieciséis, diecisiete, dieciocho, diecinueve, veinte.
+Treinta, cuarenta, cincuenta, sesenta, setenta, ochenta, noventa, cien.
+Doscientos, quinientos, setecientos, mil, diez mil, un millón.
+El resultado es cuatrocientos treinta y siete punto cinco.
+El precio es de mil doscientos noventa y nueve pesos.
+La reunión es el quince de enero de dos mil veintisiete.
+El archivo pesa tres punto dos gigabytes.
+El vuelo sale a las seis cuarenta y cinco de la mañana.
+Llegaste a la mitad del camino; faltan quince kilómetros.
+El perro de San Roque no tiene rabo porque Ramón Ramírez se lo ha cortado.
+Tres tristes tigres tragaban trigo en un trigal.
+Pablito clavó un clavito; ¿qué clavito clavó Pablito?
+Erre con erre cigarro, erre con erre barril.
+El cielo está enladrillado; ¿quién lo desenladrillará?
+La lluvia en Sevilla es una maravilla.
+Me gusta caminar por la playa cuando el sol se está ocultando.
+El café de la mañana me ayuda a despertar.
+Mi abuela preparaba tamales cada veinticuatro de diciembre.
+Los niños jugaban fútbol en la calle hasta que oscurecía.
+En la ciudad de México hay más de veinte millones de habitantes.
+Guadalajara es famosa por el mariachi y el tequila.
+Oaxaca tiene una de las cocinas más ricas del país.
+El volcán Popocatépetl se ve desde Puebla en los días despejados.
+Chichén Itzá es una de las maravillas del mundo moderno.
+La mariposa monarca viaja miles de kilómetros cada año.
+El ajolote es un animal que solo vive en México.
+¿Sabías que el chocolate viene de Mesoamérica?
+El maíz, el frijol y el chile son la base de nuestra comida.
+Cuando llueve, el olor a tierra mojada llena toda la casa.
+Ayer vi una película que me hizo llorar de risa.
+¿Ya leíste el libro que te recomendé?
+Hay que regar las plantas dos veces por semana.
+El gato se subió al techo y no quería bajar.
+Compré fruta en el mercado: mangos, papayas y guayabas.
+La guitarra tiene seis cuerdas y suena muy bonito.
+Ella canta mientras cocina, y la casa se llena de alegría.
+El tren llegó con veinte minutos de retraso.
+Necesito comprar leche, huevos, pan y jitomates.
+Mi hermano trabaja en un hospital como enfermero.
+La maestra explicó el tema con mucha paciencia.
+Los domingos visitamos a la familia en el pueblo.
+¡Cuidado! El piso está mojado.
+¡Felicidades! Lo lograste.
+¡Qué bonito día hace hoy!
+¿Dónde dejé mis llaves?
+¿Cuánto cuesta un boleto de autobús a Querétaro?
+¿Por qué el cielo es azul?
+¿A qué hora abre la farmacia?
+¿Me puedes ayudar a encontrar una receta de chiles en nogada?
+Quizás mañana podamos ir al cine.
+Tal vez sea mejor esperar a que pase la tormenta.
+No sé si llegaré a tiempo, pero lo voy a intentar.
+Si quieres, te acompaño hasta la esquina.
+Aunque estaba cansada, terminó su trabajo.
+Primero lava las verduras, después córtalas en cuadritos.
+Hay que apagar la luz antes de salir.
+El examen fue más fácil de lo que esperaba.
+Las estrellas brillaban sobre el desierto de Sonora.
+Un colibrí se detuvo frente a la ventana.
+El viento movía las hojas de los árboles.
+Escuché el canto de los pájaros al amanecer.
+La ciudad se ve hermosa desde lo alto del cerro.
+Las calles del centro están llenas de colores.
+Mi canción favorita suena en la radio.
+El zapatero arregló mis zapatos en diez minutos.
+Xóchitl y Ximena fueron a Xochimilco en trajinera.
+El chef usó azafrán, jengibre y hierbabuena.
+Yolanda llevó yogur y yuca a la fiesta.
+La jirafa y el jaguar viven en lugares muy distintos.
+Güero, ¿me pasas el agua, por favor?
+El pingüino se resbaló sobre el hielo.
+La cigüeña voló sobre el campo de girasoles.
+Ñandú, ñoño y ñame son palabras con eñe.
+El acueducto de Querétaro es muy antiguo.
+La exhibición de arte abrió sus puertas el sábado.
+El excursionista exploró la cueva con una linterna.
+El psicólogo atendió a sus pacientes toda la mañana.
+Hay que leer las instrucciones antes de usar el aparato.
+Él quería que yo fuera, pero no pude.
+Ojalá que el próximo año viajemos juntos.
+Habría sido mejor llegar temprano.
+Estábamos hablando de ti justamente.
+Hubiera comprado más, pero ya no había.
+Vengan todos, la comida ya está servida.
+Por favor, cierra la puerta al salir.
+Gracias por tu paciencia; ya casi termino.
+Lo siento mucho, no fue mi intención.
+No te preocupes, todo va a salir bien.
+Respira profundo y cuenta hasta diez.
+Tómate un descanso; llevas tres horas frente a la pantalla.
+Estírate un poco y toma agua.
+Recuerda guardar tu trabajo.
+Encontré un error en el archivo de configuración.
+Revisé el disco duro y tiene espacio suficiente.
+El disco compartido está montado en la carpeta compartido.
+Copié las fotos a la memoria USB.
+Ya puedes desconectar la memoria USB.
+La impresora no responde; revisa que esté encendida.
+La conexión Wi-Fi es débil en esta habitación.
+Tu contraseña de la red es segura.
+Bloqueé la pantalla.
+Reiniciando el sistema en un minuto.
+Apagando la computadora. ¡Hasta luego!
+Esta es la versión cero punto cinco siete de Hyprland.
+Abrí el editor de texto con el archivo de notas.
+Buscando videos de recetas mexicanas.
+Encontré tres resultados: un artículo, un video y una página oficial.
+El primer resultado dice que el museo abre a las diez.
+Según Wikipedia, la Luna está a trescientos ochenta y cuatro mil kilómetros de la Tierra.
+El dólar está a diecisiete pesos con cuarenta centavos.
+El partido terminó dos a uno a favor de México.
+Mañana habrá eclipse parcial de sol.
+La palabra del día es «efímero», que significa que dura poco.
+Te leo la noticia más importante de hoy.
+Resumen: el artículo habla de energía solar en el norte del país.
+Ese sitio no parece confiable; mejor busquemos otra fuente.
+No voy a ejecutar ese comando porque podría borrar tus archivos.
+Antes de instalarlo, ¿quieres que te diga qué hace?
+El paquete pesa doscientos megas y tarda unos dos minutos.
+Hice un respaldo antes de cambiar la configuración.
+Puedes deshacer el cambio desde el panel de ajustes.
+Activé la escucha. Te oigo cuando dices mi nombre.
+Desactivé la voz; solo te responderé por escrito.
+Estoy pensando, dame un momento.
+Ya entendí: quieres que abra la carpeta de música y ponga algo tranquilo.
+Hay una nueva versión de la colección de widgets.
+El ecualizador quedó en el perfil de graves.
+El fondo animado está en pausa porque hay ventanas abiertas.
+¿Quieres que te lea el resto o con eso es suficiente?
+Muy bien, entonces lo dejo así.
+Perfecto. ¿Algo más?
+De nada, para eso estoy.
+Con gusto.
+Hasta mañana, que descanses.
+El río corre entre las piedras, frío y transparente.
+Las montañas de la sierra se cubren de niebla al amanecer.
+Una lancha cruzaba el lago de Pátzcuaro lentamente.
+En Veracruz el aire huele a mar y a café.
+El mercado de Coyoacán estaba lleno de gente.
+Sobre la mesa había una jarra de agua de jamaica.
+Los cohetes iluminaron la noche de la fiesta del pueblo.
+El abuelo contaba historias de cuando era niño.
+La bicicleta roja estaba recargada en la pared.
+Aprendí a programar en Python el año pasado.
+El teclado hace un ruido suave cuando escribo rápido.
+Mi pantalla tiene quince pulgadas y buena resolución.
+La tarjeta de video ayuda a que los juegos se vean mejor.
+Linux es un sistema operativo libre y muy flexible.
+Arch Linux se actualiza constantemente.
+Esta computadora tiene sesenta y cuatro gigas de memoria.
+Abre el menú de aplicaciones con Super y la letra zeta.
+El atajo para cambiar de ventana es Alt más Tab.
+Arrastra el archivo a la papelera para borrarlo.
+El panel de la derecha muestra tus notificaciones.
+Toca el icono de la luna para hablar conmigo.
+Puedes escribirme también; no hace falta hablar.
+La noche estaba tranquila y la luna llena iluminaba el patio.
+Sentí una alegría enorme cuando abrí el regalo.
+Me da miedo la oscuridad, pero ya no tanto como antes.
+Estoy un poco cansada, pero sigo con ánimo.
+¡No puede ser! Ganamos el concurso.
+Uy, eso no salió como esperaba.
+Mmm, déjame pensarlo un poco más.
+Bueno, vamos a intentarlo otra vez.
+A ver, ¿qué tenemos aquí?
+¡Órale! Eso está padrísimo.
+¡Qué padre! Me encanta la idea.
+Ahorita lo reviso, no te apures.
+¿Neta? No sabía eso.
+Sale, nos vemos al rato.
+Échale ganas, tú puedes.
+El juez dictó sentencia después de escuchar a los testigos.
+La científica descubrió una nueva especie de rana.
+El astronauta saludó desde la estación espacial.
+El médico recomendó dormir ocho horas diarias.
+El arquitecto diseñó un puente sobre el río.
+La pintora usó colores brillantes en su mural.
+El programador corrigió el error en una línea de código.
+El cartero dejó un paquete en la puerta.
+La panadería huele a pan dulce recién horneado.
+Las conchas y los cuernitos se acabaron temprano.
+Para la cena hubo pozole, tostadas y agua de horchata.
+El tlacoyo de frijol con salsa verde estaba delicioso.
+Pidió unos tacos al pastor con piña y cilantro.
+Las enchiladas suizas llevan crema y queso gratinado.
+El mole poblano tiene más de veinte ingredientes.
+Después de comer, un cafecito de olla.
+Si te equivocas, no pasa nada; se puede corregir.
+Equivocarse también es una forma de aprender.
+Lo importante es no rendirse.
+Cada día es una nueva oportunidad.
+La paciencia es la madre de la ciencia.
+Más vale tarde que nunca.
+Al mal tiempo, buena cara.
+Camarón que se duerme se lo lleva la corriente.
+No por mucho madrugar amanece más temprano.
+Dime con quién andas y te diré quién eres.
+El que busca, encuentra.
+Poco a poco se anda lejos.
+Hola de nuevo. ¿Seguimos donde nos quedamos?
+Ya revisé tus correos: tienes dos mensajes nuevos.
+No tengo acceso a tus correos todavía.
+Para eso necesito que me des permiso primero.
+Esa información es privada; no la voy a compartir.
+Prefiero preguntarte antes de hacer algo importante.
+Te muestro el comando para que lo revises.
+El comando es: sudo pacman guion ese, y el nombre del paquete.
+Lo ejecuto en cuanto me digas que sí.
+Dijiste que no, así que no hice nada.
+Buenos días. Son las ocho de la mañana, hace dieciocho grados y el sistema está al día.
+Buenas tardes. Llevas dos horas trabajando; ¿te tomas un descanso?
+Buenas noches. Mañana tienes tres pendientes en tu lista.

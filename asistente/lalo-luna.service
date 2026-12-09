@@ -1,0 +1,14 @@
+[Unit]
+Description=Luna, asistente de voz local (lalo-widgets)
+After=pipewire.service pipewire-pulse.service
+Wants=pipewire-pulse.service
+
+[Service]
+ExecStart=%h/.local/share/lalo-widgets/luna/venv/bin/python -u %h/.config/lalo-widgets/luna.py servicio
+Environment=HF_HUB_OFFLINE=1
+Restart=on-failure
+RestartSec=5
+Nice=5
+
+[Install]
+WantedBy=default.target
