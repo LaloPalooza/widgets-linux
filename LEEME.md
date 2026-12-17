@@ -398,6 +398,12 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   video oficial, la portada grande desenfocada con un zoom lento. Reloj grande arriba, fila y playlists en vidrio a la
   izquierda, letras sincronizadas al centro (LRCLIB) y una barra flotante abajo: origen, buscar, atrás/pausa/adelante,
   canción con avance, me gusta (Spotify), volumen y botones para apagar el video o las letras (`musica.json`).
+- **Carátulas de la lista**: al sonar una lista (playlist, radio de YouTube Music o la fila de Spotify) salen las carátulas
+  una tras otra en un carrusel 3D abajo al centro: la que suena al centro (marco del color del tema y «Sonando»), las de
+  antes a la izquierda y las que siguen a la derecha, giradas hacia el centro. Al cambiar de canción se desliza solo. Rueda
+  o arrastre para ver la lista (vuelve sola a la que suena a los 5 s); clic en una de un lado la trae al centro y clic en
+  la del centro (o doble clic) la reproduce. En Spotify solo se puede saltar hacia adelante. Con carrusel, las letras
+  muestran solo la línea actual, arriba de él. Botón ▥ en la barra para ocultarlo (`musica.json`, `caratulas`).
 - **Buscar** en «Automático» (los cuatro a la vez) o en uno: Spotify (API web, la del desplegable), YouTube Music
   (`ytmusicapi`), YouTube y SoundCloud (`yt-dlp`). SoundCloud marca «30 s» en canciones de disquera (solo da el avance).
 - **Sonar**: Spotify en su app (oculta, como el desplegable). YouTube Music, YouTube y SoundCloud en un `mpv` sin ventana

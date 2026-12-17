@@ -742,3 +742,12 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - **Sin probar**: audio y video de YouTube/SoundCloud (YouTube bloquea servidores de nube: «Sign in to confirm you're not
   a bot»; los hosts de video `*.googlevideo.com` no se pueden permitir uno por uno), Spotify real, Hyprland real.
 - Evidencias: `pruebas-nube/musica/`.
+
+## App «Música»: carátulas de la lista en carrusel (17 dic 2026, contenedor)
+- Ejecutado: radio real de YouTube Music (9 canciones con sus portadas reales) en el mpv de la app; para que sonara en la
+  nube, cada canción se cambió por la pista local de prueba (YouTube no da el audio aquí). El carrusel se coloca en la que
+  suena, «siguiente» lo desliza a la que sigue y cambia el fondo; clic en una del lado la trae al centro.
+- Corregido: el carrusel empezaba en la primera canción (ahora se coloca en la que suena al llegar la lista) y la app no se
+  enteraba de que mpv cambiaba de canción (ahora lo lee de MPRIS al cambiar la pista).
+- Sin probar: el carrusel con Spotify real (su fila por la API).
+- Evidencias: `pruebas-nube/musica/6-…` y `7-…` (antes, durante y después de «siguiente»).
