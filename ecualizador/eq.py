@@ -347,6 +347,18 @@ def desviados(dump, enlaces=False):
     return detalle if enlaces else sorted(r)
 
 
+def entrando(dump):
+    """Qué programas mandan audio al ecualizador ahora."""
+    nodos = {o.get("id"): (o.get("info") or {}).get("props", {}) for o in dump or []}
+    r = set()
+    for o in dump or []:
+        info = o.get("info") or {}
+        if o.get("type", "").endswith(":Link") and nodos.get(info.get("input-node-id"), {}).get("node.name") == NODE:
+            sale = nodos.get(info.get("output-node-id"), {})
+            r.add(sale.get("application.name") or sale.get("node.name") or "?")
+    return sorted(r)
+
+
 def regresar(dump):
     """Lleva al ecualizador los reproductores que lo saltan: se les pone el filtro como destino (WirePlumber los
     mueve) y, si aun así siguen enlazados directo, se quitan esos enlaces. Reiniciar el filtro no los regresa."""
@@ -447,7 +459,11 @@ def main(argv=None):
         activo = subprocess.run(["systemctl", "--user", "is-active", SERVICE], capture_output=True, text=True).stdout
         print(json.dumps({"servicio": activo.strip(), "nodo": find_node(dump), "grafo": "sencillo" if simple() else "mezcladores",
                           "pipewire": subprocess.run(["pipewire", "--version"], capture_output=True, text=True).stdout.split()[-1:], "valores_aplicados": aplicado(st, dump),
-                          "sin_ecualizar": desviados(dump), "estado": {k: st[k] for k in ("power", "on", "modo")}},
+                          "sin_ecualizar": desviados(dump), "por_el_ecualizador": entrando(dump),
+                          "controles_leidos": len(leidos(dump)),
+                          "distintos": [k for k, v in controls(st).items() if k in leidos(dump)
+                                        and abs(float(leidos(dump)[k]) - float(v)) > 0.02][:6],
+                          "estado": {k: st[k] for k in ("power", "on", "modo")}},
                          ensure_ascii=False, indent=1))
         print("".join(LOG.read_text().splitlines(True)[-15:]) if LOG.exists() else "(sin registro)")
         return 0
