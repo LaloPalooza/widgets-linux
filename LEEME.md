@@ -390,6 +390,32 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 - **Sin probar** (en la nube no hay cuenta de Spotify): la API real (OAuth, Premium, nombres de 2026 `/items`, con
   respaldo a `/tracks`), la app de Spotify real y los emojis en nombres (el contenedor no tiene fuente de emoji).
 
+### App «Música» (parte del módulo spotify; probada en la nube con búsquedas reales, SIN audio ni video de YouTube)
+- App aparte a pantalla completa: `qs -c lalo-musica` (`~/.config/quickshell/lalo-musica/shell.qml`). Se abre desde el menú
+  de apps («Música»), con el botón ⤢ del desplegable de Spotify o con `sh ~/.config/lalo-widgets/abrir-musica.sh`
+  (`abrir-musica.sh buscar TEXTO` abre buscando). Teclas: espacio pausa, `/` o Ctrl+F busca, Esc cierra resultados.
+- Diseño: detrás, el **video oficial** de la canción (mudo, sigue la posición de la canción ±1.2 s y su pausa); si no hay
+  video oficial, la portada grande desenfocada con un zoom lento. Reloj grande arriba, fila y playlists en vidrio a la
+  izquierda, letras sincronizadas al centro (LRCLIB) y una barra flotante abajo: origen, buscar, atrás/pausa/adelante,
+  canción con avance, me gusta (Spotify), volumen y botones para apagar el video o las letras (`musica.json`).
+- **Buscar** en «Automático» (los cuatro a la vez) o en uno: Spotify (API web, la del desplegable), YouTube Music
+  (`ytmusicapi`), YouTube y SoundCloud (`yt-dlp`). SoundCloud marca «30 s» en canciones de disquera (solo da el avance).
+- **Sonar**: Spotify en su app (oculta, como el desplegable). YouTube Music, YouTube y SoundCloud en un `mpv` sin ventana
+  (`musica.py`; socket `$XDG_RUNTIME_DIR/lalo-musica-mpv.sock`, MPRIS con `mpv-mpris`). Al elegir de YouTube Music se arma
+  una radio de 25 canciones (la fila de la izquierda). Al cambiar de origen se pausa el otro. Pasa por PipeWire: el
+  ecualizador y la ola funcionan igual.
+- **Video oficial**: `musica.py video ARTISTA TÍTULO` busca en YouTube Music videos del mismo canal del artista con el
+  título de la canción; prefiere los marcados «video oficial» (OMV) y descarta letras, covers, en vivo, instrumentales,
+  remix y «official audio». Si nada pasa, queda la portada. Se guarda cuál es (`~/.cache/lalo-widgets/musica/videos.json`,
+  hasta 500; «sin video» se reintenta cada semana); el enlace directo caduca en horas y se pide de nuevo. En modo
+  optimizado el video baja a 480p y los paneles van sin desenfoque en vivo.
+- Dependencias: `mpv mpv-mpris deno qt6-multimedia-ffmpeg` (sudo; YouTube exige deno a yt-dlp) y un entorno de Python
+  propio con `ytmusicapi` y `yt-dlp` en `~/.local/share/lalo-widgets/musica/venv` (lo crea el instalador, sin sudo;
+  `musica.py actualizar` los pone al día cuando YouTube cambie algo).
+- **Sin probar**: el audio y el video de YouTube y SoundCloud (en la nube YouTube pide «confirma que no eres un robot» y
+  los servidores de video no están permitidos): en la nube el video de fondo se probó con un video local en su lugar.
+  Spotify real (sin cuenta en la nube). Rendimiento del video 1080p en la ZBook y 480p en la ASUS.
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia
 

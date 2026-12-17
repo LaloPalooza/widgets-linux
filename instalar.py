@@ -37,6 +37,8 @@ FONDOS = "quickshell/lalo-fondos"        # app aparte: qs -c lalo-fondos
 APPS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications"
 LANZADOR_FONDOS = APPS / "lalo-fondos-app.desktop"
 LANZADOR_POZOL = APPS / "lalo-pozolphone.desktop"
+LANZADOR_MUSICA = APPS / "lalo-musica.desktop"
+VENV_MUSICA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "lalo-widgets/musica/venv"
 
 NOMBRES = {
     "ventanas": "Ventanas (modo clásico/desplazable, Super+Ctrl+Alt+V)",
@@ -56,7 +58,7 @@ NOMBRES = {
     "actualizador": "Actualizador: actualiza el sistema cada 15 días; una IA local revisa conflictos (icono en la barra)",
     "asistente": "Luna: asistente de voz local («Oye Luna», Ollama, búsqueda web; pensado para la ZBook)",
     "pozolphone": "PozolPhone: el celular en la laptop (KDE Connect): globo en la barra, portapapeles, SMS, monitor en el celular",
-    "spotify": "Spotify en la barra: fila, playlists y búsqueda junto al icono de música (API web de Spotify)",
+    "spotify": "Spotify en la barra + app «Música» (busca en Spotify, YouTube Music, YouTube y SoundCloud; video oficial detrás)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
@@ -136,7 +138,9 @@ COPIAS = {
                    ("pozolphone/panel*", f"{LW}/pozolphone/"),
                    ("pozolphone/lalo-pozolphone.service", "systemd/user/lalo-pozolphone.service")],
     "spotify": [("spotify/qml/*.qml", f"{QS}/spotify/"), ("spotify/spotify.py", f"{LW}/spotify.py"),
-                ("spotify/LEEME-spotify.html", f"{LW}/spotify-LEEME.html")],
+                ("spotify/LEEME-spotify.html", f"{LW}/spotify-LEEME.html"),
+                ("spotify/app/shell.qml", "quickshell/lalo-musica/shell.qml"), ("spotify/musica.py", f"{LW}/musica.py"),
+                ("spotify/abrir-musica.sh", f"{LW}/abrir-musica.sh"), ("multimedia/lyrics.py", f"{LW}/musica-letras.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
@@ -149,7 +153,7 @@ GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rt
              "tareas": [f"{LW}/tareas-apagados.json"],
              "fondos": [f"{LW}/fondo-animado.json"],
              "pozolphone": [f"{LW}/pozolphone.json"],
-             "spotify": [f"{LW}/spotify.json"]}
+             "spotify": [f"{LW}/spotify.json", f"{LW}/musica.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {
@@ -181,7 +185,10 @@ SUDO = {
                    ("ufw", "pozolphone", "sudo ufw allow 1714:1764/udp; and sudo ufw allow 1714:1764/tcp; and "
                     "sudo ufw allow 8766/tcp; and sudo ufw allow 5901/tcp",
                     "firewall: KDE Connect, página Panel y segunda pantalla (solo si ufw está activo)")],
-    "spotify": [("pkg", "playerctl", "sudo pacman -S --needed playerctl", "reproducir sin Premium y saltar en la fila")],
+    "spotify": [("pkg", "playerctl", "sudo pacman -S --needed playerctl", "reproducir sin Premium y saltar en la fila"),
+                ("pkg", "mpv", "sudo pacman -S --needed mpv mpv-mpris", "app Música: sonar YouTube Music, YouTube y SoundCloud"),
+                ("pkg", "deno", "sudo pacman -S --needed deno", "app Música: YouTube exige deno para dar el audio y el video"),
+                ("pkg", "qt6-multimedia-ffmpeg", "sudo pacman -S --needed qt6-multimedia-ffmpeg", "app Música: el video de fondo")],
     "fotos": [("pkg", "rclone", "sudo pacman -S --needed rclone", "fotos de Google Drive")],
     "ola": [("pkg", "cava", "sudo pacman -S --needed cava", "audio de la ola")],
     "sistema": [("pkg", "udisks2", "sudo pacman -S --needed udisks2", "extraer discos externos"),
@@ -686,6 +693,19 @@ def despues(modulos, nuevos, simular):
     elif LANZADOR_POZOL.exists() and not simular:
         subprocess.run(["qs", "kill", "-c", "pozolphone"], capture_output=True)
         LANZADOR_POZOL.unlink()
+    if "spotify" in modulos and not simular:
+        escribir(LANZADOR_MUSICA, "[Desktop Entry]\nType=Application\nName=Música\n"
+                 "Comment=Spotify, YouTube Music, YouTube y SoundCloud con el video oficial detrás\n"
+                 f'Exec=sh "{CONFIG / LW}/abrir-musica.sh"\nIcon=multimedia-audio-player\nCategories=AudioVideo;Audio;Player;\n')
+        # ytmusicapi y yt-dlp en un entorno propio (sin sudo; yt-dlp se actualiza seguido porque YouTube cambia)
+        if not (VENV_MUSICA / "bin/yt-dlp").exists() or "spotify" in nuevos:
+            say("Música: preparando el buscador de YouTube (ytmusicapi y yt-dlp, sin sudo)…", "b")
+            if not (VENV_MUSICA / "bin/pip").exists():
+                run([sys.executable, "-m", "venv", str(VENV_MUSICA)])
+            run([str(VENV_MUSICA / "bin/pip"), "install", "-q", "-U", "yt-dlp[default]", "ytmusicapi"])
+    elif LANZADOR_MUSICA.exists() and not simular:
+        subprocess.run(["qs", "kill", "-c", "lalo-musica"], capture_output=True)
+        LANZADOR_MUSICA.unlink()
     if "spotify" in nuevos and not simular and not (Path.home() / ".local/share/lalo-widgets/spotify/token.json").exists():
         guia = CONFIG / LW / "spotify-LEEME.html"
         say(f"Spotify: para conectar tu cuenta sigue los pasos de {guia} (se abre en el navegador).", "g")

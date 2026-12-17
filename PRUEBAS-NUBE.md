@@ -725,3 +725,20 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Ahora solo se mandan el nodo activo de cada banda y su mezclador (~200 controles), en bloques de 40 (< 3 KB por
   llamada); si pw-cli falla queda en `~/.cache/lalo-widgets/eq.log`. Contenedor: plano, +12 dB a 1 kHz, pasa altos
   (63 Hz a -88 dB), pasa bajos y regreso, con el mismo pid y mpv sonando. Sin confirmar en la laptop.
+
+## App «Música»: cuatro orígenes y video oficial de fondo (17 dic 2026, contenedor)
+- Ejecutado de verdad en el contenedor (sway + Quickshell 0.3.2): `qs -c lalo-musica` a pantalla completa, búsqueda real en
+  YouTube Music, YouTube y SoundCloud (la red se amplió con sus hosts de búsqueda y portadas, y lrclib.net), menú de origen,
+  letras reales de LRCLIB («De música ligera»), reproducir desde YouTube Music: mpv arranca, recibe la radio (25 canciones)
+  y la fila aparece con portadas; modo optimizado (paneles opacos). Instalador `--solo spotify`: copia, lanzador «Música»
+  y entorno con ytmusicapi + yt-dlp. `prueba_instalador.py`: OK (657 combinaciones, 19 archivos, 18 módulos).
+- Elección del video oficial probada con búsquedas reales: Drake, Peso Pluma, Queen, The Weeknd, Soda Stereo, Natanael
+  Cano, Karol G, Bad Bunny (Tití Me Preguntó) aciertan; «DtMF» y «Get Lucky» quedan sin video (portada).
+- Corregido al probar: búsqueda de YouTube Music en español devolvía 0 canciones (ytmusicapi solo entiende inglés);
+  versiones infantiles y covers elegidos como «oficiales» (ahora el canal debe ser del artista); otro mpv del sistema se
+  tomaba por el de la app; `anchors { … };` inválido; portadas invisibles con máscara (ahora ClippingRectangle).
+- **Datos de prueba** (no reales) en las capturas: el video de fondo de `1-video-de-fondo-prueba-local` es un fondo animado
+  local puesto en lugar del video de YouTube, y la letra de `3-letras-de-prueba…` es inventada para la pista sintetizada.
+- **Sin probar**: audio y video de YouTube/SoundCloud (YouTube bloquea servidores de nube: «Sign in to confirm you're not
+  a bot»; los hosts de video `*.googlevideo.com` no se pueden permitir uno por uno), Spotify real, Hyprland real.
+- Evidencias: `pruebas-nube/musica/`.

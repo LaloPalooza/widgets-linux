@@ -7,3 +7,6 @@ sudo modprobe drivetemp
 sudo pacman -S --needed udisks2      # extraer discos externos
 sudo pacman -S --needed rclone        # fotos de Google Drive
 sudo sh ~/.config/lalo-widgets/actualizador/instalar-sistema.sh   # actualizador: servicio, polkit, ollama + IA (~1 GB)
+
+# App «Música» (módulo spotify): audio de YouTube/SoundCloud, deno para yt-dlp y el video de fondo
+sudo pacman -S --needed mpv mpv-mpris deno qt6-multimedia-ffmpeg

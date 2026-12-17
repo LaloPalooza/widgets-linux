@@ -209,6 +209,11 @@ Item {
             Pestana { clave: "fila"; simbolo: "queue_music"; texto: "Fila" }
             Pestana { clave: "playlists"; simbolo: "library_music"; texto: "Playlists" }
             Pestana { clave: "buscar"; simbolo: "search"; texto: "Buscar" }
+            Item { Layout.fillWidth: true }
+            Boton {                             // la app «Música» a pantalla completa (video oficial detrás)
+                simbolo: "open_in_full"; ayuda: "Abrir Música en grande"
+                onClicked: Quickshell.execDetached(["sh", Quickshell.env("HOME") + "/.config/lalo-widgets/abrir-musica.sh"])
+            }
         }
 
         // ---------------- Una vista a la vez, en un área de alto fijo

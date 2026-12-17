@@ -152,6 +152,9 @@ subcarpetas; `fotos_ocultas` en `pozolphone.json`), **visor de fotos dentro de l
 **Spotify:** desplegable con fila/playlists/búsqueda; al elegir playlist se reproduce **en segundo plano** (la ventana de
 Spotify se manda a `special:minimizadas` con hyprctl; sin probar en Hyprland real). Lalo crea su app en el dashboard de
 Spotify y pega solo el Client ID (refresh token dura 180 días; después pide «Conectar» de nuevo).
+**App «Música»** (`spotify/app/shell.qml`, `spotify/musica.py`; `qs -c lalo-musica`): reproductor a pantalla completa con el
+video oficial de YouTube detrás (mudo, sincronizado), reloj grande, letras, fila/playlists en vidrio y búsqueda en Spotify,
+YouTube Music, YouTube y SoundCloud (estos tres suenan en mpv). Audio y video de YouTube sin probar (la nube está bloqueada).
 
 **Fondos (app):** previsualizaciones que se mueven (video de la tarjeta central en Abanico; al pasar el ratón en la clásica).
 
