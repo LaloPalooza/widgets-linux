@@ -59,6 +59,7 @@ ShellRoot {
     }
     readonly property bool conVideo: ajustes.video !== false
     readonly property bool conLetras: ajustes.letras !== false
+    readonly property bool conCaratulas: ajustes.caratulas !== false
     readonly property bool conVidrio: !optimizado            // en la ASUS: paneles opacos, sin desenfoque en vivo
 
     // ---------------------------------------------------------------- reproductor (MPRIS: Spotify o mpv)
@@ -180,6 +181,23 @@ ShellRoot {
     Timer { id: refrescarFila; interval: 1500; onTriggered: root.cargarFila() }
     onClaveCancionChanged: { refrescarFila.restart(); cargarVideo(); cargarLetras(); gusta = false; leerGusta.restart() }
     onEnSpotifyChanged: refrescarFila.restart()
+    // mpv cambió de canción (siguiente, anterior o terminó): leer en qué lugar de la fila va
+    readonly property string pistaMpris: String(jugador?.metadata?.["xesam:url"] ?? "") + "|" + (jugador?.trackTitle ?? "")
+    onPistaMprisChanged: if (!enSpotify) Qt.callLater(cargarFila)
+
+    // carátulas de la lista que suena (carrusel 3D): la actual al centro, las que siguen a la derecha
+    readonly property var caratulas: {
+        if (enSpotify)
+            return titulo ? [{ titulo: titulo, artista: artista, imagen: portada, uri: uriSpotify }].concat(filaSpotify) : []
+        return esMpv(jugador) ? (filaMpv.fila ?? []) : []
+    }
+    readonly property int caratulaActual: enSpotify ? 0 : Math.max(0, filaMpv.actual ?? 0)
+    function irA(i) {
+        const n = i - caratulaActual
+        if (n === 0) return
+        if (enSpotify) { if (n > 0) pAccion.lanzar(["python3", py("spotify.py"), "saltar", String(n)], () => refrescarFila.restart()) }
+        else pAccion.lanzar(["python3", py("musica.py"), "mpv", "ir", String(i)], () => cargarFila())
+    }
 
     // playlists de Spotify
     property var listas: []
@@ -501,14 +519,15 @@ ShellRoot {
             // ------------------------------------------------ letras al centro
             Item {
                 id: letras
-                anchors { left: panel.right; right: parent.right; top: parent.top; bottom: barra.top; leftMargin: 40; rightMargin: 60; topMargin: escena.height * 0.3 }
+                anchors { left: panel.right; right: parent.right; top: parent.top; bottom: carrusel.visible ? carrusel.top : barra.top
+                          leftMargin: 40; rightMargin: 60; topMargin: escena.height * (carrusel.visible ? 0.22 : 0.3) }
                 visible: root.conLetras && root.lineas.length > 0 && !root.resultados
                 Column {
                     anchors.centerIn: parent
                     width: parent.width
                     spacing: 14
                     Repeater {
-                        model: [-1, 0, 1]
+                        model: carrusel.visible ? [0] : [-1, 0, 1]
                         Text {
                             id: linea
                             required property int modelData
@@ -519,7 +538,7 @@ ShellRoot {
                             text: indice >= 0 && indice < root.lineas.length ? root.lineas[indice][1] : ""
                             color: root.blanco
                             opacity: modelData === 0 ? 1 : 0.35
-                            font.pixelSize: modelData === 0 ? Math.min(64, escena.width * 0.035) : 24
+                            font.pixelSize: modelData === 0 ? Math.min(carrusel.visible ? 44 : 64, escena.width * (carrusel.visible ? 0.024 : 0.035)) : 24
                             font.weight: modelData === 0 ? Font.Black : Font.DemiBold
                             layer.enabled: modelData === 0
                             layer.effect: MultiEffect { shadowEnabled: true; shadowBlur: 1; shadowOpacity: 0.7; blurEnabled: false }
@@ -538,6 +557,142 @@ ShellRoot {
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // ------------------------------------------------ carátulas de la lista, una tras otra (carrusel 3D)
+            PathView {
+                id: carrusel
+                anchors { left: panel.right; right: parent.right; bottom: barra.top; leftMargin: 10; rightMargin: 10; bottomMargin: 34 }
+                height: Math.min(330, escena.height * 0.33)
+                visible: root.conCaratulas && root.caratulas.length > 1 && !root.resultados
+                opacity: visible ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 300 } }
+                model: root.caratulas
+                pathItemCount: root.optimizado ? 5 : 7
+                preferredHighlightBegin: 0.5
+                preferredHighlightEnd: 0.5
+                highlightRangeMode: PathView.StrictlyEnforceRange
+                highlightMoveDuration: 550
+                snapMode: PathView.SnapToItem
+                interactive: count > 1
+                readonly property real lado: height * 0.66          // tamaño de la carátula del centro
+                // la lista sigue a la canción; si la mueves (rueda o arrastre) vuelve sola a la que suena
+                property bool tocado: false
+                onMovementStarted: { tocado = true; volver.restart() }
+                // al llegar la lista (o cambiar) se coloca en la que suena sin animar; al cambiar de canción, se desliza
+                function centrar() { if (!tocado && count > 0) positionViewAtIndex(Math.min(root.caratulaActual, count - 1), PathView.Center) }
+                onCountChanged: Qt.callLater(centrar)
+                Component.onCompleted: Qt.callLater(centrar)
+                Connections {
+                    target: root
+                    function onCaratulaActualChanged() { if (!carrusel.tocado) carrusel.currentIndex = root.caratulaActual }
+                    function onCaratulasChanged() { Qt.callLater(carrusel.centrar) }
+                }
+                Timer { id: volver; interval: 5000; onTriggered: { carrusel.tocado = false; carrusel.currentIndex = root.caratulaActual } }
+                WheelHandler {
+                    onWheel: e => { carrusel.tocado = true; volver.restart(); e.angleDelta.y + e.angleDelta.x < 0 ? carrusel.incrementCurrentIndex() : carrusel.decrementCurrentIndex() }
+                }
+                path: Path {
+                    startX: 0; startY: carrusel.height / 2
+                    PathAttribute { name: "escala"; value: 0.62 }
+                    PathAttribute { name: "giro"; value: 48 }
+                    PathAttribute { name: "capa"; value: 0 }
+                    PathLine { x: carrusel.width * 0.36; y: carrusel.height / 2 }
+                    PathPercent { value: 0.4 }
+                    PathAttribute { name: "escala"; value: 0.82 }
+                    PathAttribute { name: "giro"; value: 32 }
+                    PathAttribute { name: "capa"; value: 5 }
+                    PathLine { x: carrusel.width / 2; y: carrusel.height / 2 }
+                    PathPercent { value: 0.5 }
+                    PathAttribute { name: "escala"; value: 1 }
+                    PathAttribute { name: "giro"; value: 0 }
+                    PathAttribute { name: "capa"; value: 10 }
+                    PathLine { x: carrusel.width * 0.64; y: carrusel.height / 2 }
+                    PathPercent { value: 0.6 }
+                    PathAttribute { name: "escala"; value: 0.82 }
+                    PathAttribute { name: "giro"; value: -32 }
+                    PathAttribute { name: "capa"; value: 5 }
+                    PathLine { x: carrusel.width; y: carrusel.height / 2 }
+                    PathAttribute { name: "escala"; value: 0.62 }
+                    PathAttribute { name: "giro"; value: -48 }
+                    PathAttribute { name: "capa"; value: 0 }
+                }
+                delegate: Item {
+                    id: tarjetaLista
+                    required property var modelData
+                    required property int index
+                    readonly property bool suena: index === root.caratulaActual
+                    readonly property bool alCentro: PathView.isCurrentItem
+                    width: carrusel.lado
+                    height: carrusel.lado + 62
+                    scale: PathView.escala ?? 0.6
+                    z: PathView.capa ?? 0
+                    opacity: 0.35 + 0.65 * Math.max(0, ((PathView.escala ?? 0.6) - 0.6) / 0.4)
+                    transform: Rotation {
+                        origin.x: tarjetaLista.width / 2; origin.y: tarjetaLista.height / 2
+                        axis { x: 0; y: 1; z: 0 }
+                        angle: tarjetaLista.PathView.giro ?? 0
+                    }
+                    ClippingRectangle {
+                        id: marco
+                        anchors.fill: parent
+                        radius: 18
+                        color: Qt.rgba(0.06, 0.06, 0.08, 0.9)
+                        border.width: tarjetaLista.suena ? 2 : 1
+                        border.color: tarjetaLista.suena ? root.primario : Qt.rgba(1, 1, 1, 0.18)
+                        Image {
+                            id: caratula
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                            height: width
+                            source: tarjetaLista.modelData.imagen ?? ""
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            sourceSize.width: 400
+                            layer.enabled: true
+                            layer.effect: MultiEffect { maskEnabled: true; maskSource: mascaraCaratula }
+                        }
+                        Item {
+                            id: mascaraCaratula
+                            anchors.fill: caratula
+                            visible: false
+                            layer.enabled: true
+                            Rectangle { anchors.fill: parent; radius: 12 }
+                        }
+                        Simbolo { anchors.centerIn: caratula; visible: caratula.status !== Image.Ready; text: "music_note"; font.pixelSize: 40; color: root.tenue }
+                        Rectangle {     // franja de abajo con el color del tema, como en la referencia
+                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                            height: 54
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: Qt.rgba(root.primario.r * 0.45, root.primario.g * 0.45, root.primario.b * 0.6, 0.55) }
+                                GradientStop { position: 1; color: Qt.rgba(root.primario.r * 0.3, root.primario.g * 0.3, root.primario.b * 0.5, 0.95) }
+                            }
+                            Column {
+                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 12 }
+                                spacing: 1
+                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tarjetaLista.modelData.titulo ?? ""; color: "white"; font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: tarjetaLista.suena ? "Sonando" : (tarjetaLista.modelData.artista ?? ""); color: Qt.rgba(1, 1, 1, 0.7); font.pixelSize: 11; elide: Text.ElideRight }
+                            }
+                        }
+                    }
+                    Rectangle {     // brillo de la que suena
+                        visible: tarjetaLista.suena && !root.optimizado
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        z: -1
+                        radius: 24
+                        color: "transparent"
+                        border.width: 6
+                        border.color: Qt.rgba(root.primario.r, root.primario.g, root.primario.b, 0.25)
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        // tocar una de los lados la trae al centro; tocar la del centro la reproduce
+                        onClicked: tarjetaLista.alCentro ? root.irA(tarjetaLista.index)
+                                                        : (carrusel.tocado = true, volver.restart(), carrusel.currentIndex = tarjetaLista.index)
+                        onDoubleClicked: root.irA(tarjetaLista.index)
                     }
                 }
             }
@@ -885,6 +1040,7 @@ ShellRoot {
                         activo: root.conVideo
                         onClicked: root.ajuste("video", !root.conVideo)
                     }
+                    BotonRedondo { simbolo: "view_carousel"; activo: root.conCaratulas; onClicked: root.ajuste("caratulas", !root.conCaratulas) }
                     BotonRedondo { simbolo: "lyrics"; activo: root.conLetras; onClicked: root.ajuste("letras", !root.conLetras) }
                 }
             }
