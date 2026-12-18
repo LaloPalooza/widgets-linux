@@ -400,7 +400,7 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   canción con avance, me gusta (Spotify), volumen y botones para apagar el video o las letras (`musica.json`).
 - **Carátulas de la lista**: al sonar una lista (playlist, radio de YouTube Music o la fila de Spotify) salen las carátulas
   una tras otra en un carrusel 3D abajo al centro: la que suena al centro (marco del color del tema y «Sonando»), las de
-  antes a la izquierda y las que siguen a la derecha, giradas hacia el centro. Al cambiar de canción se desliza solo. Rueda
+  antes a la izquierda y las que siguen a la derecha, giradas hacia el centro y juntas (se enciman un poco). Al cambiar de canción se desliza solo. Rueda
   o arrastre para ver la lista (vuelve sola a la que suena a los 5 s); clic en una de un lado la trae al centro y clic en
   la del centro (o doble clic) la reproduce. En Spotify solo se puede saltar hacia adelante. Con carrusel, las letras
   muestran solo la línea actual, arriba de él. Botón ▥ en la barra para ocultarlo (`musica.json`, `caratulas`).

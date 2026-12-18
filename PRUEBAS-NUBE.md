@@ -751,3 +751,4 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   enteraba de que mpv cambiaba de canción (ahora lo lee de MPRIS al cambiar la pista).
 - Sin probar: el carrusel con Spotify real (su fila por la API).
 - Evidencias: `pruebas-nube/musica/6-…` y `7-…` (antes, durante y después de «siguiente»).
+- 18 dic: carátulas más juntas (las vecinas a 0.72 del ancho de la del centro; se enciman un poco). Captura `8-caratulas-juntas`.

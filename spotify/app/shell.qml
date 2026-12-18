@@ -594,13 +594,14 @@ ShellRoot {
                 WheelHandler {
                     onWheel: e => { carrusel.tocado = true; volver.restart(); e.angleDelta.y + e.angleDelta.x < 0 ? carrusel.incrementCurrentIndex() : carrusel.decrementCurrentIndex() }
                 }
+                // juntas: las de los lados se enciman un poco, como en la referencia
                 path: Path {
-                    startX: 0; startY: carrusel.height / 2
+                    startX: carrusel.width / 2 - carrusel.lado * 2; startY: carrusel.height / 2
                     PathAttribute { name: "escala"; value: 0.62 }
                     PathAttribute { name: "giro"; value: 48 }
                     PathAttribute { name: "capa"; value: 0 }
-                    PathLine { x: carrusel.width * 0.36; y: carrusel.height / 2 }
-                    PathPercent { value: 0.4 }
+                    PathLine { x: carrusel.width / 2 - carrusel.lado * 0.72; y: carrusel.height / 2 }
+                    PathPercent { value: 0.357 }
                     PathAttribute { name: "escala"; value: 0.82 }
                     PathAttribute { name: "giro"; value: 32 }
                     PathAttribute { name: "capa"; value: 5 }
@@ -609,12 +610,12 @@ ShellRoot {
                     PathAttribute { name: "escala"; value: 1 }
                     PathAttribute { name: "giro"; value: 0 }
                     PathAttribute { name: "capa"; value: 10 }
-                    PathLine { x: carrusel.width * 0.64; y: carrusel.height / 2 }
-                    PathPercent { value: 0.6 }
+                    PathLine { x: carrusel.width / 2 + carrusel.lado * 0.72; y: carrusel.height / 2 }
+                    PathPercent { value: 0.643 }
                     PathAttribute { name: "escala"; value: 0.82 }
                     PathAttribute { name: "giro"; value: -32 }
                     PathAttribute { name: "capa"; value: 5 }
-                    PathLine { x: carrusel.width; y: carrusel.height / 2 }
+                    PathLine { x: carrusel.width / 2 + carrusel.lado * 2; y: carrusel.height / 2 }
                     PathAttribute { name: "escala"; value: 0.62 }
                     PathAttribute { name: "giro"; value: -48 }
                     PathAttribute { name: "capa"; value: 0 }
