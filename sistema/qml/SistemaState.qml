@@ -11,6 +11,9 @@ Singleton {
     property var cpu: ({ total: 0, threads: [] })
     property var memory: ({ total: 0, used: 0 })
     property var temps: []
+    property var info: ({ model: "", maxGhz: null })
+    property var load: ({ avg: [0, 0, 0], running: 0, tasks: 0, uptime: null })
+    property var procs: ({ top: [], processes: 0, threads: 0 })
     property var batteries: []
     property var drives: []
     property var messages: ({})        // disco -> { state, message }
@@ -45,7 +48,9 @@ Singleton {
             onRead: data => {
                 try {
                     const d = JSON.parse(data)
+                    if (d.info) root.info = d.info
                     if (d.cpu) { root.cpu = d.cpu; root.memory = d.memory; root.temps = d.temps; root.batteries = d.batteries }
+                    if (d.load) { root.load = d.load; root.procs = d.procs }
                     if (d.drives) root.drives = d.drives
                     if (d.eject) {
                         const next = Object.assign({}, root.messages)

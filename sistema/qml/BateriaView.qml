@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.ii.sistema
+import qs.modules.ii.lalo
 import QtQuick
 import QtQuick.Layouts
 
@@ -100,10 +101,10 @@ RowLayout {
             onInkChanged: requestPaint()
 
             Timer {
-                interval: 33
+                interval: Modo.optimizado ? 50 : 33
                 repeat: true
                 running: root.live && root.visible
-                onTriggered: { wave.phase += root.charging ? 0.11 : 0.04; wave.requestPaint() }
+                onTriggered: { wave.phase += (root.charging ? 0.11 : 0.04) * interval / 33; wave.requestPaint() }
             }
             onPaint: {
                 const ctx = getContext("2d")

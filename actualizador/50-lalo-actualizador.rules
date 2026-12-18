@@ -1,0 +1,8 @@
+// Deja que los usuarios del grupo wheel lancen la revisión o la actualización desde la barra sin contraseña.
+polkit.addRule(function (action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        /^lalo-actualizador@(revisar|ahora)\.service$/.test(action.lookup("unit")) &&
+        action.lookup("verb") == "start" && subject.isInGroup("wheel") && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

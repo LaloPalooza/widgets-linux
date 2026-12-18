@@ -7,6 +7,7 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 // Ventana que "gotea" desde la barra. La usan el ecualizador y el menú multimedia.
 // El contenido debe tener tamaño implícito y las propiedades "shown" y "busy".
@@ -17,9 +18,24 @@ LazyLoader {
     property Item anchorItem
     property Component content
     property string ns: "quickshell:lalo-popup"
+    property int teclado: WlrKeyboardFocus.None      // OnDemand si el contenido tiene campos de texto
     readonly property bool bottom: Config.options.bar.bottom
     readonly property bool hovered: item?.hovered ?? false
     readonly property bool busy: item?.busy ?? false
+    // Abierto con clic: se cierra al hacer clic fuera (en otra ventana, el escritorio o al abrir otro globo). El dueño
+    // pone cerrarFuera y en clicFuera() cambia su «open» a false. La barra queda dentro del enganche para que su botón
+    // siga alternando sin que el globo se cierre y se vuelva a abrir con el mismo clic.
+    property bool cerrarFuera: false
+    signal clicFuera()
+    readonly property bool enganchado: open && cerrarFuera
+    // (Un Connections dentro del LazyLoader no se activa: el anterior se cierra con una llamada directa)
+    onEnganchadoChanged: {
+        const previo = Globos.abierto
+        if (enganchado) {
+            Globos.abierto = root
+            if (previo && previo !== root && previo.enganchado) previo.clicFuera()
+        } else if (previo === root) Globos.abierto = null
+    }
 
     onOpenChanged: if (open) active = true
     Component.onCompleted: if (open) active = true
@@ -42,6 +58,7 @@ LazyLoader {
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: root.ns
         WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.teclado
 
         screen: root.anchorItem?.QsWindow.window?.screen ?? Quickshell.screens[0]
         anchors { left: true; top: !root.bottom; bottom: root.bottom }
@@ -49,6 +66,12 @@ LazyLoader {
         implicitHeight: bodyHeight + belly
         margins { top: popup.edge; bottom: popup.edge }
         mask: Region { item: holder }
+
+        HyprlandFocusGrab {
+            active: root.enganchado && popup.visible
+            windows: [popup, root.anchorItem?.QsWindow.window].filter(w => !!w)
+            onCleared: if (root.enganchado) root.clicFuera()
+        }
 
         function locate() {
             const total = screen?.width ?? 1920
@@ -111,6 +134,40 @@ LazyLoader {
             SequentialAnimation {
                 NumberAnimation { target: liquid; property: "sag"; to: -7; duration: 170 }
                 NumberAnimation { target: liquid; property: "sag"; to: 0; duration: 200 }
+            }
+        }
+
+        // Vidrio: el fondo desenfocado prerenderizado (Desenfoque) rellena la gota; el color translúcido va encima
+        Image {
+            id: vidrio
+            visible: false
+            source: Modo.optimizado ? Desenfoque.ruta : ""
+            width: popup.screen?.width ?? 1920
+            height: popup.screen?.height ?? 1080
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+        Shape {
+            anchors.fill: parent
+            visible: Modo.optimizado && Desenfoque.ruta !== "" && vidrio.status === Image.Ready
+            preferredRendererType: Shape.CurveRenderer
+            transform: Scale { origin.y: drop.height / 2; yScale: root.bottom ? -1 : 1 }
+            ShapePath {
+                strokeWidth: 0
+                strokeColor: "transparent"
+                fillItem: vidrio
+                // De la textura (coordenadas de pantalla) a las de la gota (sin voltear)
+                fillTransform: root.bottom
+                    ? Qt.matrix4x4(1, 0, 0, -popup.margins.left, 0, -1, 0, vidrio.height - popup.edge, 0, 0, 1, 0, 0, 0, 0, 1)
+                    : Qt.matrix4x4(1, 0, 0, -popup.margins.left, 0, 1, 0, -popup.edge, 0, 0, 1, 0, 0, 0, 0, 1)
+                startX: drop.x0 - drop.neck; startY: 0
+                PathQuad { controlX: drop.x0; controlY: 0; x: drop.x0; y: drop.neck }
+                PathLine { x: drop.x0; y: drop.h - drop.r }
+                PathQuad { controlX: drop.x0; controlY: drop.h; x: drop.x0 + drop.r; y: drop.h }
+                PathQuad { controlX: drop.cx; controlY: drop.h + 2 * drop.sag; x: drop.x1 - drop.r; y: drop.h }
+                PathQuad { controlX: drop.x1; controlY: drop.h; x: drop.x1; y: drop.h - drop.r }
+                PathLine { x: drop.x1; y: drop.neck }
+                PathQuad { controlX: drop.x1; controlY: 0; x: drop.x1 + drop.neck; y: 0 }
             }
         }
 

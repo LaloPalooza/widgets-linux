@@ -267,7 +267,6 @@ FocusScope {
                 }
             }
             Bubble { symbol: "delete_sweep"; onClicked: { root.confirm = "clear"; root.focusTerminal() } }
-            Bubble { symbol: "desktop_windows"; toggled: TermState.desk; onClicked: TermState.setDesk(!TermState.desk) }
         }
 
         Rectangle {

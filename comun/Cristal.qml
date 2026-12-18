@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 
 // Transparencia de todo, en un solo sitio. La mueve el panel de ajustes y se guarda.
-// t* = transparencia (0 = sólido). El desenfoque lo pone Hyprland (ignore_alpha 0.05).
+// t* = transparencia (0 = sólido). desenfoque = nivel de la imagen prerenderizada (Desenfoque.qml).
 Singleton {
     id: root
 
@@ -17,6 +17,7 @@ Singleton {
     readonly property real tDerecha: limite(saved.derecha)
     readonly property real tInferior: limite(saved.inferior)
     readonly property bool escritorio: saved.escritorio
+    readonly property real desenfoque: Math.max(0, Math.min(1, saved.desenfoque))   // 0-1: lo usa Desenfoque
 
     readonly property color tinte: Appearance.m3colors.m3background
     readonly property color texto: Appearance.colors.colOnLayer0
@@ -39,6 +40,10 @@ Singleton {
         saved[zona] = limite(t)
         guardar.restart()
     }
+    function ponerDesenfoque(nivel) {
+        saved.desenfoque = Math.max(0, Math.min(1, nivel))
+        guardar.restart()
+    }
     function ponerEscritorio(value) {
         saved.escritorio = value
         guardar.restart()
@@ -59,6 +64,7 @@ Singleton {
             property real derecha: 0.5
             property real inferior: 0.5
             property bool escritorio: false
+            property real desenfoque: 0.4
         }
     }
 }
