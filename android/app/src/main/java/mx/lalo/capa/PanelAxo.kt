@@ -112,7 +112,7 @@ fun PanelAxo() {
                 awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); e.changes.firstOrNull()?.let {
                     mirar = Offset((it.position.x / size.width - 0.5f) * 2, (it.position.y / size.height - 0.45f) * 2) } } }
             }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Ajolote(Modifier.size(120.dp, 104.dp).clickable { Axo.sentir("feliz", 1800) }, Axo.animo, Axo.accesorio, mirar)
+                Mascota(Modifier.size(120.dp, 104.dp).clickable { Axo.sentir("feliz", 1800) }, Axo.animo, Axo.accesorio, mirar)
                 Text(Axo.leyenda, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -362,11 +362,13 @@ private fun OrdenPestana() {
 @Composable
 fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Ajolote(Modifier.size(84.dp, 73.dp), "feliz", "")
+        Mascota(Modifier.size(84.dp, 73.dp), "feliz", "")
         Spacer(Modifier.width(10.dp))
-        var nombre by remember { mutableStateOf(Ajustes.nombre) }
+        var nombre by remember(Ajustes.mascota) { mutableStateOf(Ajustes.nombre) }
         Campo(nombre, { nombre = it; if (it.isNotBlank()) Ajustes.nombre = it.trim() }, "Nombre", Modifier.weight(1f))
     }
+    Etiqueta("Personaje")
+    Opciones(PERSONAJES, Ajustes.mascota) { Ajustes.mascota = it }
     Etiqueta("Color")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Axo.variedades.forEach { (id, nombre, colores) ->
@@ -384,18 +386,19 @@ fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     if (Ajustes.variedad == "propio") {
         val hc = colorDe(Ajustes.cuerpo).aHsl(); val hb = colorDe(Ajustes.branquias).aHsl()
         Deslizador("Cuerpo", hc[0], 0f..359f, "${hc[0].toInt()}°") { Ajustes.cuerpo = hsl(it, 0.75f, 0.85f).hex() }
-        Deslizador("Branquias", hb[0], 0f..359f, "${hb[0].toInt()}°") { Ajustes.branquias = hsl(it, 0.72f, 0.62f).hex() }
+        Deslizador(if (Ajustes.mascota == "arana") "Patas" else "Branquias", hb[0], 0f..359f, "${hb[0].toInt()}°") { Ajustes.branquias = hsl(it, 0.72f, 0.62f).hex() }
     }
     Etiqueta("Ojos")
-    Opciones(listOf("pixel" to "Pixel", "redondos" to "Redondos", "brillantes" to "Brillantes"), Ajustes.ojos) { Ajustes.ojos = it }
+    Opciones(listOf("kawaii" to "Kawaii", "brillantes" to "Brillan", "redondos" to "Redondos", "pixel" to "Pixel"), Ajustes.ojosVivos) { Ajustes.ojosVivos = it }
     Interruptor("Contorno", Ajustes.contorno) { Ajustes.contorno = it }
     Deslizador("Tamaño", Ajustes.tamano, 0.7f..1.4f, "${(Ajustes.tamano * 100).toInt()} %") { Ajustes.tamano = it }
-    Etiqueta("Cuelga de")
-    Opciones(listOf("cadena" to "Cadenita", "hilo" to "Hilo"), Ajustes.tipoHilo) { Ajustes.tipoHilo = it }
+    if (Ajustes.mascota != "arana") { Etiqueta("Cuelga de")
+    Opciones(listOf("cadena" to "Cadenita", "hilo" to "Hilo"), Ajustes.tipoHilo) { Ajustes.tipoHilo = it } }
     Deslizador("Largo", Ajustes.hilo, 16f..140f, "${Ajustes.hilo.toInt()} dp") { Ajustes.hilo = it }
     Etiqueta("Comportamiento")
-    Interruptor("Mostrar a ${Ajustes.nombre} colgado de la barra", Ajustes.mostrarAxo) { Ajustes.mostrarAxo = it }
+    Interruptor("Mostrar a ${Ajustes.nombre} en la isla", Ajustes.mostrarAxo) { Ajustes.mostrarAxo = it }
     Interruptor("Se columpia solo", Ajustes.columpio) { Ajustes.columpio = it }
+    Interruptor("Se mueve con la inclinación", Ajustes.inclinar, "Usa el sensor de movimiento, solo con el inicio a la vista") { Ajustes.inclinar = it }
     Interruptor("Mira hacia tu dedo", Ajustes.seguirDedo) { Ajustes.seguirDedo = it }
     Interruptor("Audífonos con música", Ajustes.musica) { Ajustes.musica = it }
     Interruptor("Batería y calor", Ajustes.sistema, "Se cansa con poca batería y suda si el celular se calienta") { Ajustes.sistema = it }

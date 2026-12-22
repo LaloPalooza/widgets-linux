@@ -44,6 +44,17 @@ object Rejilla {
         return Estado(e.paginas + listOf(listOf(c.copy(x = 0, y = 0))), e.dock) to e.paginas.size
     }
 
+    /** Pone la cosa exactamente ahí; las que estorban se recorren al hueco más cercano. null = no caben todas. */
+    fun empujar(base: Estado, pag: Int, puesta: Cosa): Estado? {
+        val (estorban, quietas) = base.paginas[pag].filter { it.id != puesta.id }.partition { it.choca(puesta) }
+        val lista = (quietas + puesta).toMutableList()
+        estorban.sortedByDescending { it.w * it.h }.forEach { o ->
+            val (hx, hy) = hueco(lista, o.w, o.h, o.x, o.y) ?: return null
+            lista += o.copy(x = hx, y = hy)
+        }
+        return base.copy(paginas = base.paginas.mapIndexed { i, p -> if (i == pag) lista.toList() else p })
+    }
+
     private fun juntar(encima: Cosa, c: Cosa, nombre: String) = when {
         encima.esCarpeta -> encima.copy(apps = (encima.apps + c.clave).distinct())
         else -> encima.copy(tipo = "carpeta", clave = "", nombre = nombre, apps = listOf(encima.clave, c.clave).distinct())
@@ -57,7 +68,7 @@ object Rejilla {
         if (centro && encima != null && c.esApp && (encima.esApp || encima.esCarpeta))
             return if (encima.clave == c.clave && encima.esApp) base else base.cambiar(encima.id) { juntar(it, c, nombre) }
         val puesta = c.copy(x = x.coerceIn(0, COLS - c.w), y = y.coerceIn(0, FILAS - c.h))
-        if (cabe(base.paginas[pag], puesta)) return base.con(pag, puesta)
+        empujar(base, pag, puesta)?.let { return it }
         val (hx, hy) = hueco(base.paginas[pag], c.w, c.h, puesta.x, puesta.y) ?: return null
         return base.con(pag, c.copy(x = hx, y = hy))
     }
@@ -69,7 +80,7 @@ object Rejilla {
         val base = e.sin(c.id)
         val encima = e.dock.getOrNull(indice)?.takeIf { it.id != c.id }
         if (sobre && !yaEsta && encima != null && c.esApp && encima.esCarpeta) return base.cambiar(encima.id) { juntar(it, c, nombre) }
-        val limpia = c.copy(x = 0, y = 0)
+        val limpia = c.copy(x = 0, y = 0, w = 1, h = 1)
         if (base.dock.size < DOCK) return base.copy(dock = base.dock.toMutableList().apply { add(indice.coerceIn(0, size), limpia) })
         if (encima == null) return null
         val origen = e.paginaDe(c.id)
@@ -77,12 +88,19 @@ object Rejilla {
         return if (origen >= 0) r.con(origen, encima.copy(x = c.x, y = c.y)) else agregar(r, encima).first
     }
 
-    fun tamano(e: Estado, id: Long, w: Int, h: Int): Estado? {
+    /** Estirar desde una esquina (sx, sy = -1 o 1) hasta la celda (cx, cy); la esquina contraria no se mueve. Empuja a las vecinas. */
+    fun estirar(e: Estado, id: Long, sx: Int, sy: Int, cx: Int, cy: Int): Estado? {
         val pag = e.paginaDe(id); if (pag < 0) return null
         val c = e.paginas[pag].first { it.id == id }
-        val n = c.copy(w = w.coerceIn(1, COLS), h = h.coerceIn(1, FILAS))
-        val movida = n.copy(x = n.x.coerceAtMost(COLS - n.w), y = n.y.coerceAtMost(FILAS - n.h))
-        return if (cabe(e.paginas[pag], movida)) e.cambiar(id) { movida } else null
+        val x = cx.coerceIn(0, COLS - 1); val y = cy.coerceIn(0, FILAS - 1)
+        val x0 = if (sx < 0) minOf(x, c.x + c.w - 1) else c.x; val x1 = if (sx < 0) c.x + c.w - 1 else maxOf(x, c.x)
+        val y0 = if (sy < 0) minOf(y, c.y + c.h - 1) else c.y; val y1 = if (sy < 0) c.y + c.h - 1 else maxOf(y, c.y)
+        var w = x1 - x0 + 1; var h = y1 - y0 + 1
+        // una app crece pareja y hasta 2x2 (más grande el icono se ve borroso)
+        if (c.esApp) { val m = maxOf(w, h).coerceAtMost(2); w = m; h = m }
+        val n = c.copy(x = if (sx < 0) c.x + c.w - w else x0, y = if (sy < 0) c.y + c.h - h else y0, w = w, h = h)
+        if (n.x < 0 || n.y < 0 || n.x + n.w > COLS || n.y + n.h > FILAS) return null
+        return empujar(e, pag, n)
     }
 }
 

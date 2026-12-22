@@ -211,7 +211,7 @@ class Principal : ComponentActivity() {
         val enSistema = pager.currentPage == 0
         LaunchedEffect(enSistema, abierto) { Axo.escondido = enSistema || abierto !in listOf(null, "axo", "isla", "editar") }
         // atrás: cierra lo abierto o vuelve a la primera página (inicio nunca se cierra)
-        BackHandler { when { st.menuDe != null -> st.menuDe = null; abierto != null -> abierto = null; else -> irPagina = 1 } }
+        BackHandler { when { st.menuDe != null -> st.menuDe = null; st.acomodar -> st.acomodar = false; abierto != null -> abierto = null; else -> irPagina = 1 } }
 
         val visibles = Escritorio.estado.paginas.getOrNull(pager.currentPage - 1).orEmpty().filter { it.tipo == "widget" }.map { it.clave }
         Muestreo(enSistema || abierto == "isla" || visibles.any { it.startsWith("sis:") }, enSistema || "sis:procesos" in visibles)
@@ -236,7 +236,7 @@ class Principal : ComponentActivity() {
                 var suma = 0f
                 detectVerticalDragGestures(onDragStart = { suma = 0f }) { _, dy ->
                     val antes = suma; suma += dy; val umbral = 48.dp.toPx()
-                    if (abierto == null && pager.currentPage > 0) { if (suma < -umbral && antes >= -umbral) abierto = "menu" else if (suma > umbral && antes <= umbral) bajarNotificaciones() }
+                    if (abierto == null && pager.currentPage > 0 && !st.acomodar) { if (suma < -umbral && antes >= -umbral) abierto = "menu" else if (suma > umbral && antes <= umbral) bajarNotificaciones() }
                 }
             }) {
 
@@ -245,7 +245,7 @@ class Principal : ComponentActivity() {
                 Spacer(Modifier.height(barra + 4.dp))
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     val lejos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
-                    if (lejos > 0.02f && st.arrastre == null) Franja(Modifier.height(franja).graphicsLayer { alpha = lejos }, if (Ajustes.mostrarAxo) 100.dp * Ajustes.tamano else 12.dp) { abierto = "axo" }
+                    if (lejos > 0.02f && st.arrastre == null && !st.acomodar) Franja(Modifier.height(franja).graphicsLayer { alpha = lejos }, if (Ajustes.mostrarAxo) 100.dp * Ajustes.tamano else 12.dp) { abierto = "axo" }
                     Paginas(st, franja, abierto == null, ::abrirCarpeta, ::abrir, Modifier.fillMaxSize())
                 }
                 if (!inicioPuesto) Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).clip(RoundedCornerShape(50)).background(c.primary).clickable { ponerDeInicio() }.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -262,7 +262,7 @@ class Principal : ComponentActivity() {
             }
 
             // ---------- Axo cuelga de la isla ----------
-            if (Ajustes.mostrarAxo) Box(Modifier.align(Alignment.TopCenter).padding(top = barra - 4.dp).graphicsLayer { alpha = if (st.arrastre != null) 0f else 1f }) { AxoColgado(dedo) { abierto = "axo" } }
+            if (Ajustes.mostrarAxo) Box(Modifier.align(Alignment.TopCenter).padding(top = barra - 4.dp).graphicsLayer { alpha = if (st.arrastre != null || st.acomodar) 0f else 1f }) { AxoColgado(dedo) { abierto = "axo" } }
             AnimatedVisibility(Axo.globo.isNotEmpty() && !Axo.escondido && abierto == null, Modifier.align(Alignment.TopCenter).padding(top = barra + altoAxo + 2.dp), enter = fadeIn(), exit = fadeOut()) {
                 Text(Axo.globo, Modifier.widthIn(max = 270.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 13.sp, textAlign = TextAlign.Center)
             }
@@ -302,7 +302,8 @@ class Principal : ComponentActivity() {
             AnimatedVisibility(abierto == "editar", Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
                 Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(10.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(30.dp)).background(c.surfaceContainerHigh).pointerInput(Unit) { detectTapGestures { } }) { OpcionesInicio(st) { abierto = it } }
             }
-            MenuCosa(st, ::abrirCarpeta)
+            MenuCosa(st, barra, ::abrirCarpeta)
+            if (st.acomodar && st.arrastre == null && st.menuDe == null) BarraAcomodar(st, Modifier.align(Alignment.TopCenter).padding(top = barra + 30.dp, start = 16.dp, end = 16.dp))
             CapaArrastre(st, barra)
             Isla(barra, anchoCamara, abierto == "isla", { abierto = if (abierto == null) "isla" else null }, ::abrir, { abrir("sistema") }, Modifier.align(Alignment.TopCenter))
             AvisoInicio(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 112.dp, start = 20.dp, end = 20.dp))

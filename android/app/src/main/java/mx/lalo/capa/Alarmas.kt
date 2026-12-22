@@ -23,7 +23,7 @@ object Alarmas {
 
     fun canal(ctx: Context) {
         if (Build.VERSION.SDK_INT >= 26) ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CANAL, "Avisos de Axo", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CANAL, "Avisos de la mascota", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Recordatorios, fin del foco y hábitos"
             })
     }

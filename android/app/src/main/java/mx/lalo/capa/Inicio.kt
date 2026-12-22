@@ -3,6 +3,17 @@ package mx.lalo.capa
 import android.content.Intent
 import android.provider.AlarmClock
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -76,6 +87,18 @@ class EstadoInicio(val pager: PagerState) {
     var arrastre by mutableStateOf<Arrastre?>(null)
     var menuDe by mutableStateOf<Pair<Long, Offset>?>(null)
     val pagina get() = pager.currentPage - 1
+    /** Cómo quedaría si sueltas ahora: las demás se van recorriendo mientras arrastras o estiras. */
+    var previa by mutableStateOf<Estado?>(null)
+    val vista get() = previa ?: Escritorio.estado
+    /** Modo acomodar: se arrastra con solo pasar el dedo, sin mantener presionado. */
+    var acomodar by mutableStateOf(false)
+    var estirando by mutableStateOf(false)
+    fun lugar(c: Cosa): Rect {
+        val i = vista.dock.indexOfFirst { it.id == c.id }
+        if (i >= 0) { val an = dock.width / vista.dock.size; return Rect(dock.left + i * an, dock.top, dock.left + (i + 1) * an, dock.bottom) }
+        val an = rejilla.width / Rejilla.COLS; val al = rejilla.height / Rejilla.FILAS
+        return Rect(rejilla.left + c.x * an, rejilla.top + c.y * al, rejilla.left + (c.x + c.w) * an, rejilla.top + (c.y + c.h) * al)
+    }
 
     fun celda(p: Offset) = ((p.x - rejilla.left) / (rejilla.width / Rejilla.COLS)).toInt().coerceIn(0, Rejilla.COLS - 1) to
         ((p.y - rejilla.top) / (rejilla.height / Rejilla.FILAS)).toInt().coerceIn(0, Rejilla.FILAS - 1)
@@ -88,49 +111,55 @@ class EstadoInicio(val pager: PagerState) {
         val (x, y) = celda(p); return e.paginas.getOrNull(pagina)?.find { it.cubre(x, y) }
     }
 
-    fun soltar(a: Arrastre) {
+    /** Resultado de soltar en ese punto (null = no se puede) y si ahí se juntarían en carpeta. Lo usan la vista previa y el soltar. */
+    fun resultado(a: Arrastre): Pair<Estado?, Boolean> {
         val e = Escritorio.estado; val p = a.pos
-        val nuevo: Estado? = when {
-            p.y < rejilla.top - 6 -> { Escritorio.quitar(a.cosa); return }
-            dock.inflate(20f).contains(p) -> {
-                val i = lugarDock(p, e.dock.size.coerceAtLeast(1)); val an = dock.width / e.dock.size.coerceAtLeast(1)
-                val f = (p.x - dock.left - i * an) / an
-                val otra = e.dock.getOrNull(i)
-                Rejilla.soltarEnDock(e, a.cosa, if (f > 0.7f && e.dock.size < Rejilla.DOCK) i + 1 else i, f in 0.3f..0.7f, "Carpeta").also {
-                    if (it == null && otra != null) Escritorio.avisar(if (a.cosa.esWidget) "Los widgets no caben en el dock" else "El dock está lleno") }
-            }
-            pagina >= 0 -> {
-                val (x, y) = celda(p)
-                val an = rejilla.width / Rejilla.COLS; val fx = (p.x - rejilla.left - x * an) / an
-                val encima = e.paginas.getOrNull(pagina)?.find { it.id != a.cosa.id && it.cubre(x, y) }
-                val nombre = if (encima?.esApp == true && a.cosa.esApp) Escritorio.nombreCarpeta(encima.clave, a.cosa.clave) else "Carpeta"
-                Rejilla.soltar(e, a.cosa, pagina, x - a.agarre.first, y - a.agarre.second, nombre, fx in 0.18f..0.82f)
-                    .also { if (it == null) Escritorio.avisar("Aquí ya no cabe") }
-            }
-            else -> null
+        if (dock.inflate(24f).contains(p) || (p.y > dock.top && dock.height > 0)) {
+            val f = ((p.x - dock.left) / dock.width).coerceIn(0f, 0.999f)
+            val k = f * e.dock.size; val encima = e.dock.getOrNull(k.toInt())
+            if (a.cosa.esApp && encima?.esCarpeta == true && encima.id != a.cosa.id && k % 1f in 0.25f..0.75f) return Rejilla.soltarEnDock(e, a.cosa, k.toInt(), true) to true
+            val n = e.dock.count { it.id != a.cosa.id }
+            return Rejilla.soltarEnDock(e, a.cosa, (f * minOf(n + 1, Rejilla.DOCK)).toInt(), false) to false
         }
-        if (nuevo != null && nuevo != e) Escritorio.poner(Escritorio.limpiar(nuevo))
+        if (pagina < 0) return null to false
+        val (x, y) = celda(p); val an = rejilla.width / Rejilla.COLS; val fx = (p.x - rejilla.left - x * an) / an
+        val encima = e.paginas.getOrNull(pagina)?.find { it.id != a.cosa.id && it.cubre(x, y) }
+        val junta = a.cosa.esApp && encima != null && !encima.esWidget && fx in 0.22f..0.78f
+        val nombre = if (junta && encima!!.esApp) Escritorio.nombreCarpeta(encima.clave, a.cosa.clave) else "Carpeta"
+        return Rejilla.soltar(e, a.cosa, pagina, x - a.agarre.first, y - a.agarre.second, nombre, junta) to junta
+    }
+
+    fun soltar(a: Arrastre) {
+        previa = null
+        if (a.pos.y < rejilla.top - 6) { Escritorio.quitar(a.cosa); return }
+        val nuevo = resultado(a).first
+        if (nuevo == null) Escritorio.avisar(if (a.pos.y > dock.top && a.cosa.esWidget) "Los widgets no caben en la barra de abajo" else "Aquí ya no cabe")
+        else if (nuevo != Escritorio.estado) Escritorio.poner(Escritorio.limpiar(nuevo))
     }
 }
 
-/** Mantener presionado: si mueves, arrastras; si sueltas, sale su menú; en un hueco, las opciones de inicio. */
+/** Mantener presionado: si mueves, arrastras; si sueltas, sale su menú; en un hueco, las opciones de inicio. En modo acomodar no hay espera. */
 fun Modifier.gestosDeInicio(st: EstadoInicio, activo: () -> Boolean, vibrar: () -> Unit, enVacio: () -> Unit) = pointerInput(st) {
     awaitEachGesture {
         val abajo = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         if (!activo() || !(st.rejilla.contains(abajo.position) || st.dock.contains(abajo.position)) || (st.pagina < 0 && !st.dock.contains(abajo.position))) return@awaitEachGesture
-        val soltoAntes = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+        if (st.acomodar && st.cosaEn(abajo.position) == null) return@awaitEachGesture
+        var tarde: androidx.compose.ui.input.pointer.PointerInputChange? = null
+        val soltoAntes = if (st.acomodar) null else withTimeoutOrNull(300L) {
             while (true) {
                 val ev = awaitPointerEvent(PointerEventPass.Initial)
+                // con el celular atorado los eventos llegan tarde y juntos: cuenta la hora en que tocaste, no la de llegada
+                if (ev.changes.size == 1 && ev.changes[0].uptimeMillis - abajo.uptimeMillis >= 300L) { tarde = ev.changes[0]; tarde!!.consume(); return@withTimeoutOrNull null }
                 if (ev.changes.size > 1 || ev.changes.none { it.pressed } || ev.changes.any { (it.position - abajo.position).getDistance() > viewConfiguration.touchSlop }) break
             }
             true
         }
         if (soltoAntes != null) return@awaitEachGesture
-        vibrar()
+        if (!st.acomodar) vibrar()
         val cosa = st.cosaEn(abajo.position)
         var movio = false; var pos = abajo.position
         val agarre = if (cosa != null && cosa.esWidget) st.celda(abajo.position).let { (it.first - cosa.x) to (it.second - cosa.y) } else 0 to 0
-        while (true) {
+        while (tarde?.pressed != false) {
             val ev = awaitPointerEvent(PointerEventPass.Initial)
             ev.changes.forEach { it.consume() }          // ni el pager ni el icono reciben el resto del gesto
             val ch = ev.changes.firstOrNull { it.id == abajo.id } ?: break
@@ -172,7 +201,7 @@ fun hora(n: LocalDateTime) = if (Ajustes.formato24) "%02d:%02d".format(n.hour, n
 
 @Composable
 fun Paginas(st: EstadoInicio, arriba: Dp, activo: Boolean, abrirCarpeta: (Long) -> Unit, abrir: (String) -> Unit, modifier: Modifier) {
-    val e = Escritorio.estado
+    val e = st.vista
     val d = LocalDensity.current
     HorizontalPager(st.pager, modifier.onGloballyPositioned { val r = it.boundsInRoot(); with(d) {
         st.rejilla = Rect(r.left + 8.dp.toPx(), r.top + arriba.toPx(), r.right - 8.dp.toPx(), r.bottom) } },
@@ -182,14 +211,20 @@ fun Paginas(st: EstadoInicio, arriba: Dp, activo: Boolean, abrirCarpeta: (Long) 
             val cw = maxWidth / Rejilla.COLS; val ch = maxHeight / Rejilla.FILAS
             val a = st.arrastre
             // dónde va a caer
-            if (a != null && st.pagina == p - 1 && st.rejilla.contains(a.pos)) {
-                val (x, y) = st.celda(a.pos); val cx = (x - a.agarre.first).coerceIn(0, Rejilla.COLS - a.cosa.w); val cy = (y - a.agarre.second).coerceIn(0, Rejilla.FILAS - a.cosa.h)
-                Box(Modifier.offset(cw * cx, ch * cy).size(cw * a.cosa.w, ch * a.cosa.h).padding(3.dp).clip(RoundedCornerShape(22.dp)).background(Color.White.copy(alpha = 0.18f)).border(1.5.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(22.dp)))
+            if (a != null && st.previa == null && st.pagina == p - 1 && st.rejilla.contains(a.pos)) {
+                val (x, y) = st.celda(a.pos)
+                // si se va a juntar, se ilumina entera la carpeta o app que la recibe
+                val r = if (st.resultado(a).second) e.paginas.getOrNull(p - 1)?.find { it.id != a.cosa.id && it.cubre(x, y) } else null
+                val q = r ?: a.cosa.copy(x = (x - a.agarre.first).coerceIn(0, Rejilla.COLS - a.cosa.w), y = (y - a.agarre.second).coerceIn(0, Rejilla.FILAS - a.cosa.h))
+                Box(Modifier.offset(cw * q.x, ch * q.y).size(cw * q.w, ch * q.h).padding(1.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = if (r != null) 0.38f else 0.18f)).border(2.dp, Color.White.copy(alpha = if (r != null) 0.95f else 0.5f), RoundedCornerShape(24.dp)))
             }
             e.paginas.getOrNull(p - 1)?.forEach { c -> key(c.id) {
-                val x by animateDpAsState(cw * c.x, label = "x"); val y by animateDpAsState(ch * c.y, label = "y")
-                Box(Modifier.offset(x, y).size(cw * c.w, ch * c.h).graphicsLayer { alpha = if (a?.cosa?.id == c.id) 0.25f else 1f }) {
-                    VistaCosa(c, cw * c.w, ch * c.h, true, abrirCarpeta, abrir)
+                val res = spring<Dp>(0.78f, 420f)
+                val x by animateDpAsState(cw * c.x, res, label = "x"); val y by animateDpAsState(ch * c.y, res, label = "y")
+                val w by animateDpAsState(cw * c.w, res, label = "w"); val h by animateDpAsState(ch * c.h, res, label = "h")
+                Box(Modifier.offset(x, y).size(w.coerceAtLeast(1.dp), h.coerceAtLeast(1.dp)).tiembla(st.acomodar, c.id).graphicsLayer { alpha = if (a?.cosa?.id == c.id) 0.25f else 1f }) {
+                    // los widgets de otras apps se redibujan con cada tamaño: se les da el final
+                    if (c.tipo == "android") VistaCosa(c, cw * c.w, ch * c.h, true, abrirCarpeta, abrir) else VistaCosa(c, w, h, true, abrirCarpeta, abrir)
                 }
             } }
         }
@@ -200,8 +235,10 @@ fun Paginas(st: EstadoInicio, arriba: Dp, activo: Boolean, abrirCarpeta: (Long) 
 @Composable
 fun VistaCosa(c: Cosa, ancho: Dp, alto: Dp, conNombre: Boolean, abrirCarpeta: (Long) -> Unit, abrir: (String) -> Unit) {
     val ctx = LocalContext.current
-    val icono = minOf(58.dp, ancho - 14.dp, alto - if (conNombre) 24.dp else 4.dp)
+    val grande = conNombre && (c.w > 1 || c.h > 1)
+    val icono = minOf(if (grande) 150.dp else 58.dp, ancho - 14.dp, alto - if (conNombre) 24.dp else 4.dp).coerceAtLeast(8.dp)
     when {
+        c.esCarpeta && grande -> CarpetaGrande(c, ancho, alto, abrirCarpeta)
         c.esApp || c.esCarpeta -> {
             val app = Apps.de(c.clave)
             if (c.esApp && app == null) return
@@ -209,7 +246,7 @@ fun VistaCosa(c: Cosa, ancho: Dp, alto: Dp, conNombre: Boolean, abrirCarpeta: (L
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 val n = if (c.esApp) Globitos.cuenta[app!!.paquete] ?: 0 else c.apps.map { it.substringBefore('/') }.distinct().sumOf { Globitos.cuenta[it] ?: 0 }
                 Box {
-                    if (app != null) Image(app.icono, app.nombre, Modifier.size(icono)) else Carpetita(c, icono)
+                    if (app != null) Image(if (grande) remember(app) { Apps.iconoGrande(ctx, app, 420) } else app.icono, app.nombre, Modifier.size(icono)) else Carpetita(c, icono)
                     if (n > 0) Globito(n, Modifier.align(Alignment.TopEnd).offset(5.dp, (-4).dp))
                 }
                 if (conNombre) Text(app?.nombre ?: c.nombre, Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp), color = Color.White, style = TextStyle(shadow = SOMBRA),
@@ -222,6 +259,43 @@ fun VistaCosa(c: Cosa, ancho: Dp, alto: Dp, conNombre: Boolean, abrirCarpeta: (L
             when { c.clave.startsWith("sis:") -> WidgetSistema(c.clave); c.clave == "calendario" -> WidgetCalendario(); c.clave == "musica" -> WidgetMusica(); c.clave == "axo" -> WidgetAxo() }
         }
     }
+}
+
+/** Carpeta estirada: sus apps se abren directo; si no caben todas, el último lugar abre la carpeta completa. */
+@Composable
+private fun CarpetaGrande(c: Cosa, ancho: Dp, alto: Dp, abrirCarpeta: (Long) -> Unit) {
+    val ctx = LocalContext.current; val forma = RoundedCornerShape(24.dp)
+    val col = MaterialTheme.colorScheme
+    val apps = c.apps.mapNotNull { Apps.de(it) }
+    val aw = ancho - 24.dp; val ah = alto - 36.dp
+    val cols = (aw / 42.dp).toInt().coerceAtLeast(1); val filas = (ah / 36.dp).toInt().coerceAtLeast(1)
+    val icono = minOf(44.dp, aw / cols - 5.dp, ah / filas - 3.dp).coerceAtLeast(12.dp)
+    val lugares = cols * filas; val sobran = apps.size > lugares
+    Column(Modifier.fillMaxSize().padding(horizontal = 5.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.weight(1f).fillMaxWidth().clip(forma).background(col.surfaceContainerHigh.copy(alpha = 0.55f)).border(1.dp, Color.White.copy(alpha = 0.14f), forma)
+            .clickable { abrirCarpeta(c.id) }.padding(7.dp)) {
+            for (f in 0 until filas) Row(Modifier.fillMaxWidth().weight(1f)) { for (k in 0 until cols) {
+                val i = f * cols + k
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    if (sobran && i == lugares - 1) Column(Modifier.size(icono), verticalArrangement = Arrangement.SpaceEvenly) {
+                        for (m in 0..1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) { for (q in 0..1) apps.getOrNull(i + m * 2 + q).let { a -> if (a != null) Image(a.icono, null, Modifier.size(icono * 0.43f)) else Spacer(Modifier.size(icono * 0.43f)) } } }
+                    else apps.getOrNull(i)?.let { a -> Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { Apps.abrir(ctx, a) }) {
+                        Image(a.icono, a.nombre, Modifier.size(icono))
+                        (Globitos.cuenta[a.paquete] ?: 0).let { if (it > 0) Globito(it, Modifier.align(Alignment.TopEnd)) } } }
+                }
+            } }
+        }
+        Text(c.nombre, Modifier.padding(top = 2.dp), color = Color.White, style = TextStyle(shadow = SOMBRA), fontSize = 11.5.sp, lineHeight = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Temblorcito del modo acomodar. */
+@Composable
+private fun Modifier.tiembla(si: Boolean, id: Long): Modifier {
+    if (!si || Ajustes.optimizado) return this
+    val t = rememberInfiniteTransition(label = "t")
+    val g by t.animateFloat(-1f, 1f, infiniteRepeatable(tween(150 + (id % 4).toInt() * 14, easing = LinearEasing), RepeatMode.Reverse), label = "g")
+    return graphicsLayer { rotationZ = g * 60f / size.maxDimension.coerceAtLeast(60f) * 2f }
 }
 
 @Composable
@@ -306,13 +380,14 @@ fun Puntos(st: EstadoInicio, ir: (Int) -> Unit) = Row(Modifier.fillMaxWidth().he
 
 @Composable
 fun Dock(st: EstadoInicio, abrirCarpeta: (Long) -> Unit, abrir: (String) -> Unit) {
-    val c = MaterialTheme.colorScheme; val dock = Escritorio.estado.dock
+    val c = MaterialTheme.colorScheme; val dock = st.vista.dock
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp).widthIn(max = 520.dp).vidrio(RoundedCornerShape(30.dp)).padding(horizontal = 8.dp).height(74.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.padding(start = 4.dp, end = 4.dp).size(44.dp).clip(RoundedCornerShape(15.dp)).background(c.primaryContainer).clickable { abrir("menu") }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Apps, "Todas las apps", tint = c.onPrimaryContainer) }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().onGloballyPositioned { st.dock = it.boundsInRoot() }) {
             val an = maxWidth / dock.size.coerceAtLeast(1); val alto = maxHeight
-            Row(Modifier.fillMaxSize()) { dock.forEach { cosa -> key(cosa.id) { Box(Modifier.width(an).fillMaxHeight().graphicsLayer { alpha = if (st.arrastre?.cosa?.id == cosa.id) 0.25f else 1f }) {
+            if (dock.isEmpty()) Text("Arrastra aquí tus apps", Modifier.align(Alignment.Center), fontSize = 12.sp, color = c.onSurfaceVariant)
+            Row(Modifier.fillMaxSize()) { dock.forEach { cosa -> key(cosa.id) { Box(Modifier.width(an).fillMaxHeight().tiembla(st.acomodar, cosa.id).graphicsLayer { alpha = if (st.arrastre?.cosa?.id == cosa.id) 0.25f else 1f }) {
                 VistaCosa(cosa, minOf(an, 68.dp), alto, false, abrirCarpeta, abrir) } } } }
         }
     }
@@ -324,6 +399,11 @@ fun CapaArrastre(st: EstadoInicio, arribaDp: Dp) {
     val a = st.arrastre ?: return
     val d = LocalDensity.current
     val orilla = when { a.pos.x < st.rejilla.left + with(d) { 16.dp.toPx() } -> -1; a.pos.x > st.rejilla.right - with(d) { 16.dp.toPx() } -> 1; else -> 0 }
+    // al quedarte un momento, las demás se recorren (si se van a juntar en carpeta, no se mueven)
+    val (res, junta) = st.resultado(a)
+    val meta = if (junta || a.pos.y < st.rejilla.top - 6) null else res
+    LaunchedEffect(meta) { delay(if (st.previa == null) 160 else 90); st.previa = meta }
+    DisposableEffect(Unit) { onDispose { st.previa = null } }
     LaunchedEffect(orilla) { while (orilla != 0) { delay(600)
         val ir = st.pager.currentPage + orilla
         if (ir >= st.pager.pageCount && Escritorio.estado.paginas.last().any { it.id != a.cosa.id }) { Escritorio.paginaNueva(); delay(60) }
@@ -344,36 +424,71 @@ fun CapaArrastre(st: EstadoInicio, arribaDp: Dp) {
 private fun Opcion(icono: ImageVector, texto: String, alTocar: () -> Unit) = Row(Modifier.fillMaxWidth().clickable(onClick = alTocar).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
     Icon(icono, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Text(texto, fontSize = 14.sp) }
 
-/** Menú de mantener presionado. */
+/** Lo que mantuviste presionado: su menú y, en el escritorio, cuatro esquinas para estirarlo con el dedo. */
 @Composable
-fun MenuCosa(st: EstadoInicio, abrirCarpeta: (Long) -> Unit) {
-    val (id, pos) = st.menuDe ?: return
-    val c = Escritorio.estado.todas.find { it.id == id } ?: run { st.menuDe = null; return }
+fun MenuCosa(st: EstadoInicio, arriba: Dp, abrirCarpeta: (Long) -> Unit) {
+    val (id, _) = st.menuDe ?: return
+    val c = st.vista.todas.find { it.id == id } ?: run { st.menuDe = null; return }
     val ctx = LocalContext.current; val cerrar = { st.menuDe = null }
-    BoxWithConstraints(Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = 0.25f)).clickable(remember { MutableInteractionSource() }, null, onClick = cerrar)) {
-        val d = LocalDensity.current; val x = with(d) { pos.x.toDp() }; val y = with(d) { pos.y.toDp() }; val abajo = y > maxHeight / 2
-        Column(Modifier.align(if (abajo) Alignment.BottomStart else Alignment.TopStart).offset(x = (x - 110.dp).coerceIn(8.dp, maxWidth - 238.dp))
-            .padding(top = if (abajo) 0.dp else y + 20.dp, bottom = if (abajo) maxHeight - y + 20.dp else 0.dp).width(230.dp)
-            .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(vertical = 6.dp)) {
-            val app = Apps.de(c.clave)
-            when {
-                app != null -> { Opcion(Icons.Rounded.Info, "Información") { cerrar(); Apps.info(ctx, app) }; Opcion(Icons.Rounded.Close, "Quitar de inicio") { cerrar(); Escritorio.quitar(c) }
-                    Opcion(Icons.Rounded.DeleteOutline, "Desinstalar") { cerrar(); Apps.desinstalar(ctx, app) } }
-                c.esCarpeta -> { Opcion(Icons.Rounded.FolderOpen, "Abrir y cambiar nombre") { cerrar(); abrirCarpeta(c.id) }; Opcion(Icons.Rounded.Close, "Quitar carpeta") { cerrar(); Escritorio.quitar(c) } }
-                else -> {
-                    Text(if (c.tipo == "android") c.nombre else Escritorio.nombreWidget(c.clave), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    fun cambiar(w: Int, h: Int) { Rejilla.tamano(Escritorio.estado, c.id, w, h)?.let { Escritorio.poner(it) } ?: Escritorio.avisar("No hay lugar junto al widget") }
-                    Paso("Ancho", c.w, Rejilla.COLS) { cambiar(it, c.h) }; Paso("Alto", c.h, Rejilla.FILAS) { cambiar(c.w, it) }
-                    Opcion(Icons.Rounded.Close, "Quitar widget") { cerrar(); Escritorio.quitar(c) }
+    val enDock = st.vista.dock.any { it.id == id }
+    val haptico = LocalHapticFeedback.current; val col = MaterialTheme.colorScheme
+    BoxWithConstraints(Modifier.fillMaxSize().zIndex(6f).background(Color.Black.copy(alpha = if (st.estirando) 0f else 0.25f)).clickable(remember { MutableInteractionSource() }, null, onClick = cerrar)) {
+        val d = LocalDensity.current
+        val meta = st.lugar(c); val res = spring<Float>(0.78f, 420f)
+        val iz by animateFloatAsState(meta.left, res, label = "l"); val ar by animateFloatAsState(meta.top, res, label = "t")
+        val de by animateFloatAsState(meta.right, res, label = "r"); val ab by animateFloatAsState(meta.bottom, res, label = "b")
+        if (!enDock) {
+            Box(Modifier.offset { IntOffset(iz.toInt(), ar.toInt()) }.size(with(d) { (de - iz).toDp() }, with(d) { (ab - ar).toDp() }).border(2.dp, Color.White, RoundedCornerShape(22.dp)))
+            for (sx in listOf(-1, 1)) for (sy in listOf(-1, 1)) {
+                val medio = with(d) { 22.dp.toPx() }
+                Box(Modifier.offset { IntOffset(((if (sx < 0) iz else de) - medio).toInt(), ((if (sy < 0) ar else ab) - medio).toInt()) }.size(44.dp)
+                    .pointerInput(id, sx, sy) {
+                        var p = Offset.Zero
+                        detectDragGestures(
+                            onDragStart = { o -> val l = st.lugar(st.vista.todas.first { it.id == id }); st.estirando = true
+                                // se arranca desde adentro de la esquina, para que crezca al entrar a la celda de junto
+                                p = Offset((if (sx < 0) l.left else l.right) + o.x - medio, (if (sy < 0) l.top else l.bottom) + o.y - medio) },
+                            onDragEnd = { st.previa?.let { Escritorio.poner(it) }; st.previa = null; st.estirando = false },
+                            onDragCancel = { st.previa = null; st.estirando = false },
+                        ) { ch, dp ->
+                            ch.consume(); p += dp
+                            val an = st.rejilla.width / Rejilla.COLS; val al = st.rejilla.height / Rejilla.FILAS
+                            val (cx, cy) = st.celda(p - Offset(sx * an * 0.4f, sy * al * 0.4f))
+                            val n = Rejilla.estirar(Escritorio.estado, id, sx, sy, cx, cy)
+                            if (n != null && n != st.previa) { if (st.previa != null || n != Escritorio.estado) haptico.performHapticFeedback(HapticFeedbackType.TextHandleMove); st.previa = n }
+                        }
+                    }, contentAlignment = Alignment.Center) { Box(Modifier.size(20.dp).clip(CircleShape).background(Color.White).padding(4.dp).clip(CircleShape).background(col.primary)) }
+            }
+        }
+        if (!st.estirando) {
+            // el menú va debajo de la cosa; si no hay lugar, arriba; y si es muy alta, sobre el dock
+            val alto = with(d) { 214.dp.toPx() }; val pant = with(d) { maxHeight.toPx() }; val hueco = with(d) { 18.dp.toPx() }
+            val y = when { meta.bottom + hueco + alto < pant -> meta.bottom + hueco; meta.top - hueco - alto > with(d) { arriba.toPx() } -> meta.top - hueco - alto; else -> pant - alto - hueco }
+            val x = with(d) { meta.center.x.toDp() }
+            Box(Modifier.offset((x - 115.dp).coerceIn(8.dp, maxWidth - 238.dp), with(d) { y.toDp() }).size(230.dp, 214.dp), contentAlignment = if (y < meta.top) Alignment.BottomCenter else Alignment.TopCenter) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(col.surfaceContainerHigh).clickable(remember { MutableInteractionSource() }, null) {}.padding(vertical = 6.dp)) {
+                    val app = Apps.de(c.clave)
+                    when {
+                        app != null -> { Opcion(Icons.Rounded.Info, "Información") { cerrar(); Apps.info(ctx, app) }; Opcion(Icons.Rounded.Close, "Quitar de inicio") { cerrar(); Escritorio.quitar(c) }
+                            Opcion(Icons.Rounded.DeleteOutline, "Desinstalar") { cerrar(); Apps.desinstalar(ctx, app) } }
+                        c.esCarpeta -> { Opcion(Icons.Rounded.FolderOpen, "Abrir y cambiar nombre") { cerrar(); abrirCarpeta(c.id) }; Opcion(Icons.Rounded.Close, "Quitar carpeta") { cerrar(); Escritorio.quitar(c) } }
+                        else -> Opcion(Icons.Rounded.Close, "Quitar widget") { cerrar(); Escritorio.quitar(c) }
+                    }
+                    if (!st.acomodar) Opcion(Icons.Rounded.OpenWith, "Acomodar todo") { cerrar(); st.acomodar = true }
                 }
             }
         }
     }
 }
 
+/** Letrero del modo acomodar. */
 @Composable
-private fun Paso(n: String, v: Int, max: Int, alCambiar: (Int) -> Unit) = Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-    Text(n, Modifier.weight(1f), fontSize = 14.sp); BotonIcono(Icons.Rounded.Remove, "Menos") { if (v > 1) alCambiar(v - 1) }; Text("$v"); BotonIcono(Icons.Rounded.Add, "Más") { if (v < max) alCambiar(v + 1) } }
+fun BarraAcomodar(st: EstadoInicio, modifier: Modifier) = Row(modifier.clip(CircleShape).background(Color(0xFF1D1A1C)).padding(start = 18.dp, end = 6.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    val p = LocalPaleta.current.oscuro
+    Text("Pasa el dedo para mover; toca para estirar", Modifier.weight(1f, false), color = Color.White, fontSize = 13.sp)
+    Spacer(Modifier.width(10.dp))
+    Box(Modifier.clip(CircleShape).background(p.primary).clickable { st.acomodar = false }.padding(horizontal = 16.dp, vertical = 9.dp)) { Text("Listo", color = p.onPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+}
 
 /** Carpeta abierta: nombre editable, sus apps y agregar más. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -409,6 +524,7 @@ fun VistaCarpeta(id: Long, cerrar: () -> Unit) {
 /** Opciones de inicio (mantener presionado en un hueco). */
 @Composable
 fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+    Opcion(Icons.Rounded.OpenWith, "Acomodar iconos") { abrir(null); st.acomodar = true }
     Opcion(Icons.Rounded.Widgets, "Agregar widgets") { abrir("widgets") }
     Opcion(Icons.Rounded.CreateNewFolder, "Acomodar por secciones lo que falta") { abrir(null); Escritorio.completarSecciones() }
     Opcion(Icons.Rounded.Add, "Página nueva") { abrir(null); Escritorio.paginaNueva() }

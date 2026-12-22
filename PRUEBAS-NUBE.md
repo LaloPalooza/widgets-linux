@@ -807,3 +807,13 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   emulador no publica sesión), cambiar tamaño con los botones, borrar arrastrando a «Quitar», arrastrar a otra página y al dock
   (la lógica sí tiene prueba), globitos con notificaciones reales y la pregunta de inicio de Android 10+.
 - Evidencias: `pruebas-nube/android/v2/`.
+
+### v3: arañita con sensor, acomodar y estirar (22 dic 2026, mismo emulador)
+- Pruebas unitarias OK (`RejillaTest`: 12, `EntenderTest`: 1).
+- Por `adb`: inclinación con el acelerómetro simulado (cuelga hacia el lado que baja); app del inicio a la barra de abajo y
+  las demás se recorren; estirar una carpeta a 2x2 desde la esquina (caben 9 apps, se abren directo); «Acomodar iconos» y mover
+  sin mantener presionado; de la barra a una carpeta; panel y Estilo con el selector de personaje.
+- Corregido: el péndulo giraba al revés del dedo (**en Linux `Mascota.qml` usa la misma fórmula; falta comprobarlo y
+  corregirlo**); con el sistema atorado un toque largo abría la app en vez del menú.
+- **Sin probar**: el sensor del Honor real, sacudir para marearla, estirar widgets y apps (solo la lógica), arrastrar a otra página.
+- Evidencias: `pruebas-nube/android/v3/`.

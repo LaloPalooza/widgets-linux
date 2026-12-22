@@ -38,6 +38,10 @@ object Apps {
     private var porClave by mutableStateOf<Map<String, App>>(emptyMap())
     fun de(clave: String) = porClave[clave]
 
+    /** Icono en grande para cuando se estira en el inicio. */
+    fun iconoGrande(ctx: Context, a: App, px: Int): ImageBitmap = try {
+        ctx.packageManager.getActivityIcon(ComponentName(a.paquete, a.clase)).toBitmap(px, px).asImageBitmap() } catch (_: Exception) { a.icono }
+
     fun plano(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
     fun abrir(ctx: Context, a: App) {

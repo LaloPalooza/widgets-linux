@@ -58,7 +58,13 @@ object Ajustes {
     var ancladas by Txt("ancladas", "")
 
     // ---------- Axo (mismos nombres que mascota.json) ----------
-    var nombre by Txt("axo.nombre", "Axo")
+    /** Quién cuelga de la isla: arana o ajolote (PERSONAJES). El nombre y los ojos propios de cada quien, si no los cambiaste. */
+    var mascota by Txt("mascota", "arana")
+    private var nombrePropio by Txt("axo.nombre", "")
+    var nombre: String get() = nombrePropio.ifEmpty { if (mascota == "arana") "Teji" else "Axo" }; set(v) { nombrePropio = v }
+    private var ojosArana by Txt("arana.ojos", "kawaii")
+    var ojosVivos: String get() = if (mascota == "arana") ojosArana else ojos; set(v) { if (mascota == "arana") ojosArana = v else ojos = v }
+    var inclinar by Sw("mascota.inclinar", true)
     var variedad by Txt("axo.variedad", "tema")
     var cuerpo by Txt("axo.cuerpo", "#f7b6cf")
     var branquias by Txt("axo.branquias", "#e8608f")

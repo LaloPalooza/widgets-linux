@@ -21,9 +21,9 @@ Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmad
 |---|---|---|
 | Apariencia + Ajustes (`comun/`, `ajustes/`) | Colores del fondo (Material You) o rosa o tono propio; esquema claro/oscuro; una sola transparencia; vidrio con el fondo difuminado; modos normal/optimizado; secciones plegables | `Tema.kt`, `Ajustes.kt`, `Paneles.kt` |
 | Barra de end-4 y popups líquidos | Isla alrededor de la cámara (no hay segunda barra): foco, música o cargador; al tocarla se abre. Los paneles escurren de arriba (`FormaLiquida`) | `Isla.kt`, `Principal.kt` |
-| Escritorio | Páginas de 5×6 con carpetas por sección, widgets propios y de cualquier app, dock, globitos de notificaciones, arrastrar, deshacer | `Rejilla.kt` (lógica), `Escritorio.kt`, `Inicio.kt`, `WidgetsAndroid.kt` |
+| Escritorio | Páginas de 5×6 con carpetas por sección, widgets propios y de cualquier app, dock, globitos de notificaciones, deshacer. Mantener y arrastrar mueve (las demás se recorren; también a la barra de abajo); «Acomodar iconos» mueve con solo pasar el dedo; las esquinas estiran carpetas, widgets y apps (2×2) | `Rejilla.kt` (lógica), `Escritorio.kt`, `Inicio.kt`, `WidgetsAndroid.kt` |
 | Menú estilo Windows 11 (`menu/`) | Buscador, ancladas, todas A–Z, anclar/info/desinstalar con pulsación larga, dock | `Menu.kt`, `Apps.kt` |
-| Mascota Axo (`mascota/`) | Todo: dibujo, péndulo, ánimos, accesorios, panel Hoy/Foco/Pendientes/Rachas/Orden/Estilo, frases en español, avisos, rachas, orden de Descargas con deshacer, dictado por voz | `Ajolote.kt`, `AxoColgado.kt`, `PanelAxo.kt`, `Entender.kt`, `AxoDatos.kt`, `Alarmas.kt`, `Orden.kt` |
+| Mascota (`mascota/`) | Arañita kawaii (de fábrica) o ajolote, se elige en Estilo; cuelga hacia donde inclines el celular (acelerómetro, solo con el inicio a la vista). Todo lo demás igual: dibujo, péndulo, ánimos, accesorios, panel Hoy/Foco/Pendientes/Rachas/Orden/Estilo, frases en español, avisos, rachas, orden de Descargas con deshacer, dictado por voz | `Ajolote.kt` (cara y accesorios), `Arana.kt` (cuerpo y sensor), `AxoColgado.kt`, `PanelAxo.kt`, `Entender.kt`, `AxoDatos.kt`, `Alarmas.kt`, `Orden.kt` |
 | Multimedia + letras (`multimedia/`) | Controles de cualquier app de música (sesiones de medios) y letra sincronizada de lrclib | `Musica.kt` |
 | Sistema (`sistema/`) | Página a la izquierda de inicio: teléfono, CPU (velocidad por núcleo), GPU, RAM, batería, salida de audio, red, almacenamiento y apps usadas hoy. Cada tarjeta se ancla a inicio con su tachuela | `Sistema.kt`, `PaginaSistema.kt` |
 | Fondos (`fondos-app/`, sencillo) | Buscar en Wallhaven y poner en inicio/bloqueo/ambos | `Fondo.kt` |
@@ -53,6 +53,7 @@ Regenerar lo esperado por la prueba del intérprete:
 `python3 -c "…"` → ver el encabezado de `app/src/test/java/mx/lalo/capa/EntenderTest.kt`.
 
 ## Firma
+Copia de la llave: repositorio **privado** `lalo-capa-firma` (su `LEEME.md` dice cómo usarla).
 Android solo acepta una actualización firmada con la misma llave. `android/firma.properties` (fuera de git) apunta a la
 llave (`archivo`, `alias`, `clave`). La llave NO está en el repositorio (es público). Si se pierde, la siguiente versión
 obliga a desinstalar la anterior (y se pierden los datos de Axo del celular).

@@ -106,7 +106,7 @@ Destinos exactos en `LEEME.md`.
 14. **Mascota** (Axo, ajolote que cuelga de la barra: foco, pendientes, recordatorios, rachas, orden de Descargas). Sin paquetes.
 
 Android (aparte, no es un módulo del instalador): `android/` → `dist/lalo-capa.apk` (launcher con páginas, carpetas por
-sección, widgets, isla, página de Sistema, Axo, menú, multimedia, fondos y ajustes). Se instala en el celular abriendo el enlace del APK.
+sección, widgets, isla, página de Sistema, mascota (arañita o ajolote), menú, multimedia, fondos y ajustes). Se instala en el celular abriendo el enlace del APK.
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

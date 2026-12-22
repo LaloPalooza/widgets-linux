@@ -86,7 +86,7 @@ fun MenuApps(pagina: Int, alCerrar: () -> Unit, alAjustes: () -> Unit) {
         }
         // Pie: nombre y ajustes (como el usuario y el botón de apagado del menú de Windows 11)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Ajolote(Modifier.size(40.dp, 35.dp), "normal", "")
+            Mascota(Modifier.size(40.dp, 35.dp), "normal", "")
             Spacer(Modifier.width(8.dp))
             Text(Ajustes.nombre, Modifier.weight(1f), fontWeight = FontWeight.Medium)
             BotonIcono(Icons.Rounded.Settings, "Ajustes de la capa", onClick = alAjustes)

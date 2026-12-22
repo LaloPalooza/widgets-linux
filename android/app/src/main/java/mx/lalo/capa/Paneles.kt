@@ -183,7 +183,7 @@ fun PanelFondos() {
 val COMPATIBILIDAD = listOf(
     Triple("Apariencia y Ajustes", "sí", "Colores del fondo (Material You) o rosa, misma transparencia, vidrio difuminado, modos normal/optimizado"),
     Triple("Menú de apps (Windows 11)", "sí", "Buscador, ancladas, todas de la A a la Z; mantener presionado para anclar"),
-    Triple("Mascota Axo", "sí", "Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
+    Triple("Mascota", "sí", "Arañita o ajolote; la arañita y la inclinación solo están en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
     Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),
@@ -199,7 +199,7 @@ val COMPATIBILIDAD = listOf(
     Triple("Tareas (administrador)", "parcial", "Apps usadas hoy en la página Sistema; al tocar una se abre su pantalla para detenerla"),
     Triple("Actualizador e instalador", "no", "Android no deja tocar el sistema sin root"),
     Triple("PozolPhone", "no", "Es para controlar el celular desde la laptop"),
-    Triple("Luna (asistente)", "no", "Corre en la ZBook; lo que Axo no entiende se anota como pendiente"),
+    Triple("Luna (asistente)", "no", "Corre en la ZBook; lo que la mascota no entiende se anota como pendiente"),
 )
 
 /** Ajustes de la capa (ajustes/qml + comun/Secciones.qml): secciones plegables. */
@@ -226,7 +226,7 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
             Interruptor("Reloj de 24 horas", Ajustes.formato24) { Ajustes.formato24 = it }
             Boton("Fondos de Wallhaven", Icons.Rounded.Image, onClick = alFondos)
         }
-        Seccion("Ajolote (mascota)", Icons.Rounded.Pets) { EstiloAxo() }
+        Seccion("Mascota", Icons.Rounded.Pets) { EstiloAxo() }
         Seccion("Permisos", Icons.Rounded.Security) {
             @Suppress("UNUSED_VARIABLE") val r = refresco
             val notis = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED

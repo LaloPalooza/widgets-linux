@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -79,6 +80,9 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     val bajada = remember { Animatable(0f) }
     val brinco = remember { Animatable(0f) }
     val alcance = rememberCoroutineScope()
+    val arana = Ajustes.mascota == "arana"
+    // «abajo» según el celular: ahí descansa el péndulo
+    val incl = rememberInclinacion(Ajustes.inclinar && !Axo.panelAbierto && !Axo.escondido) { vel += if (Random.nextBoolean()) 5f else -5f; Axo.sentir("mareado", 2200) }
     var miradaAzar by remember { mutableStateOf(Offset.Zero) }
     var toques by remember { mutableStateOf(listOf<Long>()) }
     var ultimoToque by remember { mutableLongStateOf(0L) }
@@ -93,21 +97,24 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         var antes = 0L
         while (true) {
             // quieto: no se piden cuadros hasta que algo lo mueva
-            if (!arrastrando && angulo == 0f && vel == 0f) { antes = 0L; delay(60); continue }
+            if (!arrastrando && angulo == incl.floatValue && vel == 0f) { antes = 0L; delay(60); continue }
             withFrameNanos { t ->
             val dt = if (antes == 0L) 0.016f else ((t - antes) / 1e9f).coerceAtMost(0.05f); antes = t
             if (!arrastrando) {
                 val amort = if (Ajustes.optimizado) 2.6f else 1.5f
-                val acc = -(2600f / (L / d.density)) * sin(angulo) - amort * vel
+                val acc = -(2600f / (L / d.density)) * sin(angulo - incl.floatValue) - amort * vel
                 vel += acc * dt; angulo += vel * dt
-                if (abs(angulo) < 0.003f && abs(vel) < 0.01f) { angulo = 0f; vel = 0f }
+                if (abs(angulo - incl.floatValue) < 0.004f && abs(vel) < 0.015f) { angulo = incl.floatValue; vel = 0f }
             }
             }
         }
     }
     // Brisa: de vez en cuando se mece solo
     LaunchedEffect(Ajustes.columpio) {
-        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (!arrastrando) vel += (Random.nextFloat() - 0.5f) * 0.5f }
+        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (arrastrando) continue
+            // la arañita a veces trepa por su hilo y vuelve a bajar
+            if (Ajustes.mascota == "arana" && Random.nextFloat() < 0.4f && Axo.animo == "normal") { brinco.animateTo(1.6f, tween(700)); delay(500); brinco.animateTo(0f, spring(0.5f, Spring.StiffnessLow)) }
+            else vel += (Random.nextFloat() - 0.5f) * 0.5f }
     }
     // Mirada al azar si no hay dedo
     LaunchedEffect(Unit) {
@@ -169,19 +176,22 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         Column(Modifier.align(Alignment.TopCenter)
             .graphicsLayer {
                 alpha = bajada.value.coerceIn(0f, 1f)
-                rotationZ = Math.toDegrees(angulo.toDouble()).toFloat()
+                rotationZ = -Math.toDegrees(angulo.toDouble()).toFloat()
                 transformOrigin = TransformOrigin(0.5f, 0f)
                 translationY = -(largoPx + altoPx + 40.dp.toPx()) * (1 - bajada.value) - brinco.value * 10.dp.toPx()
             }, horizontalAlignment = Alignment.CenterHorizontally) {
             val col = Axo.colores()
             Canvas(Modifier.size(8.dp, largo + 2.dp)) {
                 val x = size.width / 2
-                if (Ajustes.tipoHilo == "cadena") {
+                if (arana) {          // hilo de telaraña
+                    drawLine(Color.Black.copy(alpha = 0.25f), Offset(x + 1f, 0f), Offset(x + 1f, size.height), 2.4.dp.toPx())
+                    drawLine(Color.White.copy(alpha = 0.95f), Offset(x, 0f), Offset(x, size.height), 1.4.dp.toPx())
+                } else if (Ajustes.tipoHilo == "cadena") {
                     var y = 2f; val paso = 7.dp.toPx()
                     while (y < size.height) { drawCircle(col.branquias.oscuro(1.25f), 2.2.dp.toPx(), Offset(x, y)); y += paso }
                 } else drawLine(col.ojos.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 1.6.dp.toPx(), StrokeCap.Round)
             }
-            Ajolote(Modifier.size(ancho, alto).offset(y = (-2).dp), animo, Axo.accesorio, mirada, col)
+            Mascota(Modifier.size(ancho, alto).offset(y = (-2).dp), animo, Axo.accesorio, mirada, col, mece = { (vel * 0.22f).coerceIn(-1f, 1f) })
         }
     }
 }

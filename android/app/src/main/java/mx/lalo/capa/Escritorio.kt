@@ -30,7 +30,7 @@ object Escritorio {
         Triple("sis:cpu", "CPU", 3 to 2), Triple("sis:ram", "Memoria RAM", 2 to 2), Triple("sis:gpu", "GPU", 3 to 2),
         Triple("sis:bateria", "Batería", 2 to 2), Triple("sis:almacen", "Almacenamiento", 2 to 2), Triple("sis:red", "Red", 3 to 2),
         Triple("sis:salida", "Salida de audio", 5 to 1), Triple("sis:procesos", "Procesos y apps", 5 to 3),
-        Triple("calendario", "Calendario", 5 to 4), Triple("musica", "Música", 5 to 2), Triple("axo", "Lo de hoy (Axo)", 5 to 2),
+        Triple("calendario", "Calendario", 5 to 4), Triple("musica", "Música", 5 to 2), Triple("axo", "Lo de hoy (mascota)", 5 to 2),
     )
     fun nombreWidget(id: String) = WIDGETS.find { it.first == id }?.second ?: "Widget"
 
