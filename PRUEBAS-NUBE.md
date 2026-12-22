@@ -817,3 +817,10 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   corregirlo**); con el sistema atorado un toque largo abría la app en vez del menú.
 - **Sin probar**: el sensor del Honor real, sacudir para marearla, estirar widgets y apps (solo la lógica), arrastrar a otra página.
 - Evidencias: `pruebas-nube/android/v3/`.
+
+### v4: elegir mascota y ajolote rediseñado (22 dic 2026, mismo emulador)
+- Pruebas unitarias OK. Por `adb`: mantener presionado un hueco → «Elegir mascota» abre Estilo con una tarjeta por personaje;
+  al tocar Ajolote cambia el que cuelga de la isla, y cada uno conserva su nombre.
+- Ajolote nuevo: cabeza ancha, tres branquias con plumitas por lado, cola con aleta, patitas con dedos.
+- **Sin probar**: el Honor real; en Linux Axo sigue con el dibujo anterior.
+- Evidencias: `pruebas-nube/android/v4/`.

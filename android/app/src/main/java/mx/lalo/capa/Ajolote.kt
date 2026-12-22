@@ -119,62 +119,39 @@ private fun DrawScope.dibujar(
     val musica = animo == "musica"
     withTransform({
         rotate(if (musica) (respira - 0.5f) * 10 else 0f, Offset(60 * u, 0f))
-        if (arana) scale(0.86f, 0.86f, Offset(60 * u, 0f))      // deja lugar para las patas
+        val k0 = if (arana) 0.86f else 0.78f; scale(k0, k0, Offset(60 * u, 0f))      // deja lugar para patas, branquias y cola
         scale(1 - (if (musica) 0.015f else 0.006f) * respira, 1 + (if (musica) 0.03f else 0.012f) * respira, Offset(60 * u, 104 * u))
     }) {
         // Anilla de la que cuelga
         drawCircle(branquias.oscuro(1.2f), 5.5f * u - 1.2f * u, Offset(60 * u, 5.5f * u), style = Stroke(2.4f * u))
         val sostiene = accesorio in listOf("cafe", "taco", "chela")
-        if (arana) cuerpoArana(u, animo, col, linea, ondea, mece, sostiene) else {
-        // Colita
-        rotate(38 + ondea * 8, Offset(66 * u, 94 * u)) { capsula(66 * u, 88 * u, 26 * u, 12 * u, cuerpo.oscuro(1.05f), u, linea) }
-        // Branquias: tres por lado
-        for (i in 0 until 6) {
-            val izq = i < 3; val n = i % 3
-            val px = (if (izq) 22 else 98) * u; val py = (34 + n * 9) * u
-            val rot = (if (izq) 1 else -1) * (-28f + n * 26) + (if (izq) -1 else 1) * ondea * (4 + n * 2) +
-                (if (animo == "sorpresa") (if (izq) -12f else 12f) else 0f)
-            rotate(rot, Offset(px, py)) {
-                val w = (if (n == 1) 30 else 25) * u; val hh = 9 * u
-                val x = if (izq) px - w + 4 * u else px - 4 * u
-                capsula(x, py - hh / 2, w, hh, branquias, u, linea)
-                for (k in 0 until 3) {
-                    val fx = if (izq) x + (3 + k * 6) * u else x + w - (9 + k * 6) * u
-                    drawCircle(branquias.claro(1.12f), 2.5f * u, Offset(fx + 2.5f * u, py - hh / 2 + 0.1f * u))
-                }
-            }
-        }
-        // Cuerpo y panza
-        capsula(38 * u, 70 * u, 44 * u, 30 * u, cuerpo, u, linea, 14 * u)
-        drawRoundRect(panza, Offset(47 * u, 78 * u), Size(26 * u, 18 * u), CornerRadius(9 * u))
-        // Bracitos
-        rotate(if (animo == "festeja") -50 + ondea * 15 else 20f, Offset(46 * u, 85 * u)) { capsula(31 * u, 80 * u, 15 * u, 10 * u, cuerpo, u, linea) }
-        rotate(if (animo == "festeja") 50 - ondea * 15 else if (sostiene) -35f else -20f, Offset(74 * u, 85 * u)) {
-            capsula(74 * u, 80 * u, 15 * u, 10 * u, cuerpo, u, linea)
-        }
-        }
+        if (arana) cuerpoArana(u, animo, col, linea, ondea, mece, sostiene) else cuerpoAjolote(u, animo, col, linea, ondea, mece, sostiene)
+        if (arana) {
         // Cabeza con degradado y brillo
         drawRoundRect(Brush.verticalGradient(listOf(cuerpo.claro(1.07f), cuerpo), 10 * u, 76 * u), Offset(18 * u, 10 * u),
             Size(84 * u, 66 * u), CornerRadius(30 * u))
         if (linea != null) drawRoundRect(linea, Offset(18 * u, 10 * u), Size(84 * u, 66 * u), CornerRadius(30 * u), style = Stroke(maxOf(1f, u * 1.1f)))
         rotate(-12f, Offset(43 * u, 20 * u)) { drawRoundRect(Color.White.copy(alpha = 0.35f), Offset(32 * u, 16 * u), Size(22 * u, 8 * u), CornerRadius(4 * u)) }
+        }
+        // el ajolote los tiene chicos y separados
+        val ex = if (arana) 20f else 25f; val ey = if (arana) 43f else 46f
         // Día de Muertos
-        if (accesorio == "calavera") for (cx in listOf(40f, 80f)) {
-            drawCircle(Color.White.copy(alpha = 0.75f), 12 * u, Offset(cx * u, 44 * u))
+        if (accesorio == "calavera") for (cx in listOf(60 - ex, 60 + ex)) {
+            drawCircle(Color.White.copy(alpha = 0.75f), 12 * u, Offset(cx * u, (ey + 1) * u))
             for (k in 0 until 8) {
                 val a = k * PI.toFloat() / 4
-                drawCircle(if (k % 2 == 1) Color(0xFFF59E0B) else Color(0xFFA855F7), 2.75f * u, Offset((cx + cos(a) * 14) * u, (44 + sin(a) * 14) * u))
+                drawCircle(if (k % 2 == 1) Color(0xFFF59E0B) else Color(0xFFA855F7), 2.75f * u, Offset((cx + cos(a) * 14) * u, (ey + 1 + sin(a) * 14) * u))
             }
         }
         // Mejillas
         val alfaMej = if (animo in listOf("enamorado", "feliz", "festeja")) 0.95f else 0.6f
-        for (cx in listOf(23f, 84f)) drawRoundRect(col.mejillas.copy(alpha = alfaMej), Offset(cx * u, 54 * u), Size(13 * u, 7.5f * u), CornerRadius(3.75f * u))
+        for (cx in if (arana) listOf(23f, 84f) else listOf(20f, 87f)) drawRoundRect(col.mejillas.copy(alpha = alfaMej), Offset(cx * u, 54 * u), Size(13 * u, 7.5f * u), CornerRadius(3.75f * u))
         // Ojos
         val forma = if (parpadea) "cerrado" else mapOf("feliz" to "arco", "festeja" to "arco", "dormido" to "cerrado", "cansado" to "medio",
             "enamorado" to "corazon", "mareado" to "flecha", "concentrado" to "medio", "enojado" to "enojado", "sorpresa" to "grande")[animo] ?: "abierto"
         val mx = if (animo == "pensando") 0.6f else mirada.x; val my = if (animo == "pensando") -0.8f else mirada.y
         for (der in listOf(false, true)) {
-            val cx = (if (der) 80 else 40) * u + mx * 3.6f * u; val cy = 43 * u + my * 2.8f * u
+            val cx = (if (der) 60 + ex else 60 - ex) * u + mx * 3.6f * u; val cy = ey * u + my * 2.8f * u
             when (forma) {
                 "abierto", "grande", "medio", "enojado" -> {
                     val s = if (forma == "grande") 1.3f else 1f
@@ -236,13 +213,13 @@ private fun DrawScope.dibujar(
                 drawOval(oj, Offset(bx - w / 2, by - 1 * u), Size(w, h))
             }
             else -> {
-                val ch = boca == "chica"; val a = (if (ch) 4 else 9) * u
+                val ch = boca == "chica"; val a = (if (ch) 4 else if (arana) 9 else 14) * u
                 val p = Path()
                 val y0 = if (boca == "triste") by + 3 * u else by
                 p.moveTo(bx - a, y0)
                 when (boca) {
                     "ondulada" -> { p.quadraticTo(bx - 4.5f * u, by + 4 * u, bx, by); p.quadraticTo(bx + 4.5f * u, by - 4 * u, bx + a, by) }
-                    "sonrisa" -> p.quadraticTo(bx, by + 7 * u, bx + a, by)
+                    "sonrisa" -> p.quadraticTo(bx, by + (if (arana) 7 else 10) * u, bx + a, by)
                     "triste" -> p.quadraticTo(bx, by - 3 * u, bx + a, y0)
                     "chica" -> p.quadraticTo(bx, by + 2.5f * u, bx + a, by)
                     else -> p.lineTo(bx + a, by)
@@ -256,7 +233,8 @@ private fun DrawScope.dibujar(
         when (accesorio) {
             "banda" -> {
                 val c = branquias.oscuro(1.35f)
-                drawRoundRect(c, Offset(21 * u, 22 * u), Size(78 * u, 7 * u), CornerRadius(2 * u))
+                if (arana) drawRoundRect(c, Offset(21 * u, 22 * u), Size(78 * u, 7 * u), CornerRadius(2 * u))
+                else drawRoundRect(c, Offset(25 * u, 25 * u), Size(70 * u, 7 * u), CornerRadius(3 * u))
                 rotate(30f, Offset(95 * u, 26 * u)) { drawRoundRect(c, Offset(95 * u, 24 * u), Size(12 * u, 4 * u), CornerRadius(2 * u)) }
             }
             "audifonos" -> {

@@ -183,7 +183,7 @@ fun PanelFondos() {
 val COMPATIBILIDAD = listOf(
     Triple("Apariencia y Ajustes", "sí", "Colores del fondo (Material You) o rosa, misma transparencia, vidrio difuminado, modos normal/optimizado"),
     Triple("Menú de apps (Windows 11)", "sí", "Buscador, ancladas, todas de la A a la Z; mantener presionado para anclar"),
-    Triple("Mascota", "sí", "Arañita o ajolote; la arañita y la inclinación solo están en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
+    Triple("Mascota", "sí", "Arañita o ajolote; la arañita, el ajolote rediseñado y la inclinación solo están en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
     Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),

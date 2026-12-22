@@ -60,15 +60,18 @@ object Ajustes {
     // ---------- Axo (mismos nombres que mascota.json) ----------
     /** Quién cuelga de la isla: arana o ajolote (PERSONAJES). El nombre y los ojos propios de cada quien, si no los cambiaste. */
     var mascota by Txt("mascota", "arana")
-    private var nombrePropio by Txt("axo.nombre", "")
-    var nombre: String get() = nombrePropio.ifEmpty { if (mascota == "arana") "Teji" else "Axo" }; set(v) { nombrePropio = v }
+    private var nombreAxo by Txt("axo.nombre", "Axo")
+    private var nombreArana by Txt("arana.nombre", "Teji")
+    fun nombreDe(quien: String) = if (quien == "arana") nombreArana else nombreAxo
+    var nombre: String get() = nombreDe(mascota); set(v) { if (mascota == "arana") nombreArana = v else nombreAxo = v }
     private var ojosArana by Txt("arana.ojos", "kawaii")
-    var ojosVivos: String get() = if (mascota == "arana") ojosArana else ojos; set(v) { if (mascota == "arana") ojosArana = v else ojos = v }
+    fun ojosDe(quien: String) = if (quien == "arana") ojosArana else ojos
+    var ojosVivos: String get() = ojosDe(mascota); set(v) { if (mascota == "arana") ojosArana = v else ojos = v }
     var inclinar by Sw("mascota.inclinar", true)
     var variedad by Txt("axo.variedad", "tema")
     var cuerpo by Txt("axo.cuerpo", "#f7b6cf")
     var branquias by Txt("axo.branquias", "#e8608f")
-    var ojos by Txt("axo.ojos", "pixel")
+    var ojos by Txt("axo.ojos", "brillantes")
     var contorno by Sw("axo.contorno", true)
     var tamano by Num("axo.tamano", 1.0f)
     var hilo by Num("axo.hilo", 30f)

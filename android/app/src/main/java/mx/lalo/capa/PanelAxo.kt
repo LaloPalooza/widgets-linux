@@ -52,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -83,7 +84,8 @@ private val PESTANAS = listOf(
 /** Panel de Axo (mascota/qml/MascotaPanel.qml), acomodado en vertical para el celular. */
 @Composable
 fun PanelAxo() {
-    var pestana by rememberSaveable { mutableStateOf("hoy") }
+    val pestana = Axo.pestana
+    DisposableEffect(Unit) { onDispose { Axo.pestana = "hoy" } }
     var texto by rememberSaveable { mutableStateOf("") }
     var mirar by remember { mutableStateOf(Offset.Zero) }
     val ctx = LocalContext.current
@@ -99,7 +101,7 @@ fun PanelAxo() {
             PESTANAS.forEach { (id, nombre, icono) ->
                 val sel = pestana == id
                 Column(Modifier.weight(if (id == "pendientes") 1.45f else 1f).clip(RoundedCornerShape(14.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { pestana = id }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    .clickable { Axo.pestana = id }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icono, null, Modifier.size(20.dp), tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     Text(nombre, fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                 }
@@ -107,7 +109,7 @@ fun PanelAxo() {
         }
         Spacer(Modifier.height(10.dp))
         // Axo grande que te sigue con la mirada + resumen
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (pestana != "estilo") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(132.dp).pointerInput(Unit) {
                 awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); e.changes.firstOrNull()?.let {
                     mirar = Offset((it.position.x / size.width - 0.5f) * 2, (it.position.y / size.height - 0.45f) * 2) } } }
@@ -357,18 +359,31 @@ private fun OrdenPestana() {
     }
 }
 
+/** Una tarjeta por personaje, con el personaje vivo: tócala para que sea quien cuelga de la isla. */
+@Composable
+fun ElegirPersonaje() = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val c = MaterialTheme.colorScheme
+    PERSONAJES.forEach { (id, tipo) ->
+        val sel = Ajustes.mascota == id; val forma = RoundedCornerShape(24.dp)
+        Column(Modifier.weight(1f).clip(forma).background(if (sel) c.primaryContainer else c.surfaceContainerHighest.copy(alpha = 0.5f))
+            .border(2.dp, if (sel) c.primary else Color.Transparent, forma).clickable { Ajustes.mascota = id; Axo.sentir("feliz", 1800) }.padding(top = 14.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Mascota(Modifier.size(118.dp, 102.dp), if (sel && Axo.animo == "feliz") "feliz" else "normal", "", ojos = Ajustes.ojosDe(id), personaje = id)
+            Spacer(Modifier.height(8.dp))
+            val tinta = if (sel) c.onPrimaryContainer else c.onSurface
+            Text(tipo, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = tinta)
+            Text(if (sel) "${Ajustes.nombreDe(id)} · en tu isla" else Ajustes.nombreDe(id), fontSize = 12.sp, color = tinta.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /** Estilo y colores de Axo (mascota/qml/MascotaAjustes.qml). También está en Ajustes de la capa. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Mascota(Modifier.size(84.dp, 73.dp), "feliz", "")
-        Spacer(Modifier.width(10.dp))
-        var nombre by remember(Ajustes.mascota) { mutableStateOf(Ajustes.nombre) }
-        Campo(nombre, { nombre = it; if (it.isNotBlank()) Ajustes.nombre = it.trim() }, "Nombre", Modifier.weight(1f))
-    }
-    Etiqueta("Personaje")
-    Opciones(PERSONAJES, Ajustes.mascota) { Ajustes.mascota = it }
+    ElegirPersonaje()
+    var nombre by remember(Ajustes.mascota) { mutableStateOf(Ajustes.nombre) }
+    Etiqueta("Nombre")
+    Campo(nombre, { nombre = it; if (it.isNotBlank()) Ajustes.nombre = it.trim() }, "Nombre", Modifier.fillMaxWidth())
     Etiqueta("Color")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Axo.variedades.forEach { (id, nombre, colores) ->

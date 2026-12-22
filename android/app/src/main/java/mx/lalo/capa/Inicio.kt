@@ -529,6 +529,7 @@ fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier
     Opcion(Icons.Rounded.CreateNewFolder, "Acomodar por secciones lo que falta") { abrir(null); Escritorio.completarSecciones() }
     Opcion(Icons.Rounded.Add, "Página nueva") { abrir(null); Escritorio.paginaNueva() }
     if (Escritorio.estado.paginas.size > 1 && Escritorio.estado.paginas.getOrNull(st.pagina)?.isEmpty() == true) Opcion(Icons.Rounded.DeleteOutline, "Quitar esta página vacía") { abrir(null); Escritorio.quitarPagina(st.pagina) }
+    Opcion(Icons.Rounded.Pets, "Elegir mascota") { Axo.pestana = "estilo"; abrir("axo") }
     Opcion(Icons.Rounded.Wallpaper, "Fondos de pantalla") { abrir("fondos") }
     Opcion(Icons.Rounded.Settings, "Ajustes de la capa") { abrir("ajustes") }
 }

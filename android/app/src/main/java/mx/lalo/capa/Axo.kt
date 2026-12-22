@@ -16,6 +16,8 @@ object Axo {
     var pasajero by mutableStateOf("")
     var globo by mutableStateOf("")
     var reloj by mutableLongStateOf(System.currentTimeMillis())
+    /** Pestaña de su panel (para abrirlo directo en Estilo). */
+    var pestana by mutableStateOf("hoy")
     var panelAbierto by mutableStateOf(false)
     /** Se sube (sin abrir su panel) mientras el menú de apps está encima. */
     var escondido by mutableStateOf(false)
