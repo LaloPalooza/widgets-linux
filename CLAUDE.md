@@ -98,6 +98,7 @@ Destinos exactos en `LEEME.md`.
 11. **Actualizador** (cada 15 días; IA local con Ollama). Comando sudo: `instalar-sistema.sh` (ver `LEEME.md`).
 12. **PozolPhone** (KDE Connect con el Honor; servicio `lalo-pozolphone`). Fase 6 del plan: NO hacerla.
 13. **Spotify** (fila, playlists y búsqueda junto al icono de música; API web: Lalo crea la app y pega el Client ID).
+14. **Mascota** (Axo, ajolote que cuelga de la barra: foco, pendientes, recordatorios, rachas, orden de Descargas). Sin paquetes.
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

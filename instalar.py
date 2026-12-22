@@ -59,6 +59,7 @@ NOMBRES = {
     "asistente": "Luna: asistente de voz local («Oye Luna», Ollama, búsqueda web; pensado para la ZBook)",
     "pozolphone": "PozolPhone: el celular en la laptop (KDE Connect): globo en la barra, portapapeles, SMS, monitor en el celular",
     "spotify": "Spotify en la barra + app «Música» (busca en Spotify, YouTube Music, YouTube y SoundCloud; video oficial detrás)",
+    "mascota": "Ajolote: mascota que cuelga de la barra (foco, pendientes, recordatorios, rachas y orden de Descargas)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }
@@ -69,9 +70,9 @@ ORDEN = list(parches.MODULOS)
 #   optimizado → vidrio prerenderizado, refrescos más bajos (laptops modestas, p. ej. la ASUS)
 MODOS = {
     "normal": ["ventanas", "apariencia", "sistema", "multimedia", "ecualizador", "terminal", "fotos", "ola", "tareas",
-               "menu", "fondos", "asistente", "spotify", "pozolphone"],
+               "menu", "fondos", "asistente", "spotify", "pozolphone", "mascota"],
     "optimizado": ["ventanas", "apariencia", "sistema", "multimedia", "noticias", "fotos", "ola", "tareas", "menu",
-                   "botones", "rosa", "fondos", "actualizador", "spotify", "pozolphone", "iconos", "chrome"],
+                   "botones", "rosa", "fondos", "actualizador", "spotify", "pozolphone", "mascota", "iconos", "chrome"],
 }
 MODO = CONFIG / LW / "modo"
 
@@ -89,7 +90,7 @@ def leer_modo():
     except OSError:
         return ""
     return m if m in MODOS else ""
-NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador", "asistente", "pozolphone", "spotify"}
+NECESITA_APARIENCIA = {"sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "actualizador", "asistente", "pozolphone", "spotify", "mascota"}
 # El menú de apps lleva su propia copia de comun/ (vidrio y colores): se puede instalar solo, sin cambiar la apariencia
 # Dependencias: todo lo de NECESITA_APARIENCIA usa comun/; Tareas además usa las vistas de Sistema (Rendimiento)
 DEPENDE = {m: {"apariencia"} for m in NECESITA_APARIENCIA} | {"tareas": {"apariencia", "sistema"},
@@ -137,6 +138,7 @@ COPIAS = {
                    ("pozolphone/abrir.sh", f"{LW}/pozolphone/abrir.sh"),
                    ("pozolphone/panel*", f"{LW}/pozolphone/"),
                    ("pozolphone/lalo-pozolphone.service", "systemd/user/lalo-pozolphone.service")],
+    "mascota": [("mascota/qml/*.qml", f"{QS}/mascota/"), ("mascota/mascota.py", f"{LW}/mascota.py")],
     "spotify": [("spotify/qml/*.qml", f"{QS}/spotify/"), ("spotify/spotify.py", f"{LW}/spotify.py"),
                 ("spotify/LEEME-spotify.html", f"{LW}/spotify-LEEME.html"),
                 ("spotify/app/shell.qml", "quickshell/lalo-musica/shell.qml"), ("spotify/musica.py", f"{LW}/musica.py"),
@@ -153,7 +155,8 @@ GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rt
              "tareas": [f"{LW}/tareas-apagados.json"],
              "fondos": [f"{LW}/fondo-animado.json"],
              "pozolphone": [f"{LW}/pozolphone.json"],
-             "spotify": [f"{LW}/spotify.json", f"{LW}/musica.json"]}
+             "spotify": [f"{LW}/spotify.json", f"{LW}/musica.json"],
+             "mascota": [f"{LW}/mascota.json"]}
 
 # Paquetes y módulos del kernel: (cómo comprobar, comando para fish, para qué)
 SUDO = {

@@ -205,6 +205,12 @@ def familia_fotos(text):
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: FotosEscritorio {} }"])
 
 
+def familia_mascota(text):
+    """Ajolote que cuelga bajo el centro de la barra (su panel gotea desde la barra)."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.mascota"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: Mascota {} }"])
+
+
 def familia_menu(text):
     """Menú de apps estilo Windows 11 (centrado)."""
     text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.menu"], before=False)
@@ -449,6 +455,7 @@ MODULOS = {
     "pozolphone": {_II + "bar/BarContent.qml": barra_pozol, "hypr/custom/keybinds.lua": pozol_atajo,
                    "hypr/custom/rules.lua": reglas_pozol},
     "spotify": {_II + "bar/BarContent.qml": barra_spotify, "hypr/custom/keybinds.lua": spotify_atajo},
+    "mascota": {_FAMILIA: familia_mascota},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }

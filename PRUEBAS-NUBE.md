@@ -752,3 +752,22 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Sin probar: el carrusel con Spotify real (su fila por la API).
 - Evidencias: `pruebas-nube/musica/6-…` y `7-…` (antes, durante y después de «siguiente»).
 - 18 dic: carátulas más juntas (las vecinas a 0.72 del ancho de la del centro; se enciman un poco). Captura `8-caratulas-juntas`.
+
+## Mascota «Axo» (ajolote que cuelga de la barra) (22 dic 2026, contenedor)
+- Qué se ejecutó: `instalar.py --solo mascota` sobre la copia de end-4 del contenedor (sway sin pantalla, Quickshell
+  0.3.2); end-4 cargó el módulo sin errores de QML. `prueba_instalador.py` con el clon limpio: OK (728 combinaciones,
+  19 archivos, 19 módulos). `mascota.py` probado con 16 frases (recordatorios con hora, «en N minutos», «todos los
+  días», día de la semana, foco, hábitos, pendientes, orden) y con una carpeta de prueba: ordenar 38 archivos y
+  deshacer regresó todo (los archivos a medias `.part` no se tocan).
+- Con el ratón virtual y `wtype`: columpiarlo arrastrando, abrir el panel al pasar el mouse (gotea desde la barra),
+  todas las pestañas, apagar «Dormir», cambiar de variedad de color, cambiar el color del tema de end-4 en vivo (pasa
+  de verde a rosa solo), escribirle recordatorios, foco de 40 (banda y tiempo bajo el ajolote), hábito de 8 vasos con
+  festejo al cumplir, ordenar y deshacer, y el aviso de un recordatorio a su hora (globo + notificación).
+  Evidencia: `pruebas-nube/mascota/` (capturas y video de demostración).
+- Corregido en la prueba: faltaba `import qs.modules.common.widgets`; nombres de propiedad con mayúscula (`S`); el
+  panel no se enteraba de los cambios de `datos.json` (mascota.py lo reemplaza de un jalón: ahora se vuelve a leer
+  tras cada orden); columna izquierda del panel a todo lo ancho; botón «Ordenar» fuera de la vista con muchos tipos.
+- Visto en la prueba: con el grabador de video corriendo y end-4 recién reiniciado, el primer paso del mouse no abrió
+  el panel (el contenedor iba muy cargado: dibujo por software). Sin grabar funcionó siempre. Revisar en la laptop.
+- **Sin probar**: que siga el mouse fuera del panel (socket de Hyprland), batería (UPower no corre en el contenedor) y
+  temperatura reales, Luna recibiendo lo que el ajolote no entiende, Hyprland real.

@@ -422,6 +422,34 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   los servidores de video no están permitidos): en la nube el video de fondo se probó con un video local en su lugar.
   Spotify real (sin cuenta en la nube). Rendimiento del video 1080p en la ZBook y 480p en la ASUS.
 
+## 16. mascota: Axo, el ajolote que cuelga de la barra (probado en la nube con sway; seguir el mouse SIN probar)
+- Archivos: `mascota/qml/` → `quickshell/ii/modules/ii/mascota/`, `mascota/mascota.py` → `~/.config/lalo-widgets/mascota.py`.
+  Parche: `PanelLoader { component: Mascota {} }` en `IllogicalImpulseFamily.qml`. Sin paquetes nuevos ni sudo.
+- Cuelga de un hilo (cadenita, hilo o sin hilo) bajo el centro de la barra; se columpia con física de péndulo (se puede
+  arrastrar) y se mece solo de vez en cuando (no en modo optimizado). Al pasar el mouse (o con clic, que lo deja abierto)
+  su panel gotea desde la barra (`comun/LiquidPopup.qml`) y el ajolote se sube a él. Doble clic: se enamora; muchos
+  clics seguidos: se enoja; columpiarlo fuerte: se marea. Se oculta con ventanas a pantalla completa y con la pantalla
+  bloqueada.
+- Pestañas: **Hoy** (foco rápido y resumen), **Foco** (25/40/50/90 min, descansos, pausa y cortar; el tiempo se ve bajo
+  el ajolote), **Pendientes** (y recordatorios), **Rachas** (hábitos con meta diaria, hora de aviso, racha y semana),
+  **Orden** (acomoda los archivos sueltos de Descargas en «Ordenado por Axo/tipo»; nunca borra, «Deshacer» los
+  regresa; no toca carpetas ni descargas a medias ni archivos de menos de 2 min) y **Estilo**.
+- Se le escribe en español: «recuérdame pagar la luz mañana a las 9», «… en 20 minutos», «… todos los días a las 11»,
+  «foco de 40 en la tesis», «8 vasos de agua», «tengo que llamar al contador». Lo que no entiende se lo pasa a Luna si
+  está prendida (la ZBook); si no, lo anota como pendiente. El micrófono solo aparece con Luna (no repite la voz).
+- Avisos: notificaciones de end-4 (`notify-send`) y un globo junto al ajolote. Datos en
+  `~/.local/share/lalo-widgets/mascota/datos.json`; ajustes en `~/.config/lalo-widgets/mascota.json`.
+- Estilo (pestaña y sección «Ajolote (mascota)» de Ajustes): nombre, color «Tema» (sigue el color de end-4 en vivo) o
+  variedades (leucístico, rosa, dorado, lavanda, menta, melánico, propio con tono de cuerpo y branquias), ojos pixel /
+  redondos / brillantes, contorno, tamaño, hilo y largo, y qué le afecta (música, temperatura y batería, notificaciones,
+  festividades y antojos, dormir de 1 a 6 am).
+- Reacciones: audífonos y baile con música; banda en foco; sudor ≥ 88 °C; cansado con batería baja; dormido de 1 a 6;
+  sorpresa con cada notificación (también las de PozolPhone). México: café de olla (7-10), taco (13:30-15), chela el
+  viernes desde las 18, calaverita (31 oct-2 nov), sombrero (15-16 sep), gorro navideño (diciembre a Reyes).
+- IPC: `qs -c ii ipc call mascota decir "…"` / `festejar`; `qs -c ii ipc call mascotapanel toggle`.
+- **Sin probar**: que siga el mouse con la mirada fuera de su panel (lee la posición del cursor por el socket de
+  Hyprland; en la nube no hay Hyprland: ahí mira a su alrededor al azar), la batería real (UPower) y la temperatura real.
+
 ## En espera (no programar hasta que Lalo lo pida)
 - Barras de espectro en el borde inferior del escritorio, como en la captura del menú multimedia
 

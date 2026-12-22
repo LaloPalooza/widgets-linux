@@ -156,6 +156,10 @@ Spotify y pega solo el Client ID (refresh token dura 180 días; después pide «
 video oficial de YouTube detrás (mudo, sincronizado), reloj grande, letras, fila/playlists en vidrio y búsqueda en Spotify,
 YouTube Music, YouTube y SoundCloud (estos tres suenan en mpv). Audio y video de YouTube sin probar (la nube está bloqueada).
 
+**Mascota «Axo»** (`mascota/`): ajolote dibujado en QML que cuelga del centro de la barra (péndulo, mirada, 14 ánimos y
+accesorios mexicanos); su panel líquido tiene Hoy, Foco, Pendientes, Rachas, Orden (Descargas, con deshacer) y Estilo.
+Entiende frases en español con `mascota.py`; lo demás se lo pasa a Luna. Sin correo (Lalo no lo quiso).
+
 **Fondos (app):** previsualizaciones que se mueven (video de la tarjeta central en Abanico; al pasar el ratón en la clásica).
 
 **Luna (asistente, solo ZBook):** instrucciones de entrenamiento de voz entregadas (instalar con `dist/lalo-luna-prueba.sh`,
