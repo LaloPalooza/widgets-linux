@@ -56,7 +56,7 @@ Item {
                                         + "Q" + (rx + lado * 7) + " " + (ry + (py - ry) * 0.4) + " " + px + " " + py
             x: x0 * c.u; y: y0 * c.u
             transformOrigin: Item.TopLeft
-            rotation: lado * c.a.ondea * (fiesta ? 9 : 3.4) * (n % 2 ? -1 : 1) + c.a.mece * 7
+            rotation: lado * c.a.ondea * (fiesta ? 9 : 3.4) * (n % 2 ? -1 : 1) + c.a.mece * 7 - lado * c.a.cae * 12
             Shape {
                 preferredRendererType: Shape.CurveRenderer
                 transform: Scale { xScale: c.u; yScale: c.u }

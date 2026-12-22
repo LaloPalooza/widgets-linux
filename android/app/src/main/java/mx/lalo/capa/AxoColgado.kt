@@ -14,12 +14,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +39,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -54,8 +56,8 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
@@ -71,50 +73,48 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     val alto = ancho * (104f / 120f)
     val largo = Ajustes.hilo.dp
     val anchoPx = with(d) { ancho.toPx() }; val altoPx = with(d) { alto.toPx() }; val largoPx = with(d) { largo.toPx() }
-    val L = largoPx + altoPx * 0.45f            // del clavo al centro del ajolote
-
-    var angulo by remember { mutableFloatStateOf(0f) }
-    var vel by remember { mutableFloatStateOf(0f) }
-    var arrastrando by remember { mutableStateOf(false) }
-    var raiz by remember { mutableStateOf(Offset.Zero) }      // posición del clavo en la pantalla
-    val bajada = remember { Animatable(0f) }
-    val brinco = remember { Animatable(0f) }
     val alcance = rememberCoroutineScope()
     val arana = Ajustes.mascota == "arana"
-    // «abajo» según el celular: ahí descansa el péndulo
-    val incl = rememberInclinacion(Ajustes.inclinar && !Axo.panelAbierto && !Axo.escondido) { vel += if (Random.nextBoolean()) 5f else -5f; Axo.sentir("mareado", 2200) }
+    val f = remember { Cuerda(Ajustes.hilo).also { it.soltarDesde(3f, 2f) } }      // en dp
+    var cuadro by remember { mutableIntStateOf(0) }           // cambia con cada paso de la física
+    var arrastrando by remember { mutableStateOf(false) }
+    val meta = remember { floatArrayOf(Float.NaN, Float.NaN) }  // a dónde la jala el dedo
+    var raiz by remember { mutableStateOf(Offset.Zero) }      // posición del clavo en la pantalla
+    val bajada = remember { Animatable(0f) }                  // 0 = guardado arriba
+    val trepa = remember { Animatable(1f) }                   // la arañita recoge su hilo
+    val panza = altoPx / d.density * 0.45f                    // de la anilla al centro del cuerpo, dp
+    val incl = rememberInclinacion(Ajustes.inclinar && !Axo.panelAbierto && !Axo.escondido) { f.vx += if (Random.nextBoolean()) 620f else -620f; f.vy -= 260f; Axo.sentir("mareado", 2200) }
     var miradaAzar by remember { mutableStateOf(Offset.Zero) }
     var toques by remember { mutableStateOf(listOf<Long>()) }
     var ultimoToque by remember { mutableLongStateOf(0L) }
 
-    // Se baja al iniciar y se sube cuando su panel está abierto
+    // Se deja caer al iniciar (rebota en su hilo) y se sube cuando su panel está abierto
     LaunchedEffect(Axo.panelAbierto || Axo.escondido) {
-        if (Axo.panelAbierto || Axo.escondido) bajada.animateTo(0f, tween(260))
-        else { delay(150); bajada.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessLow)); vel += 1.2f }
+        if (Axo.panelAbierto || Axo.escondido) bajada.animateTo(0f, tween(240))
+        else { delay(150); f.soltarDesde(if (Random.nextBoolean()) 5f else -5f, 2f); f.vGiro = Random.nextFloat() * 3 - 1.5f; bajada.snapTo(1f) }
     }
-    // Física de péndulo
     LaunchedEffect(Unit) {
-        var antes = 0L
+        var antes = 0L; var calma = 0; var inclAntes = 9f
         while (true) {
-            // quieto: no se piden cuadros hasta que algo lo mueva
-            if (!arrastrando && angulo == incl.floatValue && vel == 0f) { antes = 0L; delay(60); continue }
+            val guardada = bajada.value == 0f
+            // quieta un rato: no se piden cuadros hasta que algo la mueva
+            if (guardada || (calma > 24 && !arrastrando && f.quieta && abs(incl.floatValue - inclAntes) < 0.006f && f.largo == Ajustes.hilo * trepa.value)) { antes = 0L; delay(50); continue }
             withFrameNanos { t ->
-            val dt = if (antes == 0L) 0.016f else ((t - antes) / 1e9f).coerceAtMost(0.05f); antes = t
-            if (!arrastrando) {
-                val amort = if (Ajustes.optimizado) 2.6f else 1.5f
-                val acc = -(2600f / (L / d.density)) * sin(angulo - incl.floatValue) - amort * vel
-                vel += acc * dt; angulo += vel * dt
-                if (abs(angulo - incl.floatValue) < 0.004f && abs(vel) < 0.015f) { angulo = incl.floatValue; vel = 0f }
-            }
+                val dt = if (antes == 0L) 0.016f else (t - antes) / 1e9f; antes = t
+                f.largo = Ajustes.hilo * trepa.value
+                f.avanzar(dt, incl.floatValue, meta[0], meta[1], if (Ajustes.optimizado) 1.6f else 0.75f)
+                calma = if (f.quieta) calma + 1 else 0
+                if (calma > 24) inclAntes = incl.floatValue
+                cuadro++
             }
         }
     }
-    // Brisa: de vez en cuando se mece solo
+    // Brisa: de vez en cuando se mece sola
     LaunchedEffect(Ajustes.columpio) {
-        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (arrastrando) continue
+        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (arrastrando || bajada.value < 1f) continue
             // la arañita a veces trepa por su hilo y vuelve a bajar
-            if (Ajustes.mascota == "arana" && Random.nextFloat() < 0.4f && Axo.animo == "normal") { brinco.animateTo(1.6f, tween(700)); delay(500); brinco.animateTo(0f, spring(0.5f, Spring.StiffnessLow)) }
-            else vel += (Random.nextFloat() - 0.5f) * 0.5f }
+            if (Ajustes.mascota == "arana" && Random.nextFloat() < 0.4f && Axo.animo == "normal") { trepa.animateTo(0.35f, tween(900)); delay(500); trepa.animateTo(1f, tween(260)) }
+            else f.viento = (if (Random.nextBoolean()) 1 else -1) * (140f + Random.nextFloat() * 260f) }
     }
     // Mirada al azar si no hay dedo
     LaunchedEffect(Unit) {
@@ -123,13 +123,14 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     }
     val animo = Axo.animo
     LaunchedEffect(animo) {
-        if (animo == "festeja") repeat(4) { brinco.animateTo(1f, tween(140)); brinco.animateTo(0f, tween(180)) }
+        if (animo == "festeja") repeat(4) { f.vy = -330f; f.vGiro += if (it % 2 == 0) 5f else -5f; delay(420) }
+        else if (animo == "sorpresa") f.vy = -220f
     }
 
-    // centro del ajolote en pantalla (para mirar al dedo y para saber si lo tocaste)
-    val centro = raiz + Offset(sin(angulo) * L, cos(angulo) * L * bajada.value)
+    // centro del cuerpo respecto al clavo, en px
+    fun centro() = Offset(f.x + sin(f.giro) * panza, f.y + cos(f.giro) * panza) * d.density
     val mirada = if (Ajustes.seguirDedo && dedo != null)
-        ((dedo - centro) / 260f).let { Offset(it.x.coerceIn(-1f, 1f), it.y.coerceIn(-1f, 1f)) } else miradaAzar
+        ((dedo - raiz - centro()) / 260f).let { Offset(it.x.coerceIn(-1f, 1f), it.y.coerceIn(-1f, 1f)) } else miradaAzar
 
     fun tocar() {
         val ahora = System.currentTimeMillis()
@@ -137,7 +138,7 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         if (animo == "dormido") Axo.sentir("sorpresa", 2500)
         when {
             toques.size >= 5 -> { Axo.sentir("enojado", 3000); Axo.decirGlobo("¡Ya, ya!", 2500); toques = emptyList() }
-            ahora - ultimoToque < 320 -> { Axo.sentir("enamorado", 3000); vel += 1.5f }
+            ahora - ultimoToque < 320 -> { Axo.sentir("enamorado", 3000); f.vy = -300f; f.vGiro += 4f }
             else -> alcance.launch { delay(330); if (System.currentTimeMillis() - ultimoToque >= 320 && toques.size < 5) alAbrir() }
         }
         ultimoToque = ahora
@@ -145,53 +146,60 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
 
     Box(Modifier.width(ancho * 1.5f).height(largo + alto + 4.dp)
         .onGloballyPositioned { raiz = it.positionInRoot() + Offset(it.size.width / 2f, 0f) }
-        .pointerInput(L) {
+        .pointerInput(panza) {
             awaitEachGesture {
                 val abajo = awaitFirstDown(requireUnconsumed = false)
                 val piv = Offset(size.width / 2f, 0f)
-                val c = piv + Offset(sin(angulo) * L, cos(angulo) * L * bajada.value)
+                val c = piv + centro()
                 if (hypot(abajo.position.x - c.x, abajo.position.y - c.y) > anchoPx * 0.75f || bajada.value < 0.5f) return@awaitEachGesture
                 abajo.consume()
-                var movio = false; var ultimo = abajo.position; var tUlt = abajo.uptimeMillis; var vAng = 0f
+                var movio = false; val agarre = abajo.position - piv - Offset(f.x, f.y) * d.density
                 while (true) {
                     val ev = awaitPointerEvent(); val ch = ev.changes.firstOrNull() ?: break
                     if (!ch.pressed) break
                     if (!movio && (ch.position - abajo.position).getDistance() > 12f) { movio = true; arrastrando = true }
                     if (movio) {
-                        val p = ch.position - piv
-                        val nuevo = atan2(p.x, p.y.coerceAtLeast(1f)).coerceIn(-1.4f, 1.4f)
-                        val dt = ((ch.uptimeMillis - tUlt) / 1000f).coerceAtLeast(0.001f)
-                        vAng = (nuevo - angulo) / dt; angulo = nuevo; tUlt = ch.uptimeMillis; ultimo = ch.position
-                        ch.consume()
+                        // el hilo es elástico: da de sí cada vez menos entre más lo jalas
+                        val p = (ch.position - piv - agarre) / d.density; val r = hypot(p.x, p.y).coerceAtLeast(1f)
+                        val tope = if (r > f.largo) f.largo + 170f * (1 - exp(-(r - f.largo) / 170f)) else r
+                        meta[0] = p.x / r * tope; meta[1] = p.y / r * tope
                     }
-                    if (ch.positionChange() != Offset.Zero) ch.consume()
+                    if (movio || ch.positionChange() != Offset.Zero) ch.consume()
                 }
                 if (movio) {
-                    arrastrando = false; vel = vAng.coerceIn(-8f, 8f)
-                    if (abs(angulo) > 0.7f || abs(vel) > 6f) { Axo.sentir("mareado", 2500) }
-                } else tocar()
+                    val jalon = hypot(f.x, f.y) / f.largo.coerceAtLeast(1f)
+                    arrastrando = false; meta[0] = Float.NaN; meta[1] = Float.NaN
+                    if (hypot(f.vx, f.vy) > 650f || jalon > 2.4f) Axo.sentir("mareado", 2500)
+                } else { f.vGiro += if (abajo.position.x < c.x) 3f else -3f; tocar() }
             }
         }) {
-        // Cadena + ajolote (gira alrededor del clavo)
-        Column(Modifier.align(Alignment.TopCenter)
-            .graphicsLayer {
-                alpha = bajada.value.coerceIn(0f, 1f)
-                rotationZ = -Math.toDegrees(angulo.toDouble()).toFloat()
-                transformOrigin = TransformOrigin(0.5f, 0f)
-                translationY = -(largoPx + altoPx + 40.dp.toPx()) * (1 - bajada.value) - brinco.value * 10.dp.toPx()
-            }, horizontalAlignment = Alignment.CenterHorizontally) {
-            val col = Axo.colores()
-            Canvas(Modifier.size(8.dp, largo + 2.dp)) {
-                val x = size.width / 2
-                if (arana) {          // hilo de telaraña
-                    drawLine(Color.Black.copy(alpha = 0.25f), Offset(x + 1f, 0f), Offset(x + 1f, size.height), 2.4.dp.toPx())
-                    drawLine(Color.White.copy(alpha = 0.95f), Offset(x, 0f), Offset(x, size.height), 1.4.dp.toPx())
-                } else if (Ajustes.tipoHilo == "cadena") {
-                    var y = 2f; val paso = 7.dp.toPx()
-                    while (y < size.height) { drawCircle(col.branquias.oscuro(1.25f), 2.2.dp.toPx(), Offset(x, y)); y += paso }
-                } else drawLine(col.ojos.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 1.6.dp.toPx(), StrokeCap.Round)
+        val col = Axo.colores()
+        val sube = { -(largoPx + altoPx + 60.dp.toPx(d.density)) * (1 - bajada.value) }
+        // Hilo: sigue los puntos de la cuerda, así que se curva cuando se afloja
+        Canvas(Modifier.fillMaxSize().graphicsLayer { translationY = sube(); alpha = bajada.value.coerceIn(0f, 1f) }) {
+            @Suppress("UNUSED_EXPRESSION") cuadro
+            val m = size.width / 2; val n = Cuerda.PUNTOS
+            fun p(i: Int) = Offset(m + f.hiloX[i] * density, f.hiloY[i] * density)
+            if (!arana && Ajustes.tipoHilo == "cadena") {
+                val paso = 7.dp.toPx(); var falta = 0f
+                for (i in 0 until n - 1) { val a = p(i); val b = p(i + 1); val l = (b - a).getDistance().coerceAtLeast(0.01f)
+                    while (falta < l) { drawCircle(col.branquias.oscuro(1.25f), 2.2.dp.toPx(), a + (b - a) * (falta / l)); falta += paso }; falta -= l }
+            } else {
+                val r = Path().apply { moveTo(p(0).x, p(0).y); for (i in 1 until n - 1) { val a = p(i); val b = (a + p(i + 1)) / 2f; quadraticTo(a.x, a.y, b.x, b.y) }; lineTo(p(n - 1).x, p(n - 1).y) }
+                if (arana) { translate(1f, 1f) { drawPath(r, Color.Black.copy(alpha = 0.25f), style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round)) }
+                    drawPath(r, Color.White.copy(alpha = 0.95f), style = Stroke(1.4.dp.toPx(), cap = StrokeCap.Round)) }
+                else drawPath(r, col.ojos.copy(alpha = 0.55f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
             }
-            Mascota(Modifier.size(ancho, alto).offset(y = (-2).dp), animo, Axo.accesorio, mirada, col, mece = { (vel * 0.22f).coerceIn(-1f, 1f) })
         }
+        Mascota(Modifier.align(Alignment.TopCenter).size(ancho, alto).graphicsLayer {
+            @Suppress("UNUSED_EXPRESSION") cuadro
+            alpha = bajada.value.coerceIn(0f, 1f)
+            transformOrigin = TransformOrigin(0.5f, 0.03f)
+            translationX = f.x * density; translationY = (f.y - 2f) * density + sube()
+            rotationZ = -Math.toDegrees(f.giro.toDouble()).toFloat()
+            scaleX = 1f - f.estira * 0.8f; scaleY = 1f + f.estira
+        }, animo, Axo.accesorio, mirada, col, mece = { cuadro; f.mece }, cae = { f.cae })
     }
 }
+
+private fun androidx.compose.ui.unit.Dp.toPx(densidad: Float) = value * densidad

@@ -833,3 +833,22 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - `prueba_instalador.py`: OK, 728 combinaciones.
 - **Sin probar**: la laptop, Hyprland (seguir el mouse con la mirada) y ver a la arañita trepar por su hilo.
 - Evidencias: `pruebas-nube/mascota-v2/`.
+
+## Dock derecho, tablero, física, carpetas y multitarea (22 dic 2026)
+**Android (emulador Android 9), APK 0.6.** Pruebas unitarias OK (física, rejilla, entender).
+- Por `adb`: ordenar dentro de una carpeta y sacar un icono al inicio; lengua de Memoria, Volumen y Foco; panel de herramientas;
+  página Sistema; Recientes; elegir pareja y abrirla en pantalla dividida desde la lista guardada; jalar y lanzar el ajolote.
+- Corregido: al dividir, el orden salía mal si la app tardaba en abrir (ahora espera a que esté al frente).
+- **Sin probar**: el Honor 400 y MagicOS (gestos, dividir, ajustes restringidos), Android 12L+, ordenar las herramientas
+  arrastrando, dividir sin el servicio, bloquear y capturar, y «subir y sostener» para Recientes: el emulador dibuja por software
+  (600-750 ms por cuadro, igual con la 0.5) y toma cualquier deslizamiento como toque largo. La fluidez se mide en el celular.
+
+**Linux (contenedor con sway).** `prueba_instalador.py` OK, 864 combinaciones.
+- Ejecutado: dock en modo optimizado y normal, lenguas de Procesador, Memoria, Volumen, Foco, Música y Red, modo Fijo, ordenar arrastrando (se guarda),
+  esconderse y asomarse, panel de Sistema nuevo, jalar y lanzar arañita y ajolote.
+- Corregido: el panel de Sistema no tenía vidrio en modo optimizado; texto secundario ilegible en tema claro; en modo Fijo
+  el dock recortaba la barra de arriba.
+- «Esconderse con ventanas» se forzó en la copia de prueba: sway no informa las ventanas a Quickshell como Hyprland.
+- **Sin probar**: la laptop, Hyprland, batería, temperatura y brillo (no hay en el contenedor), Pendientes y los
+  botones de captura, bloquear y apagar.
+- Evidencias: `pruebas-nube/tablero/`.

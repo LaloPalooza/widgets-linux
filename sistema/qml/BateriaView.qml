@@ -29,7 +29,7 @@ RowLayout {
         visible: !root.battery
         Layout.alignment: Qt.AlignHCenter
         text: "Sin batería detectada"
-        color: Appearance.colors.colSubtext
+        color: Cristal.suave
     }
 
     Item {
@@ -139,7 +139,7 @@ RowLayout {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.states[root.battery?.status] ?? "—"
                 font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
+                color: Cristal.suave
             }
         }
     }
@@ -160,15 +160,16 @@ RowLayout {
                 readonly property var b: root.battery ?? ({})
                 Layout.fillWidth: true
                 implicitHeight: 52
-                radius: Appearance.rounding.normal
-                color: Appearance.colors.colSecondaryContainer
+                radius: 18
+                color: Cristal.tono(Cristal.texto, 0.055)
+                border { width: 1; color: Cristal.tono(Cristal.texto, 0.07) }
 
                 Column {
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                     StyledText {
                         text: ["Salud", "Ciclos", root.charging ? "Para llenarse" : "Restante", "Potencia"][card.index]
                         font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Appearance.colors.colSubtext
+                        color: Cristal.suave
                     }
                     StyledText {
                         font.pixelSize: Appearance.font.pixelSize.small
@@ -176,7 +177,7 @@ RowLayout {
                             : card.index === 1 ? (card.b.cycles > 0 ? card.b.cycles : "—")
                             : card.index === 2 ? (card.b.hours != null ? root.duration(card.b.hours) : "—")
                             : (card.b.watts != null ? card.b.watts + " W" : "—")
-                        color: Appearance.colors.colOnSecondaryContainer
+                        color: Appearance.colors.colOnLayer0
                     }
                 }
             }

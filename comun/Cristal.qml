@@ -67,4 +67,5 @@ Singleton {
             property real desenfoque: 0.4
         }
     }
+    readonly property color suave: tono(texto, 0.72)   // texto secundario que sí se lee sobre el vidrio
 }

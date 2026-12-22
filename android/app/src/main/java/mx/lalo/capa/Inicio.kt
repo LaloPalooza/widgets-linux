@@ -17,20 +17,18 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
@@ -93,6 +91,8 @@ class EstadoInicio(val pager: PagerState) {
     /** Modo acomodar: se arrastra con solo pasar el dedo, sin mantener presionado. */
     var acomodar by mutableStateOf(false)
     var estirando by mutableStateOf(false)
+    /** Al sacar una app de su carpeta arrastrándola: el escritorio ya sin ella adentro. */
+    var base by mutableStateOf<Estado?>(null)
     fun lugar(c: Cosa): Rect {
         val i = vista.dock.indexOfFirst { it.id == c.id }
         if (i >= 0) { val an = dock.width / vista.dock.size; return Rect(dock.left + i * an, dock.top, dock.left + (i + 1) * an, dock.bottom) }
@@ -113,7 +113,7 @@ class EstadoInicio(val pager: PagerState) {
 
     /** Resultado de soltar en ese punto (null = no se puede) y si ahí se juntarían en carpeta. Lo usan la vista previa y el soltar. */
     fun resultado(a: Arrastre): Pair<Estado?, Boolean> {
-        val e = Escritorio.estado; val p = a.pos
+        val e = base ?: Escritorio.estado; val p = a.pos
         if (dock.inflate(24f).contains(p) || (p.y > dock.top && dock.height > 0)) {
             val f = ((p.x - dock.left) / dock.width).coerceIn(0f, 0.999f)
             val k = f * e.dock.size; val encima = e.dock.getOrNull(k.toInt())
@@ -131,8 +131,10 @@ class EstadoInicio(val pager: PagerState) {
 
     fun soltar(a: Arrastre) {
         previa = null
-        if (a.pos.y < rejilla.top - 6) { Escritorio.quitar(a.cosa); return }
+        val b = base
+        if (a.pos.y < rejilla.top - 6) { base = null; if (b != null) Escritorio.poner(Escritorio.limpiar(b), "Quitado de la carpeta (la app sigue instalada)", true) else Escritorio.quitar(a.cosa); return }
         val nuevo = resultado(a).first
+        base = null
         if (nuevo == null) Escritorio.avisar(if (a.pos.y > dock.top && a.cosa.esWidget) "Los widgets no caben en la barra de abajo" else "Aquí ya no cabe")
         else if (nuevo != Escritorio.estado) Escritorio.poner(Escritorio.limpiar(nuevo))
     }
@@ -200,14 +202,14 @@ fun Franja(modifier: Modifier, hueco: Dp, alAxo: () -> Unit) {
 fun hora(n: LocalDateTime) = if (Ajustes.formato24) "%02d:%02d".format(n.hour, n.minute) else "%d:%02d %s".format((n.hour + 11) % 12 + 1, n.minute, if (n.hour < 12) "a. m." else "p. m.")
 
 @Composable
-fun Paginas(st: EstadoInicio, arriba: Dp, activo: Boolean, abrirCarpeta: (Long) -> Unit, abrir: (String) -> Unit, modifier: Modifier) {
+fun Paginas(st: EstadoInicio, arriba: Dp, derecha: Dp, activo: Boolean, abrirCarpeta: (Long) -> Unit, abrir: (String) -> Unit, modifier: Modifier) {
     val e = st.vista
     val d = LocalDensity.current
     HorizontalPager(st.pager, modifier.onGloballyPositioned { val r = it.boundsInRoot(); with(d) {
-        st.rejilla = Rect(r.left + 8.dp.toPx(), r.top + arriba.toPx(), r.right - 8.dp.toPx(), r.bottom) } },
+        st.rejilla = Rect(r.left + 8.dp.toPx(), r.top + arriba.toPx(), r.right - (8.dp + derecha).toPx(), r.bottom) } },
         beyondViewportPageCount = 1, userScrollEnabled = activo && st.arrastre == null, key = { it }) { p ->
         if (p == 0) PaginaSistema(Modifier.fillMaxSize())
-        else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = arriba)) {
+        else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp + derecha, top = arriba)) {
             val cw = maxWidth / Rejilla.COLS; val ch = maxHeight / Rejilla.FILAS
             val a = st.arrastre
             // dónde va a caer
@@ -366,6 +368,11 @@ private fun WidgetAxo() = Column(Modifier.fillMaxSize().padding(horizontal = 16.
     l.take(4).forEach { (i, t) -> Row(verticalAlignment = Alignment.CenterVertically) { Icon(i, null, Modifier.size(16.dp), tint = c.primary); Spacer(Modifier.width(8.dp)); Text(t, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
 }
 
+/** Botoncito de vidrio a los lados de los puntos. */
+@Composable
+fun Redondo(icono: ImageVector, desc: String, modifier: Modifier, alTocar: () -> Unit) = Box(modifier.size(40.dp, 32.dp).vidrio(CircleShape, borde = false).clickable(onClick = alTocar), contentAlignment = Alignment.Center) {
+    Icon(icono, desc, Modifier.size(17.dp), tint = MaterialTheme.colorScheme.onSurface) }
+
 /** Puntos de página: el primero es Sistema. */
 @Composable
 fun Puntos(st: EstadoInicio, ir: (Int) -> Unit) = Row(Modifier.fillMaxWidth().height(22.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -491,9 +498,8 @@ fun BarraAcomodar(st: EstadoInicio, modifier: Modifier) = Row(modifier.clip(Circ
 }
 
 /** Carpeta abierta: nombre editable, sus apps y agregar más. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun VistaCarpeta(id: Long, cerrar: () -> Unit) {
+fun VistaCarpeta(st: EstadoInicio, id: Long, cerrar: () -> Unit) {
     val c = Escritorio.estado.todas.find { it.id == id } ?: run { LaunchedEffect(Unit) { cerrar() }; return }
     val ctx = LocalContext.current; val col = MaterialTheme.colorScheme
     var nombre by remember(id) { mutableStateOf(c.nombre) }
@@ -508,16 +514,85 @@ fun VistaCarpeta(id: Long, cerrar: () -> Unit) {
         if (agregando) LazyColumn(Modifier.heightIn(max = 440.dp)) { items(Apps.lista, key = { it.clave }) { a ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { Escritorio.alternarEnCarpeta(id, a.clave) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(a.icono, null, Modifier.size(36.dp)); Spacer(Modifier.width(12.dp)); Text(a.nombre, Modifier.weight(1f), fontSize = 14.sp); Checkbox(a.clave in c.apps, { Escritorio.alternarEnCarpeta(id, a.clave) }) } } }
-        else LazyVerticalGrid(GridCells.Fixed(4), Modifier.heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(c.apps.mapNotNull { Apps.de(it) }, key = { it.clave }) { a ->
-                var menu by remember { mutableStateOf(false) }
-                Box { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).combinedClickable(onLongClick = { menu = true }) { Apps.abrir(ctx, a); cerrar() }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box { Image(a.icono, null, Modifier.size(54.dp)); (Globitos.cuenta[a.paquete] ?: 0).let { if (it > 0) Globito(it, Modifier.align(Alignment.TopEnd).offset(5.dp, (-4).dp)) } }
-                    Text(a.nombre, Modifier.padding(top = 4.dp), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                    androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
-                        androidx.compose.material3.DropdownMenuItem({ Text("Sacar de la carpeta") }, { menu = false; Escritorio.sacarDeCarpeta(id, a.clave) })
-                        androidx.compose.material3.DropdownMenuItem({ Text("Información") }, { menu = false; Apps.info(ctx, a) }) } }
-            } }
+        else AppsDeCarpeta(st, c, cerrar)
+    }
+}
+
+/** Las apps de la carpeta: mantén presionado y arrastra para cambiar el orden; si sales de la carpeta, la app se va al inicio. */
+@Composable
+private fun AppsDeCarpeta(st: EstadoInicio, c: Cosa, cerrar: () -> Unit) {
+    val ctx = LocalContext.current; val col = MaterialTheme.colorScheme; val haptico = LocalHapticFeedback.current
+    val alDia by rememberUpdatedState(c); val cierra by rememberUpdatedState(cerrar)
+    var orden by remember(c.id) { mutableStateOf<List<String>?>(null) }      // solo mientras arrastras
+    var llevo by remember(c.id) { mutableStateOf<String?>(null) }
+    var dedo by remember { mutableStateOf(Offset.Zero) }                      // dentro del marco
+    var menu by remember(c.id) { mutableStateOf<String?>(null) }
+    var marco by remember { mutableStateOf(Rect.Zero) }
+    val rueda = rememberScrollState()
+    val apps = (orden ?: c.apps).mapNotNull { Apps.de(it) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val an = maxWidth / 4; val al = 92.dp; val d = LocalDensity.current
+        val anPx = with(d) { an.toPx() }; val alPx = with(d) { al.toPx() }
+        fun lugar(p: Offset, n: Int) = (((p.y + rueda.value) / alPx).toInt().coerceAtLeast(0) * 4 + (p.x / anPx).toInt().coerceIn(0, 3)).coerceIn(0, (n - 1).coerceAtLeast(0))
+        // cerca de la orilla de arriba o de abajo, la lista corre sola
+        LaunchedEffect(llevo) { while (llevo != null && st.base == null) { val m = with(d) { 36.dp.toPx() }
+            if (dedo.y < m) rueda.scrollBy(-14f) else if (dedo.y > marco.height - m) rueda.scrollBy(14f); delay(16) } }
+        Box(Modifier.fillMaxWidth().heightIn(max = 460.dp).onGloballyPositioned { marco = it.boundsInRoot() }
+            .pointerInput(c.id, anPx) {
+                awaitEachGesture {
+                    val abajo = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    val vis = alDia.apps.filter { Apps.de(it) != null }
+                    val k = ((abajo.position.y + rueda.value) / alPx).toInt() * 4 + (abajo.position.x / anPx).toInt().coerceIn(0, 3)
+                    val clave = vis.getOrNull(k) ?: return@awaitEachGesture
+                    var tarde: androidx.compose.ui.input.pointer.PointerInputChange? = null
+                    val soltoAntes = withTimeoutOrNull(300L) {
+                        while (true) {
+                            val ev = awaitPointerEvent(PointerEventPass.Initial)
+                            if (ev.changes.size == 1 && ev.changes[0].uptimeMillis - abajo.uptimeMillis >= 300L) { tarde = ev.changes[0]; tarde!!.consume(); return@withTimeoutOrNull null }
+                            if (ev.changes.size > 1 || ev.changes.none { it.pressed } || ev.changes.any { (it.position - abajo.position).getDistance() > viewConfiguration.touchSlop }) break
+                        }
+                        true
+                    }
+                    if (soltoAntes != null) return@awaitEachGesture
+                    haptico.performHapticFeedback(HapticFeedbackType.LongPress)
+                    var movio = false; var l = vis; dedo = abajo.position
+                    while (tarde?.pressed != false) {
+                        val ev = awaitPointerEvent(PointerEventPass.Initial); ev.changes.forEach { it.consume() }
+                        val ch = ev.changes.firstOrNull { it.id == abajo.id } ?: break
+                        dedo = ch.position
+                        if (!movio && (dedo - abajo.position).getDistance() > viewConfiguration.touchSlop) { movio = true; llevo = clave; orden = l }
+                        if (movio) {
+                            val raiz = marco.topLeft + dedo
+                            // al salir de la carpeta sigue el arrastre normal del inicio: páginas, dock y otras carpetas incluidas
+                            if (st.base == null && !marco.inflate(44.dp.toPx()).contains(raiz)) st.base = Escritorio.estado.cambiar(alDia.id) { it.copy(apps = it.apps - clave) }
+                            if (st.base != null) st.arrastre = Arrastre(Cosa(Escritorio.estado.idNuevo, "app", clave), raiz)
+                            else { val n = Rejilla.mover(l, clave, lugar(dedo, l.size)); if (n != l) { l = n; orden = n; haptico.performHapticFeedback(HapticFeedbackType.TextHandleMove) } }
+                        }
+                        if (!ch.pressed) break
+                    }
+                    val a = st.arrastre; st.arrastre = null
+                    when {
+                        a != null -> { st.soltar(a); cierra() }
+                        movio -> if (l != vis) Escritorio.ordenarCarpeta(alDia.id, l)
+                        else -> menu = clave
+                    }
+                    llevo = null; orden = null
+                }
+            }.verticalScroll(rueda)) {
+            Box(Modifier.fillMaxWidth().height(al * ((apps.size + 3) / 4))) { apps.forEachIndexed { i, a -> key(a.clave) {
+                val res = spring<Dp>(0.75f, 420f); val mio = llevo == a.clave
+                val x by animateDpAsState(an * (i % 4), res, label = "x"); val y by animateDpAsState(al * (i / 4), res, label = "y")
+                val crece by animateFloatAsState(if (mio) 1.14f else 1f, spring(0.6f, 500f), label = "c")
+                Box(Modifier.zIndex(if (mio) 1f else 0f).offset {
+                    if (mio) IntOffset((dedo.x - anPx / 2).toInt(), (dedo.y + rueda.value - 35.dp.toPx()).toInt()) else IntOffset(x.roundToPx(), y.roundToPx()) }.size(an, al).graphicsLayer { scaleX = crece; scaleY = crece }) {
+                    Column(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).clickable { Apps.abrir(ctx, a); cerrar() }.padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box { Image(a.icono, null, Modifier.size(54.dp)); (Globitos.cuenta[a.paquete] ?: 0).let { if (it > 0) Globito(it, Modifier.align(Alignment.TopEnd).offset(5.dp, (-4).dp)) } }
+                        Text(a.nombre, Modifier.padding(top = 5.dp, start = 3.dp, end = 3.dp), fontSize = 12.sp, lineHeight = 14.sp, color = col.onSurface.copy(alpha = if (mio) 0f else 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    androidx.compose.material3.DropdownMenu(menu == a.clave, { menu = null }) {
+                        androidx.compose.material3.DropdownMenuItem({ Text("Sacar de la carpeta") }, { menu = null; Escritorio.sacarDeCarpeta(c.id, a.clave) })
+                        androidx.compose.material3.DropdownMenuItem({ Text("Información") }, { menu = null; Apps.info(ctx, a) }) } }
+            } } }
+        }
     }
 }
 
@@ -529,6 +604,7 @@ fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier
     Opcion(Icons.Rounded.CreateNewFolder, "Acomodar por secciones lo que falta") { abrir(null); Escritorio.completarSecciones() }
     Opcion(Icons.Rounded.Add, "Página nueva") { abrir(null); Escritorio.paginaNueva() }
     if (Escritorio.estado.paginas.size > 1 && Escritorio.estado.paginas.getOrNull(st.pagina)?.isEmpty() == true) Opcion(Icons.Rounded.DeleteOutline, "Quitar esta página vacía") { abrir(null); Escritorio.quitarPagina(st.pagina) }
+    Opcion(Icons.Rounded.Tune, if (Ajustes.lateralVer) "Herramientas del dock derecho" else "Mostrar el dock derecho") { Ajustes.lateralVer = true; abrir("lateral") }
     Opcion(Icons.Rounded.Pets, "Elegir mascota") { Axo.pestana = "estilo"; abrir("axo") }
     Opcion(Icons.Rounded.Wallpaper, "Fondos de pantalla") { abrir("fondos") }
     Opcion(Icons.Rounded.Settings, "Ajustes de la capa") { abrir("ajustes") }

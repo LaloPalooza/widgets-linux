@@ -205,6 +205,12 @@ def familia_fotos(text):
     return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: FotosEscritorio {} }"])
 
 
+def familia_lateral(text):
+    """Dock de herramientas en la orilla derecha."""
+    text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.lateral"], before=False)
+    return _insert(text, FAMILIA_FONDO, ["PanelLoader { component: Lateral {} }"])
+
+
 def familia_mascota(text):
     """Ajolote que cuelga bajo el centro de la barra (su panel gotea desde la barra)."""
     text = _insert(text, FAMILIA_IMPORT, ["import qs.modules.ii.mascota"], before=False)
@@ -456,6 +462,7 @@ MODULOS = {
                    "hypr/custom/rules.lua": reglas_pozol},
     "spotify": {_II + "bar/BarContent.qml": barra_spotify, "hypr/custom/keybinds.lua": spotify_atajo},
     "mascota": {_FAMILIA: familia_mascota},
+    "lateral": {_FAMILIA: familia_lateral},
     "iconos": {},           # solo cambia el tema de iconos (instalar.py)
     "chrome": {},           # solo copia chrome-flags.conf; Chrome se instala con paru
 }

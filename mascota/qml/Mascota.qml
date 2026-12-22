@@ -12,7 +12,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// La mascota (arañita o ajolote) cuelga de un hilo bajo el centro de la barra. Se columpia (física de péndulo), te sigue con la
+// La mascota (arañita o ajolote) cuelga de un hilo bajo el centro de la barra. Se columpia (física en Cuerda.qml: hilo elástico, cuerpo con inercia), te sigue con la
 // mirada y al pasar el mouse (o con clic) gotea su panel desde la barra y el ajolote se sube a él.
 PanelWindow {
     id: win
@@ -44,51 +44,50 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     anchors { top: !Config.options.bar.bottom; bottom: Config.options.bar.bottom; left: true; right: true }
     margins { top: Config.options.bar.bottom ? 0 : edge; bottom: 0 }
-    implicitHeight: largoHilo + altoAxo + 140
+    implicitHeight: largoHilo + altoAxo + 200
     mask: Region {
         item: zona
         Region { item: globo.visible ? globo : null }
     }
 
-    // ---------- péndulo ----------
-    property real angulo: 0            // radianes
-    property real vel: 0
+    // ---------- física (Cuerda.qml) ----------
     property real bajada: 0            // 0 = guardado arriba (panel abierto), 1 = colgando
+    property real trepa: 1             // la arañita recoge su hilo
     property bool arrastrando: false
-    readonly property real largo: (largoHilo + altoAxo * 0.45) * bajada
-    readonly property real amort: Modo.optimizado ? 2.6 : 1.5
+    property real metaX: NaN           // a dónde la jala el mouse
+    property real metaY: NaN
+    readonly property real panza: altoAxo * 0.45      // de la anilla al centro del cuerpo
+    readonly property real subida: -(largoHilo + altoAxo + 40) * (1 - bajada)
 
-    FrameAnimation {
-        running: win.visible && (win.arrastrando || Math.abs(win.angulo) > 0.003 || Math.abs(win.vel) > 0.003)
-        onTriggered: {
-            if (win.arrastrando) return
-            const dt = Math.min(0.05, frameTime)
-            const L = Math.max(60, win.largo)
-            const acc = -(2600 / L) * Math.sin(win.angulo) - win.amort * win.vel
-            win.vel += acc * dt
-            win.angulo = Math.max(-1.2, Math.min(1.2, win.angulo + win.vel * dt))
-            if (Math.abs(win.angulo) <= 0.003 && Math.abs(win.vel) <= 0.003) { win.angulo = 0; win.vel = 0 }
-        }
+    Cuerda {
+        id: cuerda
+        largo: win.largoHilo * win.trepa
+        aire: Modo.optimizado ? 1.6 : 0.75
+        onLargoChanged: despertar()
     }
-    function empujar(v) { if (a.columpio !== false) vel += v }
+    FrameAnimation {                   // quieta: no se calcula nada
+        running: win.visible && win.bajada > 0 && (win.arrastrando || !cuerda.quieta)
+        onTriggered: cuerda.avanzar(frameTime, win.metaX, win.metaY)
+    }
+    function empujar(v) { if (a.columpio !== false) cuerda.empujar(v * 420, 0, v * 2) }
     Timer {                                  // brisa: de vez en cuando se mece solo
         interval: 9000 + Math.random() * 7000
         running: win.visible && !Modo.optimizado && win.a.columpio !== false && !win.open && MascotaState.animo !== "dormido"
         repeat: true
-        onTriggered: { interval = 9000 + Math.random() * 7000; win.empujar((Math.random() - 0.5) * 0.5) }
+        onTriggered: { interval = 9000 + Math.random() * 7000; cuerda.soplar((Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 260)) }
     }
-    NumberAnimation {
+    SequentialAnimation {                   // se deja caer y rebota en su hilo
         id: bajar
-        target: win; property: "bajada"; to: 1; duration: 900; easing.type: Easing.OutBack; easing.overshoot: 1.6
-        onStarted: win.empujar((Math.random() > 0.5 ? 1 : -1) * 0.9)
+        PauseAnimation { duration: 120 }
+        ScriptAction { script: { subir.stop(); cuerda.soltarDesde(Math.random() < 0.5 ? -5 : 5, 2); win.bajada = 1 } }
     }
     NumberAnimation { id: subir; target: win; property: "bajada"; to: 0; duration: 260; easing.type: Easing.InCubic }
     // La arañita a veces trepa un poco por su hilo y vuelve a bajar
     SequentialAnimation {
         id: trepar
-        NumberAnimation { target: win; property: "bajada"; to: 0.62; duration: 1100; easing.type: Easing.InOutSine }
+        NumberAnimation { target: win; property: "trepa"; to: 0.4; duration: 1100; easing.type: Easing.InOutSine }
         PauseAnimation { duration: 700 }
-        NumberAnimation { target: win; property: "bajada"; to: 1; duration: 1300; easing.type: Easing.OutBack }
+        NumberAnimation { target: win; property: "trepa"; to: 1; duration: 260; easing.type: Easing.InQuad }
     }
     Timer {
         interval: 38000 + Math.random() * 30000
@@ -103,25 +102,24 @@ PanelWindow {
                             url: Qt.resolvedUrl("MascotaAjustes.qml"), orden: 28 })
     }
 
-    // salto al festejar
-    property real salto: 0
+    // saltos al festejar
     SequentialAnimation {
         id: brinco
-        loops: 2
-        NumberAnimation { target: win; property: "salto"; to: -18; duration: 180; easing.type: Easing.OutQuad }
-        NumberAnimation { target: win; property: "salto"; to: 0; duration: 220; easing.type: Easing.OutBounce }
+        loops: 4
+        ScriptAction { script: cuerda.empujar(0, -330, Math.random() < 0.5 ? -5 : 5) }
+        PauseAnimation { duration: 420 }
     }
     Connections {
         target: MascotaState
         function onAnimoChanged() {
             if (MascotaState.animo === "festeja") brinco.restart()
-            else if (MascotaState.animo === "sorpresa") win.empujar(0.7)
+            else if (MascotaState.animo === "sorpresa") cuerda.empujar(0, -220, 3)
         }
     }
 
     // Centro del ajolote en la ventana
-    readonly property real cx: width / 2 + Math.sin(angulo) * largo
-    readonly property real cy: Math.cos(angulo) * largo + salto
+    readonly property real cx: width / 2 + cuerda.x + Math.sin(cuerda.giro) * panza
+    readonly property real cy: cuerda.y + Math.cos(cuerda.giro) * panza + subida
 
     // ---------- mirada ----------
     property point mirada: Qt.point(0, 0)
@@ -173,59 +171,70 @@ PanelWindow {
 
     Item {
         id: pivote
-        x: win.width / 2; y: 0
-        rotation: -win.angulo * 180 / Math.PI             // en QML girar en positivo lleva lo de abajo a la izquierda
+        x: win.width / 2; y: win.subida
         opacity: Math.min(1, win.bajada * 1.6)
 
-        // hilo: cadenita de bolitas o hilo liso
+        // hilo: cadenita de bolitas o hilo liso; sigue los puntos de la cuerda, así que se curva cuando se afloja
         Shape {
             visible: MascotaState.tipoHilo === "hilo"
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: Qt.rgba(Appearance.colors.colOnLayer0.r, Appearance.colors.colOnLayer0.g, Appearance.colors.colOnLayer0.b, 0.55)
                 strokeWidth: 1.6
-                startX: 0; startY: 0
-                PathLine { x: 0; y: win.largoHilo * win.bajada + 4 }
+                fillColor: "transparent"
+                joinStyle: ShapePath.RoundJoin
+                PathPolyline { path: MascotaState.tipoHilo === "hilo" ? cuerda.hilo.map(p => Qt.point(p[0], p[1])) : [] }
             }
         }
         Repeater {
-            model: MascotaState.tipoHilo === "cadena" ? Math.max(0, Math.floor(win.largoHilo * win.bajada / 7)) : 0
+            id: bolitas
+            readonly property int cuantas: MascotaState.tipoHilo === "cadena" ? Math.max(2, Math.floor(win.largoHilo / 7)) : 0
+            model: cuantas
             delegate: Rectangle {
                 required property int index
-                x: -2.2; y: index * 7
+                readonly property real t: index / bolitas.cuantas * 8
+                readonly property var p: cuerda.hilo[Math.floor(t)] ?? [0, 0]
+                readonly property var q: cuerda.hilo[Math.floor(t) + 1] ?? p
+                x: p[0] + (q[0] - p[0]) * (t % 1) - 2.2
+                y: p[1] + (q[1] - p[1]) * (t % 1)
                 width: 4.4; height: 4.4; radius: 2.2
                 color: Qt.rgba(Appearance.colors.colOnLayer0.r, Appearance.colors.colOnLayer0.g, Appearance.colors.colOnLayer0.b, 0.6)
             }
         }
 
-        Ajolote {
-            id: axo
-            x: -width / 2
-            y: win.largoHilo * win.bajada - 2 * win.escala + win.salto
-            width: win.anchoAxo
-            height: win.altoAxo
-            rotation: win.angulo * 180 / Math.PI * 0.35      // la cabeza se queda un poco atrás al mecerse
-            transformOrigin: Item.Top
-            animo: win.arrastrando && Math.abs(win.angulo) > 0.7 ? "mareado" : MascotaState.animo
-            accesorio: MascotaState.accesorio
-            mirada: win.mirada
-            personaje: MascotaState.personaje
-            mece: Math.max(-1, Math.min(1, win.vel * 0.22))
-            ojos: MascotaState.ojos
-            contorno: win.a.contorno
-            animado: !Modo.optimizado
-            cuerpo: MascotaState.colorCuerpo
-            branquias: MascotaState.colorBranquias
-            mejillas: MascotaState.colorMejillas
-            colorOjos: MascotaState.colorOjos
+        Item {                                             // gira y se estira colgado de la anilla
+            id: cuerpo
+            x: cuerda.x; y: cuerda.y - 2 * win.escala
+            rotation: -cuerda.giro * 180 / Math.PI         // en QML girar en positivo lleva lo de abajo a la izquierda
+            transformOrigin: Item.TopLeft
+
+            Ajolote {
+                id: axo
+                x: -width / 2
+                width: win.anchoAxo
+                height: win.altoAxo
+                transform: Scale { origin.x: axo.width / 2; xScale: 1 - cuerda.estira * 0.8; yScale: 1 + cuerda.estira }
+                animo: win.arrastrando && Math.abs(cuerda.giro) > 0.9 ? "mareado" : MascotaState.animo
+                accesorio: MascotaState.accesorio
+                mirada: win.mirada
+                personaje: MascotaState.personaje
+                mece: cuerda.mece
+                cae: cuerda.cae
+                ojos: MascotaState.ojos
+                contorno: win.a.contorno
+                animado: !Modo.optimizado
+                cuerpo: MascotaState.colorCuerpo
+                branquias: MascotaState.colorBranquias
+                mejillas: MascotaState.colorMejillas
+                colorOjos: MascotaState.colorOjos
+            }
         }
 
-        // tiempo de foco bajo el ajolote
+        // tiempo de foco bajo la mascota
         Rectangle {
             visible: MascotaState.foco !== null && win.bajada > 0.9
-            x: -width / 2
-            y: axo.y + axo.height + 4
-            rotation: win.angulo * 180 / Math.PI
+            x: cuerda.x + Math.sin(cuerda.giro) * (win.altoAxo + 16) - width / 2
+            y: cuerda.y + Math.cos(cuerda.giro) * (win.altoAxo + 16) - height / 2
             width: tiempo.implicitWidth + 16; height: 22; radius: 11
             color: Cristal.fondo
             border.width: 1; border.color: Cristal.borde
@@ -254,6 +263,9 @@ PanelWindow {
             hoverEnabled: true
             cursorShape: win.arrastrando ? Qt.ClosedHandCursor : Qt.PointingHandCursor
             property real inicioX: 0
+            property real inicioY: 0
+            property real agarreX: 0
+            property real agarreY: 0
             property bool movido: false
             property int toques: 0
             onEntered: {
@@ -265,24 +277,30 @@ PanelWindow {
             onPositionChanged: mouse => {
                 const p = mapToItem(win.contentItem, mouse.x, mouse.y)
                 if (pressed) {
-                    if (Math.abs(p.x - inicioX) > 6) movido = true
+                    if (Math.hypot(p.x - inicioX, p.y - inicioY) > 6) movido = true
                     if (movido) {
                         win.arrastrando = true
                         abrirTrasPasar.stop()
-                        const nuevo = Math.max(-1.1, Math.min(1.1, Math.atan2(p.x - win.width / 2, Math.max(20, p.y))))
-                        win.vel = (nuevo - win.angulo) * 30
-                        win.angulo = nuevo
+                        // el hilo es elástico: da de sí cada vez menos entre más lo jalas
+                        const x = p.x - win.width / 2 - agarreX, y = p.y - agarreY, r = Math.max(1, Math.hypot(x, y)), l = cuerda.largo
+                        const tope = r > l ? l + 130 * (1 - Math.exp(-(r - l) / 130)) : r
+                        win.metaX = x / r * tope; win.metaY = y / r * tope
                     }
                 } else win.mirarA(p.x, p.y)
             }
-            onPressed: mouse => { inicioX = mapToItem(win.contentItem, mouse.x, mouse.y).x; movido = false }
-            onReleased: {
-                if (win.arrastrando) {
-                    win.arrastrando = false
-                    if (Math.abs(win.angulo) > 0.7) { MascotaState.sentir("mareado", 2200) }
-                    return
-                }
+            function soltar() {
+                if (!win.arrastrando) return
+                win.arrastrando = false; win.metaX = NaN; win.metaY = NaN
+                cuerda.despertar()
+                if (Math.hypot(cuerda.e.vx, cuerda.e.vy) > 700 || Math.hypot(cuerda.x, cuerda.y) > cuerda.largo * 2) MascotaState.sentir("mareado", 2200)
             }
+            onPressed: mouse => {
+                const p = mapToItem(win.contentItem, mouse.x, mouse.y)
+                inicioX = p.x; inicioY = p.y; movido = false
+                agarreX = p.x - win.width / 2 - cuerda.x; agarreY = p.y - cuerda.y
+            }
+            onReleased: soltar()
+            onCanceled: soltar()
             onClicked: {
                 if (movido) return
                 toques++
@@ -291,7 +309,7 @@ PanelWindow {
                 win.fijo = true
                 win.open = true
             }
-            onDoubleClicked: { MascotaState.sentir("enamorado", 3000) }
+            onDoubleClicked: { MascotaState.sentir("enamorado", 3000); cuerda.empujar(0, -300, 4) }
             Timer { id: cuentaToques; interval: 1500; onTriggered: toque.toques = 0 }
         }
     }

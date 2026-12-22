@@ -135,6 +135,8 @@ object Escritorio {
     fun quitarWidget(id: String) { estado.paginas.flatten().find { it.tipo == "widget" && it.clave == id }?.let { quitar(it) } }
     fun quitar(c: Cosa) = poner(estado.sin(c.id), "Quitado de inicio (la app sigue instalada)".takeIf { !c.esWidget } ?: "Widget quitado", true)
     fun renombrar(id: Long, n: String) = poner(estado.cambiar(id) { it.copy(nombre = n) })
+    /** Orden nuevo de lo que se ve; lo que no se ve (apps que se están actualizando) queda al final. */
+    fun ordenarCarpeta(id: Long, orden: List<String>) = poner(estado.cambiar(id) { it.copy(apps = orden + (it.apps - orden.toSet())) })
     fun alternarEnCarpeta(id: Long, clave: String) = poner(estado.cambiar(id) { it.copy(apps = if (clave in it.apps) it.apps - clave else it.apps + clave) })
     fun sacarDeCarpeta(id: Long, clave: String) {
         val pag = estado.paginaDe(id).coerceAtLeast(0)

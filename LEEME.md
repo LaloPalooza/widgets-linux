@@ -460,3 +460,21 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
 En el Abanico, la tarjeta del centro reproduce su video (sin sonido) al detenerse; en la cuadrícula clásica, la
 miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran miniaturas vivas. Solo un video a la vez
 (dos con ratón y elegida en la clásica) para no cargar el decodificador.
+
+## 17. lateral: dock de herramientas en la orilla derecha (probado en la nube con sway; Hyprland y laptop SIN probar)
+- Archivos: `lateral/qml/` → `quickshell/ii/modules/ii/lateral/`. Parche: `PanelLoader { component: Lateral {} }` en
+  `IllogicalImpulseFamily.qml`. Necesita Apariencia y Sistema. Sin paquetes nuevos ni sudo.
+- Anillos con icono y porcentaje; al pasar el mouse (o con clic) sale una lengua líquida con el detalle; la chincheta la deja
+  abierta. La rueda del mouse sobre Volumen o Brillo los cambia.
+- Engrane de abajo (o Ajustes → «Dock de la derecha»): elegir hasta 7 herramientas, ordenarlas arrastrando y modo: **Se asoma**
+  (a la vista con el escritorio libre; con ventanas se esconde y sale al llevar el mouse a la orilla), **Fijo** (aparta su espacio) u **Oculto**.
+- Herramientas: procesador, memoria, batería, espacio, volumen, brillo, foco, pendientes, música, red, ventanas (la vista general de
+  end-4), captura, bloquear, apagar o salir. Foco y pendientes solo salen con la mascota instalada; batería, si la hay.
+- Se guarda en `~/.config/lalo-widgets/lateral.json`. IPC: `qs -c ii ipc call lateral abrir ram` / `ajustes` / `cerrar`.
+
+## Interfaz «tablero» y física de la mascota (22 dic 2026)
+- `comun/Ficha.qml`, `Linea.qml`, `Palitos.qml`, `MedioAnillo.qml`: tarjeta con cifra y su gráfica. Los usan Sistema y el dock.
+  `Cristal.suave`: texto secundario que se lee sobre el vidrio.
+- Sistema: procesador, memoria, temperatura e hilos en cuatro tarjetas; clic en «Hilos» abre el detalle de cada uno.
+- `mascota/qml/Cuerda.qml`: hilo elástico que se afloja y se curva, cuerpo con su propia inercia, branquias, patas y cola que
+  llegan tarde. Se puede jalar hacia cualquier lado y lanzar. Es la misma física que `android/…/Cuerda.kt` (con pruebas).

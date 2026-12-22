@@ -27,7 +27,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +41,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -216,11 +220,22 @@ class Principal : ComponentActivity() {
         val visibles = Escritorio.estado.paginas.getOrNull(pager.currentPage - 1).orEmpty().filter { it.tipo == "widget" }.map { it.clave }
         Muestreo(enSistema || abierto == "isla" || visibles.any { it.startsWith("sis:") }, enSistema || "sis:procesos" in visibles)
 
+        // el dock de la derecha no necesita datos al segundo
+        val verLateral = Ajustes.lateralVer && !enSistema && !st.acomodar
+        LaunchedEffect(verLateral) { if (verLateral) while (true) { Sistema.muestrear(this@Principal, false); delay(if (Ajustes.optimizado) 20_000 else 10_000) } }
+        LaunchedEffect(abierto, enSistema) { if (!Lateral.fija || enSistema) Lateral.abierta = "" }
+        // subir y mantener el dedo quieto: recientes (soltar antes deja el menú de apps)
+        var subiendo by remember { mutableStateOf(false) }
+        LaunchedEffect(subiendo) { if (subiendo) { var antes = dedo; var quieto = 0
+            while (dedo != null && abierto == "menu") { delay(60); val p = dedo ?: break; quieto = if (antes != null && (p - antes!!).getDistance() < 10f) quieto + 1 else 0; antes = p
+                if (quieto >= 6) { haptico.performHapticFeedback(HapticFeedbackType.LongPress); abierto = "recientes" } }
+            subiendo = false } }
+
         val barra = maxOf(with(d) { WindowInsets.statusBarsIgnoringVisibility.getTop(d).toDp() }, 22.dp)
         val anchoCamara = remember { if (Build.VERSION.SDK_INT >= 28) window.decorView.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull { it.top == 0 || it.top < 60 }?.width() ?: 0 else 0 }.let { with(d) { it.toDp() } }
         val altoAxo = if (Ajustes.mostrarAxo) Ajustes.hilo.dp + 92.dp * Ajustes.tamano * (104f / 120f) else 56.dp
         val franja = altoAxo.coerceIn(56.dp, 190.dp) + 6.dp
-        val tapado = abierto in listOf("axo", "musica", "ajustes", "fondos", "menu", "carpeta", "widgets")
+        val tapado = abierto in listOf("axo", "musica", "ajustes", "fondos", "menu", "carpeta", "widgets", "recientes", "lateral") && st.base == null
         val fondoInicio by animateFloatAsState(if (tapado) 0f else 1f, tween(if (Ajustes.optimizado) 100 else 220), label = "f")
         fun abrirCarpeta(id: Long) { carpeta = id; abierto = "carpeta" }
         fun abrir(q: String) { if (q == "sistema") { abierto = null; irPagina = 0 } else abierto = q }
@@ -236,7 +251,7 @@ class Principal : ComponentActivity() {
                 var suma = 0f
                 detectVerticalDragGestures(onDragStart = { suma = 0f }) { _, dy ->
                     val antes = suma; suma += dy; val umbral = 48.dp.toPx()
-                    if (abierto == null && pager.currentPage > 0 && !st.acomodar) { if (suma < -umbral && antes >= -umbral) abierto = "menu" else if (suma > umbral && antes <= umbral) bajarNotificaciones() }
+                    if (abierto == null && pager.currentPage > 0 && !st.acomodar) { if (suma < -umbral && antes >= -umbral) { abierto = "menu"; subiendo = true } else if (suma > umbral && antes <= umbral) bajarNotificaciones() }
                 }
             }) {
 
@@ -246,17 +261,25 @@ class Principal : ComponentActivity() {
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     val lejos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
                     if (lejos > 0.02f && st.arrastre == null && !st.acomodar) Franja(Modifier.height(franja).graphicsLayer { alpha = lejos }, if (Ajustes.mostrarAxo) 100.dp * Ajustes.tamano else 12.dp) { abierto = "axo" }
-                    Paginas(st, franja, abierto == null, ::abrirCarpeta, ::abrir, Modifier.fillMaxSize())
+                    Paginas(st, franja, if (verLateral) 50.dp else 0.dp, abierto == null, ::abrirCarpeta, ::abrir, Modifier.fillMaxSize())
                 }
                 if (!inicioPuesto) Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).clip(RoundedCornerShape(50)).background(c.primary).clickable { ponerDeInicio() }.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Home, null, Modifier.size(18.dp), tint = c.onPrimary); Spacer(Modifier.width(8.dp)); Text("Usar como pantalla de inicio", color = c.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                Puntos(st) { irPagina = it }
+                Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 3.dp), contentAlignment = Alignment.Center) {
+                    Puntos(st) { irPagina = it }
+                    Redondo(Icons.Rounded.Search, "Buscar apps", Modifier.align(Alignment.CenterStart)) { abierto = "menu" }
+                    Redondo(Icons.Rounded.ViewCarousel, "Recientes", Modifier.align(Alignment.CenterEnd)) { abierto = "recientes" }
+                }
                 Dock(st, ::abrirCarpeta, ::abrir)
                 Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
             }
 
+            // ---------- dock de la derecha ----------
+            if (Lateral.abierta.isNotEmpty() && !Lateral.fija && abierto == null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { Lateral.abierta = "" })
+            AnimatedVisibility(verLateral && st.arrastre == null && st.menuDe == null && !tapado, Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally { it / 3 } + fadeIn(), exit = slideOutHorizontally { it / 3 } + fadeOut()) { DockLateral(::abrir) }
+
             // velo cuando hay algo abierto
-            AnimatedVisibility(abierto != null, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(abierto != null && st.base == null, enter = fadeIn(), exit = fadeOut()) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.surface.aHsl()[2] < 0.5f) 0.34f else 0.20f))
                     .clickable(remember { MutableInteractionSource() }, null) { abierto = null })
             }
@@ -297,7 +320,16 @@ class Principal : ComponentActivity() {
                     .vidrio(RoundedCornerShape(32.dp)).pointerInput(Unit) { detectTapGestures { } }) { MenuApps(paginaActual, { abierto = null }) { abierto = "ajustes" } }
             }
             AnimatedVisibility(abierto == "carpeta", Modifier.align(Alignment.Center), enter = scaleIn(tween(200), 0.85f) + fadeIn(), exit = scaleOut(tween(150), 0.9f) + fadeOut()) {
-                Box(Modifier.imePadding().padding(horizontal = 18.dp).widthIn(max = 460.dp).vidrio(RoundedCornerShape(34.dp)).pointerInput(Unit) { detectTapGestures { } }) { VistaCarpeta(carpeta) { abierto = null } }
+                Box(Modifier.graphicsLayer { alpha = if (st.base != null) 0f else 1f }.imePadding().padding(horizontal = 18.dp).widthIn(max = 460.dp).vidrio(RoundedCornerShape(34.dp)).pointerInput(Unit) { detectTapGestures { } }) { VistaCarpeta(st, carpeta) { abierto = null } }
+            }
+            AnimatedVisibility(abierto == "recientes", Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(tween(if (Ajustes.optimizado) 140 else 280)) { it / 3 } + fadeIn(), exit = slideOutVertically(tween(180)) { it / 3 } + fadeOut()) {
+                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 8.dp).padding(horizontal = 10.dp).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.8f)
+                    .vidrio(RoundedCornerShape(32.dp)).pointerInput(Unit) { detectTapGestures { } }) { PanelRecientes { abierto = null } }
+            }
+            AnimatedVisibility(abierto == "lateral", Modifier.align(Alignment.CenterEnd), enter = slideInHorizontally(tween(260)) { it } + fadeIn(), exit = slideOutHorizontally(tween(180)) { it } + fadeOut()) {
+                val f = with(d) { FormaLateral(292.dp.toPx(), curva = 18.dp.toPx(), radio = 30.dp.toPx()) }
+                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(top = barra).width(292.dp).heightIn(max = 640.dp).vidrio(f, borde = false).padding(vertical = 18.dp).pointerInput(Unit) { detectTapGestures { } }) { PanelLateral { abierto = null } }
             }
             AnimatedVisibility(abierto == "editar", Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
                 Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(10.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(30.dp)).background(c.surfaceContainerHigh).pointerInput(Unit) { detectTapGestures { } }) { OpcionesInicio(st) { abierto = it } }

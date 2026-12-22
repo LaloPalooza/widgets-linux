@@ -55,6 +55,10 @@ object Rejilla {
         return base.copy(paginas = base.paginas.mapIndexed { i, p -> if (i == pag) lista.toList() else p })
     }
 
+    /** Dentro de una carpeta: la app pasa al lugar a y las de en medio se recorren. */
+    fun mover(l: List<String>, clave: String, a: Int): List<String> =
+        if (clave !in l) l else (l - clave).toMutableList().apply { add(a.coerceIn(0, size), clave) }
+
     private fun juntar(encima: Cosa, c: Cosa, nombre: String) = when {
         encima.esCarpeta -> encima.copy(apps = (encima.apps + c.clave).distinct())
         else -> encima.copy(tipo = "carpeta", clave = "", nombre = nombre, apps = listOf(encima.clave, c.clave).distinct())

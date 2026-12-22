@@ -58,7 +58,7 @@ Item {
     // Cola larga con su aleta
     Item {
         x: 60 * c.u; y: 90 * c.u
-        rotation: c.a.ondea * 5 + c.a.mece * 12
+        rotation: c.a.ondea * 5 + c.a.mece * 17 - c.a.cae * 10
         transformOrigin: Item.TopLeft
         Item {
             x: -60 * c.u; y: -90 * c.u
@@ -67,12 +67,12 @@ Item {
         }
     }
     // Patitas de atrás, tronco, panza y manitas
-    Patita { px: 47; py: 98; largo: 7; tinta: c.atras; rotation: 128 + c.a.ondea * 4 }
-    Patita { px: 71; py: 98; largo: 7; tinta: c.atras; rotation: 62 - c.a.ondea * 4 }
+    Patita { px: 47; py: 98; largo: 7; tinta: c.atras; rotation: 128 + c.a.ondea * 4 + c.a.mece * 20 + c.a.cae * 14 }
+    Patita { px: 71; py: 98; largo: 7; tinta: c.atras; rotation: 62 - c.a.ondea * 4 + c.a.mece * 20 - c.a.cae * 14 }
     Figura { d: "M38 66C36 90 42 106 60 106C78 106 84 90 82 66Z"; relleno: c.a.cuerpo }
     Rectangle { x: 47 * c.u; y: 74 * c.u; width: 26 * c.u; height: 28 * c.u; radius: 13 * c.u; color: c.a.panza }
-    Patita { px: 42; py: 84; rotation: c.fiesta ? 218 + c.a.ondea * 14 : 152 + c.a.ondea * 3 }
-    Patita { px: 78; py: 84; rotation: c.fiesta ? -38 - c.a.ondea * 14 : c.sostiene ? -12 : 28 - c.a.ondea * 3 }
+    Patita { px: 42; py: 84; rotation: c.fiesta ? 218 + c.a.ondea * 14 : 152 + c.a.ondea * 3 + c.a.mece * 12 + c.a.cae * 22 }
+    Patita { px: 78; py: 84; rotation: c.fiesta ? -38 - c.a.ondea * 14 : c.sostiene ? -12 : 28 - c.a.ondea * 3 + c.a.mece * 12 - c.a.cae * 22 }
 
     // Branquias: tres por lado, hacia arriba y hacia afuera
     Repeater {
@@ -87,7 +87,7 @@ Item {
             readonly property real sube: c.a.animo === "sorpresa" || c.fiesta ? -6 : c.a.animo === "cansado" || c.a.animo === "dormido" ? 9 : 0
             x: (60 + lado * g[0]) * c.u; y: g[1] * c.u
             transformOrigin: Item.TopLeft
-            rotation: lado * (c.a.ondea * (2.2 + n) * (n === 1 ? -1 : 1) + sube) * 1.8 - c.a.mece * [14, 6, 0][n]
+            rotation: lado * (c.a.ondea * (2.2 + n) * (n === 1 ? -1 : 1) + sube - c.a.cae * 11) * 1.8 - c.a.mece * [14, 6, 0][n]
 
             function en(t) {
                 const s = 1 - t, q = lado

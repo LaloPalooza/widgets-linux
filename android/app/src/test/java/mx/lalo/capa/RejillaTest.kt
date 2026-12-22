@@ -71,4 +71,10 @@ class RejillaTest {
             "com.google.android.googlequicksearchbox" to "Google", "com.valvesoftware.steamlink" to "Juegos", "com.tailscale.ipn" to "Seguridad", "com.ichi2.anki" to "Educación",
             "org.example.linterna" to "Herramientas", "com.google.android.apps.youtube.music" to "Música", "com.whatsapp" to "Social").forEach { (p, s) -> assertEquals(p, s, Secciones.de(p, "")) }
     }
+
+    @Test fun moverDentroDeLaCarpeta() {
+        val l = listOf("a", "b", "c", "d")
+        assertEquals(listOf("b", "c", "a", "d"), Rejilla.mover(l, "a", 2)); assertEquals(listOf("d", "a", "b", "c"), Rejilla.mover(l, "d", 0))
+        assertEquals(listOf("a", "c", "d", "b"), Rejilla.mover(l, "b", 99)); assertEquals(l, Rejilla.mover(l, "x", 1))
+    }
 }

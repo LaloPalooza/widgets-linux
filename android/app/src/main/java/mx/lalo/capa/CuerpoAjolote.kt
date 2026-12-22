@@ -37,27 +37,28 @@ private fun DrawScope.patita(u: Float, hombro: Offset, angulo: Float, largo: Flo
 }
 
 /** El cuerpo del ajolote: cola con aleta, tronco, patitas, seis branquias y la cabeza ancha y chata. La cara se dibuja después. */
-fun DrawScope.cuerpoAjolote(u: Float, animo: String, col: Axo.Colores, linea: Color?, ondea: Float, mece: Float, sostiene: Boolean) {
+fun DrawScope.cuerpoAjolote(u: Float, animo: String, col: Axo.Colores, linea: Color?, ondea: Float, mece: Float, sostiene: Boolean, cae: Float = 0f) {
     val fiesta = animo == "festeja"
     val borde = Stroke(maxOf(1f, u * 1.1f))
     fun figura(f: Path.() -> Unit) = Path().apply(f)
     // Cola larga con su aleta transparente
-    rotate(ondea * 5 + mece * 12, Offset(60 * u, 90 * u)) {
+    rotate(ondea * 5 + mece * 17 - cae * 10, Offset(60 * u, 90 * u)) {
         val aleta = figura { moveTo(50 * u, 98 * u); cubicTo(58 * u, 134 * u, 108 * u, 142 * u, 131 * u, 88 * u); cubicTo(114 * u, 99 * u, 98 * u, 96 * u, 76 * u, 88 * u); close() }
         drawPath(aleta, col.branquias.copy(alpha = 0.55f))
         val cola = figura { moveTo(45 * u, 90 * u); cubicTo(50 * u, 124 * u, 96 * u, 130 * u, 125 * u, 95 * u); cubicTo(102 * u, 112 * u, 80 * u, 110 * u, 75 * u, 86 * u); close() }
         drawPath(cola, col.cuerpo.oscuro(1.05f)); if (linea != null) drawPath(cola, linea, style = borde)
     }
     // Patitas de atrás, tronco y panza
-    patita(u, Offset(47f, 98f), 128f + ondea * 4, 7f, col.cuerpo.oscuro(1.05f), linea); patita(u, Offset(71f, 98f), 62f - ondea * 4, 7f, col.cuerpo.oscuro(1.05f), linea)
+    patita(u, Offset(47f, 98f), 128f + ondea * 4 + mece * 20 + cae * 14, 7f, col.cuerpo.oscuro(1.05f), linea); patita(u, Offset(71f, 98f), 62f - ondea * 4 + mece * 20 - cae * 14, 7f, col.cuerpo.oscuro(1.05f), linea)
     val tronco = figura { moveTo(38 * u, 66 * u); cubicTo(36 * u, 90 * u, 42 * u, 106 * u, 60 * u, 106 * u); cubicTo(78 * u, 106 * u, 84 * u, 90 * u, 82 * u, 66 * u); close() }
     drawPath(tronco, col.cuerpo); if (linea != null) drawPath(tronco, linea, style = borde)
     drawOval(col.cuerpo.claro(1.09f), Offset(47 * u, 74 * u), Size(26 * u, 28 * u))
     // Manitas
-    patita(u, Offset(42f, 84f), if (fiesta) 218f + ondea * 14 else 152f + ondea * 3, 11f, col.cuerpo, linea)
-    patita(u, Offset(78f, 84f), if (fiesta) -38f - ondea * 14 else if (sostiene) -12f else 28f - ondea * 3, 11f, col.cuerpo, linea)
+    patita(u, Offset(42f, 84f), if (fiesta) 218f + ondea * 14 else 152f + ondea * 3 + mece * 12 + cae * 22, 11f, col.cuerpo, linea)
+    patita(u, Offset(78f, 84f), if (fiesta) -38f - ondea * 14 else if (sostiene) -12f else 28f - ondea * 3 + mece * 12 - cae * 22, 11f, col.cuerpo, linea)
     // Tres branquias por lado, hacia arriba y hacia afuera
     val sube = if (animo == "sorpresa" || fiesta) -6f else if (animo == "cansado" || animo == "dormido") 9f else 0f
+    val aire = sube - cae * 11      // al caer se levantan; al frenar se doblan hacia abajo
     for (lado in listOf(-1f, 1f)) for (n in 2 downTo 0) {
         val v = ondea * (2.2f + n) * (if (n == 1) -1 else 1)
         fun p(x: Float, y: Float) = Offset(60 + lado * x, y)
@@ -66,7 +67,7 @@ fun DrawScope.cuerpoAjolote(u: Float, animo: String, col: Axo.Colores, linea: Co
             1 -> Triple(p(41f, 38f), p(58f, 26f), p(75f, 25f))
             else -> Triple(p(44f, 51f), p(60f, 50f), p(74f, 55f))
         }
-        branquia(u, b, c + Offset(-mece * 4, sube * 0.4f), q + Offset(-mece * 9, sube + v), col.branquias.oscuro(1.18f), col.branquias)
+        branquia(u, b, c + Offset(-mece * 4, aire * 0.4f), q + Offset(-mece * 9, aire + v), col.branquias.oscuro(1.18f), col.branquias)
     }
     // Cabeza: más ancha que alta, con cachetes abajo
     val cabeza = figura {

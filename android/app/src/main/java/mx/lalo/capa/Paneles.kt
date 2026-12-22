@@ -34,6 +34,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -183,9 +184,11 @@ fun PanelFondos() {
 val COMPATIBILIDAD = listOf(
     Triple("Apariencia y Ajustes", "sí", "Colores del fondo (Material You) o rosa, misma transparencia, vidrio difuminado, modos normal/optimizado"),
     Triple("Menú de apps (Windows 11)", "sí", "Buscador, ancladas, todas de la A a la Z; mantener presionado para anclar"),
-    Triple("Mascota", "sí", "Arañita o ajolote, igual que en Linux; la inclinación solo está en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
+    Triple("Mascota", "sí", "Arañita o ajolote, igual que en Linux; misma física (hilo elástico); la inclinación solo está en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
     Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
+    Triple("Dock de la derecha", "sí", "Anillos y herramientas que eliges y ordenas. Solo se ve en el inicio, no encima de las apps"),
+    Triple("Multitarea", "parcial", "Recientes propios, parejas en pantalla dividida y botón a las ventanas abiertas. Android no da miniaturas ni deja cambiar los recientes del sistema sin root"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),
     Triple("Noticias", "pendiente", "Compatible; falta pasarlo"),
     Triple("Música (app con video)", "pendiente", "Compatible a medias; falta pasarlo"),
@@ -227,6 +230,9 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
             Boton("Fondos de Wallhaven", Icons.Rounded.Image, onClick = alFondos)
         }
         Seccion("Mascota", Icons.Rounded.Pets) { EstiloAxo() }
+        Seccion("Dock de la derecha", Icons.Rounded.Tune) {
+            Interruptor("Mostrar el dock", Ajustes.lateralVer, "Se cambia y ordena con su botón de ajustes") { Ajustes.lateralVer = it }
+        }
         Seccion("Permisos", Icons.Rounded.Security) {
             @Suppress("UNUSED_VARIABLE") val r = refresco
             val notis = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -240,6 +246,8 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
             }
             Permiso("Todos los archivos (Orden de Descargas y vidrio con tu fondo)", Orden.permitido(ctx)) { Orden.pedirPermiso(ctx) }
             Permiso("Datos de uso (tiempo por app en Sistema)", Sistema.usoPermitido(ctx)) { irA(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+            Permiso("Atajos de multitarea (recientes del sistema, dividir, bloquear, captura)", Atajos.vivo != null) { irA(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+            if (Atajos.vivo == null && Build.VERSION.SDK_INT >= 33) Text("Si Android dice «ajuste restringido»: abre la información de la Capa, toca ⋮ y elige «Permitir ajustes restringidos».", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Permiso("Pantalla de inicio predeterminada", esInicio(ctx), alInicio)
             Boton("Revisar otra vez", onClick = { refresco++ })
         }

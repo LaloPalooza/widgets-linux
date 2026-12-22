@@ -1,7 +1,9 @@
 pragma ComponentBehavior: Bound
 
+import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
+import qs.modules.ii.lalo
 import qs.modules.ii.sistema
 import QtQuick
 import QtQuick.Layouts
@@ -30,7 +32,8 @@ ColumnLayout {
     function heat(c) {
         return c >= 85 ? Appearance.colors.colError : c >= 70 ? Appearance.m3colors.m3tertiary : Appearance.colors.colPrimary
     }
-    spacing: 8
+    property bool porHilo: false
+    spacing: 12
 
     function sensorName(t) {
         if (!t.group) return ""
@@ -39,66 +42,56 @@ ColumnLayout {
         return SistemaState.temps.filter(s => s.group === t.group).length > 1 ? t.group + " " + t.label : t.group
     }
 
-    component Medidor: Item {
-        id: gauge
-        property real value
-        property string title
-        property string detail
-        property string center: Math.round(gauge.value * 100) + "%"
-        property color tint: Appearance.colors.colPrimary
-        implicitWidth: 88
-        implicitHeight: 88
-        Anillo { anchors.fill: parent; thickness: 7; value: gauge.value; color: gauge.tint }
-        Column {
-            anchors.centerIn: parent
-            StyledText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: gauge.center
-                font.pixelSize: 17
-                color: Appearance.colors.colOnLayer0
-            }
-            StyledText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: gauge.title
-                font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
-            }
-            StyledText {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: gauge.detail
-                font.pixelSize: Appearance.font.pixelSize.smallest
-                color: Appearance.colors.colSubtext
-            }
-        }
-    }
-
     // Procesador
     StyledText {
         Layout.fillWidth: true
         elide: Text.ElideRight
-        text: [SistemaState.info.model, root.threads.length ? root.threads.length + " hilos" : "",
-               SistemaState.info.maxGhz ? "máx " + SistemaState.info.maxGhz.toFixed(1) + " GHz" : ""].filter(s => s).join(" · ")
+        text: [SistemaState.info.model, root.threads.length ? root.threads.length + " hilos" : ""].filter(s => s).join(" · ")
         font.pixelSize: Appearance.font.pixelSize.smaller
-        color: Appearance.colors.colSubtext
+        color: Cristal.suave
     }
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
-        Medidor { value: (SistemaState.cpu.total ?? 0) / 100; title: "CPU"; detail: root.ghz ? root.ghz.toFixed(1) + " GHz" : "" }
-        Item { Layout.fillWidth: true }
-        Medidor {
-            value: SistemaState.memory.total ? SistemaState.memory.used / SistemaState.memory.total : 0
-            title: "RAM"
-            detail: SistemaState.size(SistemaState.memory.used)
+        columns: 2
+        columnSpacing: 10
+        rowSpacing: 10
+        uniformCellWidths: true
+        Ficha {
+            Layout.fillWidth: true
+            nombre: "Procesador"; simbolo: "memory"
+            valor: Math.round(SistemaState.cpu.total ?? 0); unidad: "%"
+            estado: valor >= 90 ? "Al tope" : valor >= 60 ? "Trabajando" : "Tranquilo"
+            aviso: valor >= 90
+            Linea { anchors { fill: parent; leftMargin: -14; rightMargin: -12; bottomMargin: -10 } datos: ResourceUsage.cpuUsageHistory }
         }
-        Item { Layout.fillWidth: true }
-        Medidor {
-            value: root.cpuTemp ? Math.min(1, root.cpuTemp.c / (root.cpuTemp.max || 100)) : 0
-            center: root.cpuTemp ? Math.round(root.cpuTemp.c) + "°" : "—"
-            title: "Temp. CPU"
-            detail: root.cpuTemp ? "límite " + Math.round(root.cpuTemp.max) + "°" : "sin sensor"
-            tint: root.heat(root.cpuTemp?.c ?? 0)
+        Ficha {
+            Layout.fillWidth: true
+            readonly property real f: SistemaState.memory.total ? SistemaState.memory.used / SistemaState.memory.total : 0
+            nombre: "Memoria"; simbolo: "memory_alt"
+            valor: SistemaState.size(SistemaState.memory.used).split(" ")[0]; unidad: "GB"
+            estado: Math.round(f * 100) + "%"
+            aviso: f > 0.92
+            Linea { anchors { fill: parent; rightMargin: -12 } puntos: true; datos: ResourceUsage.memoryUsageHistory }
+        }
+        Ficha {
+            Layout.fillWidth: true
+            nombre: "Temperatura"; simbolo: "thermostat"
+            MedioAnillo {
+                anchors.fill: parent
+                valor: root.cpuTemp ? Math.min(1, root.cpuTemp.c / (root.cpuTemp.max || 100)) : 0
+                texto: root.cpuTemp ? Math.round(root.cpuTemp.c) + "°" : "—"
+                pie: root.cpuTemp ? "límite " + Math.round(root.cpuTemp.max) + "°" : "sin sensor"
+                tinta: root.heat(root.cpuTemp?.c ?? 0)
+            }
+        }
+        Ficha {
+            Layout.fillWidth: true
+            nombre: "Hilos"; simbolo: "speed"
+            valor: root.ghz ? root.ghz.toFixed(1) : root.threads.length; unidad: root.ghz ? "GHz" : "hilos"
+            estado: SistemaState.info.maxGhz ? "máx. " + SistemaState.info.maxGhz.toFixed(1) : ""
+            Palitos { anchors.fill: parent; datos: root.threads.map(t => t.use / 100) }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.porHilo = !root.porHilo }   // detalle de cada hilo
         }
     }
 
@@ -123,7 +116,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: parent.modelData[0]
                     font.pixelSize: Appearance.font.pixelSize.smallest
-                    color: Appearance.colors.colSubtext
+                    color: Cristal.suave
                 }
                 StyledText {
                     text: parent.modelData[1]
@@ -136,7 +129,7 @@ ColumnLayout {
 
     // Uso y frecuencia de cada hilo
     RowLayout {
-        visible: root.hilos
+        visible: root.hilos && root.porHilo
         Layout.fillWidth: true
         spacing: 2
         Repeater {
@@ -160,12 +153,12 @@ ColumnLayout {
                     implicitWidth: Math.min(12, 300 / Math.max(1, root.threads.length))
                     implicitHeight: 46
                     radius: width / 2
-                    color: Appearance.colors.colSecondaryContainer
+                    color: Cristal.tono(Cristal.texto, 0.08)
                     Rectangle {
                         anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
                         height: Math.max(width, parent.height * thread.use / 100)
                         radius: width / 2
-                        color: Appearance.colors.colPrimary
+                        color: thread.use >= Math.max(...root.threads.map(t => t.use)) ? Appearance.colors.colPrimary : Cristal.tono(Cristal.texto, 0.6)
                         Behavior on height { NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
                     }
                 }
@@ -173,14 +166,14 @@ ColumnLayout {
                     Layout.alignment: Qt.AlignHCenter
                     text: thread.index
                     font.pixelSize: Appearance.font.pixelSize.smallest
-                    color: Appearance.colors.colSubtext
+                    color: Cristal.suave
                 }
                 StyledText {
                     Layout.alignment: Qt.AlignHCenter
                     visible: thread.ghz != null
                     text: thread.ghz?.toFixed(1) ?? ""
                     font.pixelSize: Appearance.font.pixelSize.smallest - 1
-                    color: Appearance.colors.colSubtext
+                    color: Cristal.suave
                 }
             }
         }
@@ -219,7 +212,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     implicitHeight: 3
                     radius: 2
-                    color: Appearance.colors.colSecondaryContainer
+                    color: Cristal.tono(Cristal.texto, 0.08)
                     Rectangle {
                         height: parent.height
                         radius: 2

@@ -45,7 +45,7 @@ object Apps {
     fun plano(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
     fun abrir(ctx: Context, a: App) {
-        try { ctx.getSystemService(LauncherApps::class.java).startMainActivity(ComponentName(a.paquete, a.clase), Process.myUserHandle(), null, null) }
+        try { ctx.getSystemService(LauncherApps::class.java).startMainActivity(ComponentName(a.paquete, a.clase), Process.myUserHandle(), null, null); Recientes.anotar(a.clave) }
         catch (_: Exception) { Escritorio.avisar("No pude abrir ${a.nombre}") }
     }
     fun info(ctx: Context, a: App) = ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.paquete}"))

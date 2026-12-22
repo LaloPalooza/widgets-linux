@@ -15,6 +15,7 @@ Item {
     property string personaje: "ajolote"         // arana, ajolote
     readonly property bool arana: personaje === "arana"
     property real mece: 0                        // -1..1: lo que cuelga se queda atrás al columpiarse
+    property real cae: 0                         // -1..1: + va cayendo (las branquias se levantan)
     readonly property real ex: arana ? 20 : 25   // separación y altura de los ojos
     readonly property real ey: arana ? 43 : 46
     property string animo: "normal"

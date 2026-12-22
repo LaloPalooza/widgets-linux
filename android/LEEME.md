@@ -32,6 +32,16 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si lueg
 `Entender.kt` es una traducción línea por línea de `entender()`; `EntenderTest` comprueba que da lo mismo que Python
 (`frases.txt` → `esperado.json`, que se regenera con el comando de abajo si cambia `mascota.py`).
 
+## Carpetas, dock derecho y multitarea
+- **Ordenar una carpeta:** ábrela, mantén presionado un icono y arrástralo; sácalo de la carpeta y cae en el inicio.
+- **Dock derecho:** toca un anillo para ver el detalle; el botón de abajo elige hasta 6 herramientas y su orden. Solo en el inicio.
+- **Recientes:** botón abajo a la derecha, o deslizar hacia arriba y sostener. Cada app tiene «dividir» (eliges la otra) e
+  información; las parejas quedan guardadas arriba y se abren juntas con un toque. «Ventanas abiertas» llama a los de MagicOS.
+- **Permisos:** «Acceso de uso» para la lista, y el servicio de accesibilidad «Capa de Lalo: atajos» para dividir, bloquear, capturar
+  y abrir los recientes del sistema. No puede leer la pantalla. En Android 13+ primero hay que ir a Información de la app → ⋮ →
+  «Permitir ajustes restringidos».
+- **Límites:** sin root no se pueden reemplazar los recientes de MagicOS ni ver miniaturas de las apps.
+
 ## Pendiente (compatible, falta pasarlo)
 Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visualizador; pide micrófono), fondos animados.
 

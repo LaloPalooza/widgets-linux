@@ -104,9 +104,10 @@ Destinos exactos en `LEEME.md`.
 12. **PozolPhone** (KDE Connect con el Honor; servicio `lalo-pozolphone`). Fase 6 del plan: NO hacerla.
 13. **Spotify** (fila, playlists y búsqueda junto al icono de música; API web: Lalo crea la app y pega el Client ID).
 14. **Mascota** (arañita o ajolote, se elige en Estilo; cuelga de la barra: foco, pendientes, recordatorios, rachas, orden de Descargas). Sin paquetes.
+15. **Lateral** (dock de herramientas en la orilla derecha; necesita Sistema). Sin paquetes.
 
 Android (aparte, no es un módulo del instalador): `android/` → `dist/lalo-capa.apk` (launcher con páginas, carpetas por
-sección, widgets, isla, página de Sistema, mascota (arañita o ajolote), menú, multimedia, fondos y ajustes). Se instala en el celular abriendo el enlace del APK.
+sección, widgets, isla, dock derecho, recientes y pantalla dividida, página de Sistema, mascota (arañita o ajolote), menú, multimedia, fondos y ajustes). Se instala en el celular abriendo el enlace del APK.
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

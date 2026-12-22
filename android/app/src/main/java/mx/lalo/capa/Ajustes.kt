@@ -85,6 +85,12 @@ object Ajustes {
     var dormir by Sw("axo.dormir", true)
     var mostrarAxo by Sw("axo.mostrar", true)
 
+    // ---------- dock de la derecha y multitarea ----------
+    var lateralVer by Sw("lateral.ver", true)
+    var lateral by Txt("lateral.herramientas", "ram|bateria|foco|volumen|musica")
+    var historial by Txt("recientes.historial", "")
+    var parejas by Txt("recientes.parejas", "")
+
     // ---------- fondos ----------
     var fondoBusqueda by Txt("fondos.busqueda", "")
 

@@ -69,7 +69,7 @@ fun rememberInclinacion(activa: Boolean, alSacudir: () -> Unit): MutableFloatSta
 }
 
 /** Lo que va detrás de la cara: abdomen, ocho patas y cabeza peludita. Mismas unidades que el ajolote (1/120 del ancho). */
-fun DrawScope.cuerpoArana(u: Float, animo: String, col: Axo.Colores, linea: Color?, ondea: Float, mece: Float, sostiene: Boolean) {
+fun DrawScope.cuerpoArana(u: Float, animo: String, col: Axo.Colores, linea: Color?, ondea: Float, mece: Float, sostiene: Boolean, cae: Float = 0f) {
     val pata = col.branquias
     // Abdomen, con su manchita de corazón
     val ab = Offset((60 - mece * 6) * u, 78 * u)
@@ -81,7 +81,7 @@ fun DrawScope.cuerpoArana(u: Float, animo: String, col: Axo.Colores, linea: Colo
     for (i in 0 until 8) {
         val lado = if (i < 4) -1f else 1f; val n = i % 4
         val fiesta = animo == "festeja" && n == 0
-        val vaiven = ondea * (if (n % 2 == 0) 2.2f else -2.2f)
+        val vaiven = ondea * (if (n % 2 == 0) 2.2f else -2.2f) - cae * (5f + n)
         val x0 = 60 + lado * (34 - n * 3); val y0 = 44f + n * 8
         val rx = 60 + lado * (58 - n * 1.5f) - mece * 5; val ry = (if (fiesta) 26f else 21f + n * 15.5f) + vaiven
         val recoge = if (sostiene && lado > 0 && n == 2) -8f else 0f
