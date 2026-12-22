@@ -1,0 +1,60 @@
+# Capa de Lalo para Android
+
+Launcher (pantalla de inicio) con la estética y las funciones de la colección de Linux que Android permite.
+Kotlin + Jetpack Compose, sin dependencias fuera de AndroidX. Paquete `mx.lalo.capa`, Android 8 o mayor.
+
+## Instalar en el celular
+1. En el celular, abrir en el navegador:
+   `https://raw.githubusercontent.com/LaloPalooza/widgets-linux/lalo/ligera/dist/lalo-capa.apk`
+   y abrir el archivo descargado (Android pide permitir «instalar apps desconocidas» al navegador la primera vez).
+   Desde la laptop, con el cable y la depuración USB: `adb install -r ~/Descargas/lalo-capa.apk`.
+2. Al presionar el botón de inicio, elegir «Capa de Lalo» → «Siempre». También: Ajustes de la capa → Permisos →
+   «Pantalla de inicio predeterminada». Para volver a la de Honor: Ajustes de Android → Apps → Apps predeterminadas → Inicio.
+3. En Ajustes de la capa → Permisos, dar lo que se quiera usar (cada uno es opcional):
+   notificaciones, alarmas exactas, acceso a notificaciones (música y sorpresas de Axo) y «todos los archivos»
+   (orden de Descargas y vidrio con el fondo propio).
+
+Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmado con la misma llave; ver «Firma»).
+
+## Qué hay (equivalencias con Linux)
+| Linux | Android | Archivo |
+|---|---|---|
+| Apariencia + Ajustes (`comun/`, `ajustes/`) | Colores del fondo (Material You) o rosa o tono propio; esquema claro/oscuro; una sola transparencia; vidrio con el fondo difuminado; modos normal/optimizado; secciones plegables | `Tema.kt`, `Ajustes.kt`, `Paneles.kt` |
+| Barra de end-4 y popups líquidos | Barra de vidrio arriba; los paneles escurren de ella (`FormaLiquida`) | `Principal.kt` |
+| Menú estilo Windows 11 (`menu/`) | Buscador, ancladas, todas A–Z, anclar/info/desinstalar con pulsación larga, dock | `Menu.kt`, `Apps.kt` |
+| Mascota Axo (`mascota/`) | Todo: dibujo, péndulo, ánimos, accesorios, panel Hoy/Foco/Pendientes/Rachas/Orden/Estilo, frases en español, avisos, rachas, orden de Descargas con deshacer, dictado por voz | `Ajolote.kt`, `AxoColgado.kt`, `PanelAxo.kt`, `Entender.kt`, `AxoDatos.kt`, `Alarmas.kt`, `Orden.kt` |
+| Multimedia + letras (`multimedia/`) | Controles de cualquier app de música (sesiones de medios) y letra sincronizada de lrclib | `Musica.kt` |
+| Sistema (`sistema/`) | Parcial: batería, temperatura de la batería, RAM, almacenamiento, tiempo encendido | `Sistema.kt` |
+| Fondos (`fondos-app/`, sencillo) | Buscar en Wallhaven y poner en inicio/bloqueo/ambos | `Fondo.kt` |
+
+Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si luego se sincronizan.
+`Entender.kt` es una traducción línea por línea de `entender()`; `EntenderTest` comprueba que da lo mismo que Python
+(`frases.txt` → `esperado.json`, que se regenera con el comando de abajo si cambia `mascota.py`).
+
+## Pendiente (compatible, falta pasarlo)
+Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visualizador; pide micrófono), fondos animados.
+
+## No compatible (Android no lo permite sin root, o no aplica)
+Ecualizador de todo el sistema, terminal (usar Termux), ventanas y botones de ventana, administrador de tareas,
+actualizador e instalador, parches del sistema, PozolPhone (es al revés: controla el celular desde la laptop),
+Luna (corre en la ZBook: lo que Axo no entiende se anota como pendiente).
+La misma lista está dentro de la app: Ajustes → «Qué hay de Linux en Android» (`COMPATIBILIDAD` en `Paneles.kt`).
+
+## Compilar
+```sh
+sh android/compilar.sh          # pruebas + APK firmado → dist/lalo-capa.apk
+```
+Necesita JDK 17+, el SDK de Android (`platforms;android-35`, `build-tools;35.0.0`) en `$ANDROID_HOME` y red a
+`maven.google.com`, `repo.maven.apache.org` y `services.gradle.org` (y `dl.google.com` para bajar el SDK).
+Regenerar lo esperado por la prueba del intérprete:
+`python3 -c "…"` → ver el encabezado de `app/src/test/java/mx/lalo/capa/EntenderTest.kt`.
+
+## Firma
+Android solo acepta una actualización firmada con la misma llave. `android/firma.properties` (fuera de git) apunta a la
+llave (`archivo`, `alias`, `clave`). La llave NO está en el repositorio (es público). Si se pierde, la siguiente versión
+obliga a desinstalar la anterior (y se pierden los datos de Axo del celular).
+
+## Probado
+En un emulador Android 9 (22 dic 2026): ver `PRUEBAS-NUBE.md` («Capa de Lalo para Android») y las capturas en
+`pruebas-nube/android/`. Sin probar: Wallhaven dentro del emulador, Material You y desenfoque (Android 12+), música real,
+dictado y el Honor real.

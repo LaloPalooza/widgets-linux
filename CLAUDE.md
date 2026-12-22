@@ -28,6 +28,11 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
   darle a Lalo los dos comandos para instalar (descarga con `curl` de `dist/lalo-widgets-instalador.sh` y `sh ~/Descargas/...`).
   Vale para **los dos modos**: normal (su laptop, la ZBook) y optimizado (ASUS). Cada módulo nuevo va en `MODOS` de
   `instalar.py` en ambos (salvo que Lalo diga otra cosa) y debe verse bien en los dos (vidrio vía `comun/LiquidPopup.qml`/`Modo.qml`).
+- **Android (Capa de Lalo, `android/`):** cada cambio que Lalo apruebe en Linux se pasa también al APK en lo que sea
+  compatible: `sh android/compilar.sh` (pruebas + `dist/lalo-capa.apk`), subirlo junto con el instalador y darle a Lalo el
+  enlace del APK. Lo que Android no permita (o aún no se pase) se **avisa** a Lalo y se anota en `COMPATIBILIDAD`
+  (`android/app/src/main/java/mx/lalo/capa/Paneles.kt`) y en `android/LEEME.md`; el cambio se guarda igual en Linux y en las
+  demás partes. Misma estética: colores del tema, vidrio y paneles líquidos (`Tema.kt`). Ver `android/LEEME.md`.
 - No escribir contraseñas ni ejecutar `sudo`: darle el comando y él lo ejecuta.
 - Los comandos que se le entreguen deben funcionar en fish (sin bloques `<<EOF`).
 - El SSD de 512 GB con Windows no se toca. `/mnt/compartido` es un disco NTFS compartido.
@@ -99,6 +104,9 @@ Destinos exactos en `LEEME.md`.
 12. **PozolPhone** (KDE Connect con el Honor; servicio `lalo-pozolphone`). Fase 6 del plan: NO hacerla.
 13. **Spotify** (fila, playlists y búsqueda junto al icono de música; API web: Lalo crea la app y pega el Client ID).
 14. **Mascota** (Axo, ajolote que cuelga de la barra: foco, pendientes, recordatorios, rachas, orden de Descargas). Sin paquetes.
+
+Android (aparte, no es un módulo del instalador): `android/` → `dist/lalo-capa.apk` (launcher con Axo, menú, multimedia,
+sistema, fondos y ajustes). Se instala en el celular abriendo el enlace del APK.
 
 Paquetes y módulos del kernel: `sudo-al-final.txt`. Entregar a Lalo solo la línea del módulo en turno,
 para que él la ejecute.

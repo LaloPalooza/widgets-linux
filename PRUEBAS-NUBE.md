@@ -771,3 +771,24 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   el panel (el contenedor iba muy cargado: dibujo por software). Sin grabar funcionó siempre. Revisar en la laptop.
 - **Sin probar**: que siga el mouse fuera del panel (socket de Hyprland), batería (UPower no corre en el contenedor) y
   temperatura reales, Luna recibiendo lo que el ajolote no entiende, Hyprland real.
+
+## Capa de Lalo para Android (`android/`, APK) (22 dic 2026, emulador)
+- Qué se ejecutó: `sh android/compilar.sh` (Gradle 8.14.3, AGP 8.7.3, Kotlin 2.0.21 + Compose; minSdk 26, target 35):
+  prueba unitaria `EntenderTest` OK (las 26 frases dan lo mismo en Kotlin que en `mascota.py`) y `dist/lalo-capa.apk`
+  (1.2 MB, firmado). Instalado en un emulador **Android 9** (Pixel 3, 1080x2160, sin KVM: lento) como pantalla de inicio.
+- Con toques y texto por `adb`: Axo colgado del centro de la barra de vidrio, su panel líquido (Hoy, Foco, Pendientes,
+  Rachas, Orden, Estilo), escribirle «recuérdame pagar la luz mañana a las 9» (lo anota), «recuérdame estirarme en 3
+  minutos» (a su hora llegó la notificación «Avisos de Axo», vista en `dumpsys notification`), «foco de 40 en la tesis»
+  (banda y cuenta atrás), «8 vasos de agua» (hábito; al llegar a 8/8 festeja y cuenta la racha), ordenar 19 archivos de
+  prueba de Descargas por tipo y deshacer (regresaron los 19), menú de apps estilo Windows 11, Sistema, Multimedia (sin
+  sesión), Ajustes (secciones plegables) y Fondos. Sin errores en logcat.
+- Corregido en la prueba: el panel de Axo cortaba la caja de texto (altura fija → flexible); el teclado tapaba la caja
+  (ahora el contenido sube y el dock se esconde con el teclado); las 6 pestañas no cabían (ahora icono + nombre, todas a
+  la vista; las capturas 01-06 son de antes del cambio); Multimedia abría a la derecha (su pastilla está a la izquierda);
+  Axo asomaba encima del menú de apps (ahora se sube); temperatura «0.0 °C» cuando el celular no la reporta (se oculta);
+  en Android 9 o menor «Orden» no pedía el permiso de escritura.
+- Falló: el emulador Android 14 se reiniciaba sin parar (ANR del sistema sin aceleración); se usó Android 9.
+- **Sin probar**: Wallhaven dentro del emulador (el emulador sale por IP y el proxy de la nube solo acepta nombres; la
+  API sí responde desde el contenedor con los mismos filtros), Material You y desenfoque de ventana (Android 12+),
+  música real (MediaSession), dictado por voz, el Honor real (MagicOS: ahorro de batería puede retrasar alarmas).
+- Evidencias: `pruebas-nube/android/` (16 capturas y `resumen.png`).
