@@ -23,7 +23,7 @@ PanelWindow {
     readonly property real paso: 58
     readonly property real curva: 16
     readonly property real lengua: 236
-    readonly property real altoLengua: panelAjustes ? Math.min(ajustes.implicitHeight + 36, height - 140) : 142
+    readonly property real altoLengua: panelAjustes ? Math.min(ajustes.implicitHeight + 36, height - 140) : abierta === "recientes" || (abierta === "" && detalle.cual === "recientes") ? 92 + 42 * Math.max(1, Math.min(6, LateralState.ventanas.length)) : 142
     readonly property var lista: LateralState.puestas
     readonly property real total: paso * lista.length + curva * 2 + 10
     readonly property real y0: Math.max(10, Math.round((height - total - 46) / 2))
@@ -169,7 +169,7 @@ PanelWindow {
                         Timer { id: espera; interval: 160; onTriggered: if (!win.panelAjustes) win.abierta = he.h.directa ? "" : he.modelData }
                         onClicked: {
                             espera.stop(); win.panelAjustes = false
-                            if (h.directa) { win.abierta = ""; LateralState.hacer(modelData) } else win.abierta = modelData
+                            if (h.directa || modelData === "recientes") { win.abierta = ""; LateralState.hacer(modelData) } else win.abierta = modelData
                         }
                         onWheel: w => {
                             const p = w.angleDelta.y > 0 ? 0.03 : -0.03

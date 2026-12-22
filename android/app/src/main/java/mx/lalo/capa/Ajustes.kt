@@ -90,6 +90,11 @@ object Ajustes {
     var lateral by Txt("lateral.herramientas", "ram|bateria|foco|volumen|musica")
     var historial by Txt("recientes.historial", "")
     var parejas by Txt("recientes.parejas", "")
+    /** Tarjetas que quitaste (paquete=cuándo): vuelven a salir si abres la app. */
+    var quitadas by Txt("recientes.quitadas", "")
+    var candados by Txt("recientes.candados", "")
+    var orilla by Sw("orilla.ver", true)
+    var orillaAltura by Num("orilla.altura", 0.32f)
 
     // ---------- fondos ----------
     var fondoBusqueda by Txt("fondos.busqueda", "")

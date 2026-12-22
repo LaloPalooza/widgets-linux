@@ -468,8 +468,8 @@ miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran minia
   abierta. La rueda del mouse sobre Volumen o Brillo los cambia.
 - Engrane de abajo (o Ajustes → «Dock de la derecha»): elegir hasta 7 herramientas, ordenarlas arrastrando y modo: **Se asoma**
   (a la vista con el escritorio libre; con ventanas se esconde y sale al llevar el mouse a la orilla), **Fijo** (aparta su espacio) u **Oculto**.
-- Herramientas: procesador, memoria, batería, espacio, volumen, brillo, foco, pendientes, música, red, ventanas (la vista general de
-  end-4), captura, bloquear, apagar o salir. Foco y pendientes solo salen con la mascota instalada; batería, si la hay.
+- Herramientas: procesador, memoria, batería, espacio, volumen, brillo, foco, pendientes, música, red, ventanas (lista de las abiertas, la
+  última usada primero: clic para ir, la cruz o clic de en medio la cierra, «Ver todas» abre la vista general de end-4), captura, bloquear, apagar o salir. Foco y pendientes solo salen con la mascota instalada; batería, si la hay.
 - Se guarda en `~/.config/lalo-widgets/lateral.json`. IPC: `qs -c ii ipc call lateral abrir ram` / `ajustes` / `cerrar`.
 
 ## Interfaz «tablero» y física de la mascota (22 dic 2026)

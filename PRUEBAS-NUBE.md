@@ -852,3 +852,16 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - **Sin probar**: la laptop, Hyprland, batería, temperatura y brillo (no hay en el contenedor), Pendientes y los
   botones de captura, bloquear y apagar.
 - Evidencias: `pruebas-nube/tablero/`.
+
+## Multitarea mejorada (22 dic 2026)
+**Android 0.7 (emulador Android 9).** Ejecutado: pestaña de la orilla sobre Ajustes y la calculadora, panel «Cambiar a», abrir otra app
+desde ahí, «dividir» (calculadora arriba, WebView abajo) con la pareja guardada, tarjetas de Recientes.
+- Corregido: el panel se quedaba encima al apretar Inicio; al reiniciarse el servicio, la copia vieja borraba la referencia de la nueva.
+- `uiautomator dump` apaga los servicios de accesibilidad: no usarlo al probar la pestaña.
+- Al dividir, Ajustes del emulador se cerró una vez por un fallo suyo (Bluetooth inexistente).
+- **Sin probar**: el Honor y MagicOS; jalar y mover la pestaña con el dedo, y quitar tarjetas deslizando (el emulador no distingue
+  deslizamientos); captura y bloquear; que no estorbe al gesto de «atrás»; ocultarse al girar o bloquear.
+
+**Linux (contenedor con sway).** Lengua «Ventanas» del dock: lista de tres terminales, cambiar con clic, reordenarse por uso y cerrar con
+la cruz. **Sin probar**: Hyprland y la laptop, clic de en medio y «Ver todas» (la vista general de end-4 necesita Hyprland).
+- Evidencias: `pruebas-nube/multitarea/`.

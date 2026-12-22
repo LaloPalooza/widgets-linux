@@ -8,6 +8,8 @@ import qs.modules.ii.lateral
 import qs.modules.ii.sistema
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
+import Quickshell.Widgets
 
 // Lo que sale en la lengua del dock: nombre con su chincheta, dos datos y una gráfica o un control.
 ColumnLayout {
@@ -110,6 +112,43 @@ ColumnLayout {
             Redondo { simbolo: "skip_next"; onClicked: MprisController.next() }
         }
     }
+    // ventanas: clic para ir, la cruz (o clic de en medio) la cierra
+    ColumnLayout {
+        visible: root.cual === "recientes"
+        spacing: 2
+        StyledText { visible: LateralState.ventanas.length === 0; text: "No hay ventanas abiertas"; color: Cristal.suave }
+        Repeater {
+            model: root.cual === "recientes" ? LateralState.ventanas.slice(0, 6) : []
+            delegate: Rectangle {
+                id: v
+                required property var modelData
+                Layout.fillWidth: true
+                implicitHeight: 40
+                radius: 14
+                color: Cristal.tono(Cristal.texto, sobre.containsMouse ? 0.12 : v.modelData.activated ? 0.07 : 0)
+                MouseArea {
+                    id: sobre
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                    onClicked: m => m.button === Qt.MiddleButton ? v.modelData.close() : v.modelData.activate()
+                }
+                RowLayout {
+                    anchors { fill: parent; leftMargin: 8; rightMargin: 4 }
+                    spacing: 10
+                    IconImage { implicitSize: 24; source: Quickshell.iconPath(AppSearch.guessIcon(v.modelData.appId), "image-missing") }
+                    StyledText { Layout.fillWidth: true; elide: Text.ElideRight; text: v.modelData.title || v.modelData.appId; font.pixelSize: Appearance.font.pixelSize.small; color: Appearance.colors.colOnLayer0 }
+                    RippleButton {
+                        implicitWidth: 28; implicitHeight: 28; buttonRadius: 14
+                        colBackground: "transparent"
+                        onClicked: v.modelData.close()
+                        contentItem: MaterialSymbol { horizontalAlignment: Text.AlignHCenter; text: "close"; iconSize: 16; color: Cristal.suave }
+                    }
+                }
+            }
+        }
+    }
     // pendientes
     ColumnLayout {
         visible: root.cual === "pendientes"
@@ -153,6 +192,7 @@ ColumnLayout {
             value: root.cual === "brillo" ? (LateralState.monitorBrillo?.brightness ?? 0) : Math.min(1, Audio.value)
             onMoved: if (root.cual === "brillo") LateralState.monitorBrillo?.setBrightness(value); else if (Audio.sink) Audio.sink.audio.volume = value
         }
+        Boton { visible: root.cual === "recientes"; anchors { left: parent.left; bottom: parent.bottom } texto: "Ver todas"; onClicked: LateralState.hacer("recientes") }
         RowLayout {
             visible: root.cual === "foco"
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }

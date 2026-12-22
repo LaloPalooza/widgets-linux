@@ -122,8 +122,9 @@ class Principal : ComponentActivity() {
 
     override fun onDestroy() { receptores.forEach { unregisterReceiver(it) }; super.onDestroy() }
 
+    override fun onPause() { super.onPause(); Orilla.inicioAlFrente = false; Atajos.vivo?.orilla?.acomodar() }
     override fun onResume() {
-        super.onResume()
+        super.onResume(); Orilla.inicioAlFrente = true; Atajos.vivo?.orilla?.let { it.cerrar(); it.acomodar() }
         inicioPuesto = esInicio(this)
         AxoDatos.recargar(); Sistema.refrescar(this); Musica.iniciar(this)
         Alarmas.programar(this, AxoDatos.datos)

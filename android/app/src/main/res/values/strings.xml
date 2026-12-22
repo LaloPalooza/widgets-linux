@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Capa de Lalo</string>
     <string name="atajos">Atajos de la Capa de Lalo</string>
-    <string name="atajos_que_hace">Permite que la Capa abra los recientes del sistema, divida la pantalla, bloquee el celular y tome capturas. No lee lo que hay en tu pantalla ni lo que escribes.</string>
+    <string name="atajos_que_hace">Permite que la Capa abra los recientes del sistema, divida la pantalla, bloquee el celular, tome capturas y muestre la pestaña de multitarea en la orilla. No lee lo que hay en tu pantalla ni lo que escribes.</string>
 </resources>

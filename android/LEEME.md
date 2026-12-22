@@ -14,6 +14,9 @@ Kotlin + Jetpack Compose, sin dependencias fuera de AndroidX. Paquete `mx.lalo.c
    notificaciones, alarmas exactas, acceso a notificaciones (música y sorpresas de Axo) y «todos los archivos»
    (orden de Descargas y vidrio con el fondo propio).
 
+Si Play Protect lo bloquea («Se bloqueó la app para proteger tu dispositivo»), probablemente es por el servicio de accesibilidad en
+una app bajada del navegador: pausar Play Protect solo para instalar y **volver a activarlo** al terminar. Puede repetirse al actualizar.
+
 Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmado con la misma llave; ver «Firma»).
 
 ## Qué hay (equivalencias con Linux)
@@ -35,12 +38,18 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si lueg
 ## Carpetas, dock derecho y multitarea
 - **Ordenar una carpeta:** ábrela, mantén presionado un icono y arrástralo; sácalo de la carpeta y cae en el inicio.
 - **Dock derecho:** toca un anillo para ver el detalle; el botón de abajo elige hasta 6 herramientas y su orden. Solo en el inicio.
-- **Recientes:** botón abajo a la derecha, o deslizar hacia arriba y sostener. Cada app tiene «dividir» (eliges la otra) e
+- **Pestaña de la orilla (en cualquier app):** jálala hacia adentro o tócala y sale «Cambiar a»: tus apps recientes, las parejas
+  guardadas y botones de inicio, ventanas, captura y bloquear. El botón de cada fila la pone junto a la app en la que estás y guarda
+  la pareja. Arrástrala hacia arriba o abajo para moverla. No sale en el inicio, con el celular bloqueado ni acostado. Se apaga en
+  Ajustes → «Dock de la derecha». Necesita el servicio de accesibilidad.
+- **Recientes:** botón abajo a la derecha, o deslizar hacia arriba y sostener. Son tarjetas: a los lados cambias, hacia arriba quitas
+  una, el candado la conserva al «Limpiar» (solo limpia la lista: no cierra las apps). Cada una tiene «dividir» (eliges la otra) e
   información; las parejas quedan guardadas arriba y se abren juntas con un toque. «Ventanas abiertas» llama a los de MagicOS.
 - **Permisos:** «Acceso de uso» para la lista, y el servicio de accesibilidad «Capa de Lalo: atajos» para dividir, bloquear, capturar
   y abrir los recientes del sistema. No puede leer la pantalla. En Android 13+ primero hay que ir a Información de la app → ⋮ →
   «Permitir ajustes restringidos».
-- **Límites:** sin root no se pueden reemplazar los recientes de MagicOS ni ver miniaturas de las apps.
+- **Límites:** sin root no se pueden reemplazar los recientes de MagicOS ni cerrar otras apps (para eso, «Ventanas abiertas»). Las tarjetas
+  no traen miniatura. Si ya estás en pantalla dividida, «dividir» primero deshace la actual.
 
 ## Pendiente (compatible, falta pasarlo)
 Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visualizador; pide micrófono), fondos animados.

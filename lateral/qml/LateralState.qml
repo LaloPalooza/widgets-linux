@@ -7,6 +7,7 @@ import qs.modules.common
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 
 // Herramientas del dock de la derecha: cuáles van, en qué orden y sus datos. Se guarda en ~/.config/lalo-widgets/lateral.json.
 // Mismas claves que Lateral.TODAS en android/…/DockLateral.kt.
@@ -26,7 +27,7 @@ Singleton {
         { id: "pendientes", nombre: "Pendientes", simbolo: "checklist", oculta: !hayMascota },
         { id: "musica", nombre: "Música", simbolo: "music_note" },
         { id: "red", nombre: "Red", simbolo: "wifi" },
-        { id: "recientes", nombre: "Ventanas", simbolo: "view_carousel", directa: true },
+        { id: "recientes", nombre: "Ventanas", simbolo: "view_carousel" },
         { id: "captura", nombre: "Captura", simbolo: "screenshot_region", directa: true },
         { id: "bloquear", nombre: "Bloquear", simbolo: "lock", directa: true },
         { id: "sesion", nombre: "Apagar o salir", simbolo: "power_settings_new", directa: true }
@@ -62,6 +63,17 @@ Singleton {
     }
     readonly property var monitorBrillo: Brightness.getMonitorForScreen(Quickshell.screens[0])
     function gb(bytes) { const g = (Number(bytes) || 0) / 1073741824; return g >= 1000 ? (g / 1024).toFixed(1) + " TB" : g.toFixed(g >= 100 ? 0 : 1) + " GB" }
+
+    // ---------- ventanas abiertas: la última que usaste va primero ----------
+    property var orden: []
+    readonly property var ventanas: {
+        const l = [...ToplevelManager.toplevels.values], n = v => { const i = orden.indexOf(v); return i < 0 ? 999 : i }
+        return l.sort((a, b) => n(a) - n(b))
+    }
+    Connections {
+        target: ToplevelManager
+        function onActiveToplevelChanged() { const a = ToplevelManager.activeToplevel; if (a) root.orden = [a, ...root.orden.filter(v => v && v !== a)].slice(0, 30) }
+    }
 
     // ---------- espacio (cada 10 min) ----------
     property real discoTotal: 1
@@ -132,6 +144,7 @@ Singleton {
         case "pendientes": { const h = pendientes.filter(x => x.hecho).length; return [pendientes.length ? h / pendientes.length : 0, h + "/" + pendientes.length, false] }
         case "musica": return [-1, MprisController.isPlaying ? "Suena" : "Pausa", false]
         case "red": return [-1, "Red", false]
+        case "recientes": return [-1, String(ventanas.length), false]
         }
         return [-1, "", false]
     }

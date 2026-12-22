@@ -188,7 +188,7 @@ val COMPATIBILIDAD = listOf(
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
     Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
     Triple("Dock de la derecha", "sí", "Anillos y herramientas que eliges y ordenas. Solo se ve en el inicio, no encima de las apps"),
-    Triple("Multitarea", "parcial", "Recientes propios, parejas en pantalla dividida y botón a las ventanas abiertas. Android no da miniaturas ni deja cambiar los recientes del sistema sin root"),
+    Triple("Multitarea", "parcial", "Pestaña en la orilla para cambiar o dividir desde cualquier app, recientes en tarjetas y parejas en pantalla dividida. Sin root no se pueden cambiar los recientes del sistema ni cerrar otras apps"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),
     Triple("Noticias", "pendiente", "Compatible; falta pasarlo"),
     Triple("Música (app con video)", "pendiente", "Compatible a medias; falta pasarlo"),
@@ -231,6 +231,7 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
         }
         Seccion("Mascota", Icons.Rounded.Pets) { EstiloAxo() }
         Seccion("Dock de la derecha", Icons.Rounded.Tune) {
+            Interruptor("Multitarea desde cualquier app", Ajustes.orilla, if (Atajos.vivo == null) "Falta activar «Atajos» en Permisos" else "Jala la pestaña de la orilla derecha; hacia arriba o abajo la mueves") { Ajustes.orilla = it; Atajos.vivo?.orilla?.acomodar() }
             Interruptor("Mostrar el dock", Ajustes.lateralVer, "Se cambia y ordena con su botón de ajustes") { Ajustes.lateralVer = it }
         }
         Seccion("Permisos", Icons.Rounded.Security) {
