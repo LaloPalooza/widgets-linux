@@ -822,5 +822,14 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
 - Pruebas unitarias OK. Por `adb`: mantener presionado un hueco → «Elegir mascota» abre Estilo con una tarjeta por personaje;
   al tocar Ajolote cambia el que cuelga de la isla, y cada uno conserva su nombre.
 - Ajolote nuevo: cabeza ancha, tres branquias con plumitas por lado, cola con aleta, patitas con dedos.
-- **Sin probar**: el Honor real; en Linux Axo sigue con el dibujo anterior.
+- **Sin probar**: el Honor real.
 - Evidencias: `pruebas-nube/android/v4/`.
+
+## Mascota de Linux: arañita, ajolote rediseñado y selector (22 dic 2026, contenedor Arch con sway)
+- Ejecutado en end-4 real, en modo optimizado y normal: arañita colgando, panel, Estilo con las dos tarjetas (el clic cambia
+  el personaje, el nombre y el hilo), arrastrar y soltar. Sin errores de la mascota en el registro de Quickshell.
+- Corregido: al arrastrar, el dibujo giraba al lado contrario del mouse.
+- CPU de end-4 completo con dibujo por software y música: 36-41 % antes, 40-41 % ahora (en la laptop, con GPU, falta medir).
+- `prueba_instalador.py`: OK, 728 combinaciones.
+- **Sin probar**: la laptop, Hyprland (seguir el mouse con la mirada) y ver a la arañita trepar por su hilo.
+- Evidencias: `pruebas-nube/mascota-v2/`.

@@ -4,17 +4,23 @@ import qs.modules.common
 import QtQuick
 import QtQuick.Shapes
 
-// El ajolote, dibujado con figuras (sin imágenes): se escala sin perder calidad y toma los colores del tema.
+// La mascota (arañita o ajolote), dibujada con figuras (sin imágenes): se escala sin perder calidad y toma los colores del tema.
+// La cara, los ánimos y los accesorios se comparten; el cuerpo está en CuerpoArana.qml y CuerpoAjolote.qml.
 // animo: normal, feliz, festeja, sorpresa, enamorado, dormido, cansado, concentrado, sudando, musica, pensando,
 //        escucha, mareado, enojado
 // accesorio: "", audifonos, cafe, taco, chela, calavera, sombrero, gorro, banda
 Item {
     id: a
 
+    property string personaje: "ajolote"         // arana, ajolote
+    readonly property bool arana: personaje === "arana"
+    property real mece: 0                        // -1..1: lo que cuelga se queda atrás al columpiarse
+    readonly property real ex: arana ? 20 : 25   // separación y altura de los ojos
+    readonly property real ey: arana ? 43 : 46
     property string animo: "normal"
     property string accesorio: ""
     property point mirada: Qt.point(0, 0)        // -1..1 hacia dónde ve
-    property string ojos: "pixel"                // pixel, redondos, brillantes
+    property string ojos: "pixel"                // pixel, redondos, brillantes, kawaii
     property bool contorno: true
     property bool animado: true                  // branquias y respiración (apagado en modo optimizado)
     property color cuerpo: "#f7b6cf"
@@ -62,7 +68,9 @@ Item {
 
     Item {
         id: todo
+        readonly property var yo: a
         anchors.fill: parent
+        scale: a.arana ? 0.86 : 0.78             // deja lugar para patas, branquias y cola
         transformOrigin: Item.Top
         rotation: a.animo === "musica" ? (a.respira - 0.5) * 10 : 0
         transform: Scale {
@@ -80,81 +88,18 @@ Item {
             border.color: Qt.darker(a.branquias, 1.2)
         }
 
-        // Colita (atrás)
-        Capsula {
-            x: 66 * a.u; y: 88 * a.u
-            width: 26 * a.u; height: 12 * a.u
-            color: Qt.darker(a.cuerpo, 1.05)
-            transformOrigin: Item.Left
-            rotation: 38 + a.ondea * 8
-            topRightRadius: 3 * a.u; bottomRightRadius: 8 * a.u
-        }
-
-        // Branquias: tres por lado, salen de la nuca
-        Repeater {
-            model: 6
-            delegate: Item {
-                id: br
-                required property int index
-                readonly property bool izq: index < 3
-                readonly property int n: index % 3
-                x: (izq ? 22 : 98) * a.u
-                y: (34 + n * 9) * a.u
-                rotation: (izq ? 1 : -1) * (-28 + n * 26) + (izq ? -1 : 1) * a.ondea * (4 + n * 2)
-                         + (a.animo === "sorpresa" ? (izq ? -1 : 1) * 12 : 0)
-                Behavior on rotation { enabled: !a.animado; NumberAnimation { duration: 200 } }
-                Capsula {
-                    x: br.izq ? -width + 4 * a.u : -4 * a.u
-                    y: -height / 2
-                    width: (br.n === 1 ? 30 : 25) * a.u
-                    height: 9 * a.u
-                    color: a.branquias
-                    // flecos
-                    Repeater {
-                        model: 3
-                        delegate: Rectangle {
-                            required property int index
-                            x: (br.izq ? 3 + index * 6 : parent.width - 9 * a.u - index * 6 * a.u) * (br.izq ? a.u : 1)
-                            y: -2.4 * a.u
-                            width: 5 * a.u; height: 5 * a.u; radius: width / 2
-                            color: Qt.lighter(a.branquias, 1.12)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Cuerpo y bracitos (asoman bajo la cabeza)
-        Capsula {
-            x: 38 * a.u; y: 70 * a.u
-            width: 44 * a.u; height: 30 * a.u
-            radius: 14 * a.u
-            color: a.cuerpo
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 8 * a.u
-                width: 26 * a.u; height: 18 * a.u; radius: 9 * a.u
-                color: a.panza
-            }
-        }
-        Capsula {      // brazo izquierdo
-            x: 31 * a.u; y: 80 * a.u
-            width: 15 * a.u; height: 10 * a.u
-            color: a.cuerpo
-            rotation: a.animo === "festeja" ? -50 + a.ondea * 15 : 20
-            transformOrigin: Item.Right
-        }
-        Capsula {      // brazo derecho (sostiene cosas)
-            x: 74 * a.u; y: 80 * a.u
-            width: 15 * a.u; height: 10 * a.u
-            color: a.cuerpo
-            rotation: a.animo === "festeja" ? 50 - a.ondea * 15 : ["cafe", "taco", "chela"].includes(a.accesorio) ? -35 : -20
-            transformOrigin: Item.Left
+        // Cuerpo del personaje (el ajolote trae su propia cabeza)
+        Loader {
+            anchors.fill: parent
+            sourceComponent: a.arana ? cuerpoArana : cuerpoAjolote
+            Component { id: cuerpoArana; CuerpoArana { a: todo.yo } }
+            Component { id: cuerpoAjolote; CuerpoAjolote { a: todo.yo } }
         }
 
         // Cabeza
         Rectangle {
             id: cabeza
+            visible: a.arana
             x: 18 * a.u; y: 10 * a.u
             width: 84 * a.u; height: 66 * a.u
             radius: 30 * a.u
@@ -180,7 +125,7 @@ Item {
             delegate: Item {
                 id: flor
                 required property int index
-                x: (index ? 80 : 40) * a.u; y: 44 * a.u
+                x: (60 + (index ? a.ex : -a.ex)) * a.u; y: (a.ey + 1) * a.u
                 Rectangle {
                     anchors.centerIn: parent
                     width: 24 * a.u; height: 24 * a.u; radius: width / 2
@@ -205,7 +150,7 @@ Item {
             model: 2
             delegate: Rectangle {
                 required property int index
-                x: (index ? 84 : 23) * a.u; y: 54 * a.u
+                x: (a.arana ? (index ? 84 : 23) : (index ? 87 : 20)) * a.u; y: 54 * a.u
                 width: 13 * a.u; height: 7.5 * a.u; radius: height / 2
                 color: a.mejillas
                 opacity: a.animo === "enamorado" || a.animo === "feliz" || a.animo === "festeja" ? 0.95 : 0.6
@@ -221,8 +166,8 @@ Item {
                 readonly property bool der: index === 1
                 readonly property real dx: (a.animo === "pensando" ? 0.6 : a.mirada.x) * 3.6 * a.u
                 readonly property real dy: (a.animo === "pensando" ? -0.8 : a.mirada.y) * 2.8 * a.u
-                x: (der ? 80 : 40) * a.u + dx
-                y: 43 * a.u + dy
+                x: (60 + (der ? a.ex : -a.ex)) * a.u + dx
+                y: a.ey * a.u + dy
                 Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
@@ -235,22 +180,22 @@ Item {
                     visible: ["abierto", "grande", "medio", "enojado"].includes(ojo.forma)
                     readonly property real s: ojo.forma === "grande" ? 1.3 : 1
                     anchors.centerIn: parent
-                    width: (a.ojos === "pixel" ? 13 : 12) * a.u * s
-                    height: (a.ojos === "pixel" ? 15 : 14) * a.u * s * (ojo.forma === "medio" ? 0.55 : 1)
+                    width: (a.ojos === "pixel" ? 13 : a.ojos === "kawaii" ? 19 : 12) * a.u * s
+                    height: (a.ojos === "pixel" ? 15 : a.ojos === "kawaii" ? 22 : 14) * a.u * s * (ojo.forma === "medio" ? 0.55 : 1)
                     radius: a.ojos === "pixel" ? 2.2 * a.u : width / 2
                     color: a.colorOjos
                     Behavior on height { NumberAnimation { duration: 90 } }
                     Rectangle {          // brillo
-                        x: parent.width * (a.ojos === "pixel" ? 0.52 : 0.5); y: parent.height * 0.16
-                        width: parent.width * (a.ojos === "pixel" ? 0.3 : 0.34); height: width
+                        x: parent.width * (a.ojos === "pixel" ? 0.52 : a.ojos === "kawaii" ? 0.46 : 0.5); y: parent.height * 0.16
+                        width: parent.width * (a.ojos === "pixel" ? 0.3 : a.ojos === "kawaii" ? 0.42 : 0.34); height: width
                         radius: a.ojos === "pixel" ? 0.6 * a.u : width / 2
                         color: "white"
                         visible: ojo.forma !== "medio"
                     }
                     Rectangle {
-                        visible: a.ojos === "brillantes" && ojo.forma !== "medio"
+                        visible: (a.ojos === "brillantes" || a.ojos === "kawaii") && ojo.forma !== "medio"
                         x: parent.width * 0.2; y: parent.height * 0.62
-                        width: parent.width * 0.18; height: width; radius: width / 2
+                        width: parent.width * (a.ojos === "kawaii" ? 0.24 : 0.18); height: width; radius: width / 2
                         color: Qt.rgba(1, 1, 1, 0.8)
                     }
                 }
@@ -258,7 +203,7 @@ Item {
                 Rectangle {
                     visible: ojo.forma === "enojado" || a.animo === "concentrado"
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: -12 * a.u
+                    y: (a.ojos === "kawaii" ? -15 : -12) * a.u
                     width: 13 * a.u; height: 2.8 * a.u; radius: height / 2
                     color: a.colorOjos
                     rotation: (ojo.der ? -1 : 1) * (a.animo === "concentrado" ? 10 : 24)
@@ -300,6 +245,35 @@ Item {
             }
         }
 
+        // Arañita: dos ojitos más arriba y colmillitos
+        Repeater {
+            model: a.arana ? 2 : 0
+            delegate: Rectangle {
+                id: ojito
+                required property int index
+                readonly property bool cerrado: a.parpadea || a.animo === "dormido"
+                x: ((index ? 71 : 49) + a.mirada.x * 1.4) * a.u - width / 2
+                y: (22 + a.mirada.y) * a.u - height / 2
+                width: (cerrado ? 7 : 8.4) * a.u; height: (cerrado ? 2 : 8.4) * a.u; radius: height / 2
+                color: a.colorOjos
+                Rectangle {
+                    visible: !ojito.cerrado
+                    x: 4 * a.u; y: 1.3 * a.u
+                    width: 3 * a.u; height: width; radius: width / 2
+                    color: "white"
+                }
+            }
+        }
+        Repeater {
+            model: a.arana && !["dormido", "sorpresa", "escucha", "festeja", "feliz", "mareado"].includes(a.animo) ? 2 : 0
+            delegate: Rectangle {
+                required property int index
+                x: (index ? 62.7 : 54.3) * a.u; y: 61.2 * a.u
+                width: 3 * a.u; height: 4.4 * a.u; radius: 1.5 * a.u
+                color: "white"
+            }
+        }
+
         // Boca
         Item {
             id: boca
@@ -319,7 +293,7 @@ Item {
                     startY: boca.forma === "triste" ? 3 * a.u : 0
                     PathQuad {
                         controlX: boca.forma === "ondulada" ? -4.5 * a.u : 0
-                        controlY: boca.forma === "sonrisa" ? 7 * a.u : boca.forma === "triste" ? -3 * a.u
+                        controlY: boca.forma === "sonrisa" ? (a.arana ? 7 : 10) * a.u : boca.forma === "triste" ? -3 * a.u
                                   : boca.forma === "ondulada" ? 4 * a.u : boca.forma === "chica" ? 2.5 * a.u : 0
                         x: boca.forma === "ondulada" ? 0 : (boca.forma === "chica" ? 4 : 9) * a.u
                         y: boca.forma === "triste" ? 3 * a.u : 0
@@ -370,8 +344,8 @@ Item {
         // Banda de foco
         Rectangle {
             visible: a.accesorio === "banda"
-            x: cabeza.x + 3 * a.u; y: 22 * a.u
-            width: cabeza.width - 6 * a.u; height: 7 * a.u
+            x: (a.arana ? 21 : 25) * a.u; y: (a.arana ? 22 : 25) * a.u
+            width: (a.arana ? 78 : 70) * a.u; height: 7 * a.u
             radius: 2 * a.u
             color: Qt.darker(a.branquias, 1.35)
             Rectangle {

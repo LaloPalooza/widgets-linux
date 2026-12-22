@@ -22,13 +22,27 @@ Singleton {
 
     // ---------- ajustes ----------
     readonly property var defecto: ({
-        nombre: "Axo", variedad: "tema", cuerpo: "#f7b6cf", branquias: "#e8608f", ojos: "pixel", contorno: true,
+        personaje: "arana", nombre: "Axo", nombreArana: "Teji", ojosArana: "kawaii", variedad: "tema", cuerpo: "#f7b6cf", branquias: "#e8608f", ojos: "brillantes", contorno: true,
         tamano: 1.15, hilo: 70, tipoHilo: "cadena", abrirAlPasar: true, columpio: true, seguirMouse: true,
         musica: true, sistema: true, avisos: true, festividades: true, dormir: true, carpeta: ""
     })
     property var guardados: ({})
     readonly property var ajustes: Object.assign({}, defecto, guardados)
-    readonly property string nombre: (ajustes.nombre || "Axo").trim() || "Axo"
+    // Personaje que cuelga de la barra. Cada uno guarda su nombre y sus ojos.
+    readonly property var personajes: [{ id: "arana", tipo: "Arañita" }, { id: "ajolote", tipo: "Ajolote" }]
+    readonly property bool arana: ajustes.personaje !== "ajolote"
+    readonly property string personaje: arana ? "arana" : "ajolote"
+    readonly property string ojos: ojosDe(personaje)
+    readonly property string nombre: nombreDe(personaje)
+    // la arañita baja en su hilo de seda, salvo que hayas elegido otra cosa
+    readonly property string tipoHilo: guardados.tipoHilo ?? (arana ? "hilo" : "cadena")
+    function ojosDe(quien) { return quien === "arana" ? ajustes.ojosArana : ajustes.ojos }
+    function nombreDe(quien) {
+        const n = String((quien === "arana" ? ajustes.nombreArana : ajustes.nombre) || "").trim()
+        return n || (quien === "arana" ? "Teji" : "Axo")
+    }
+    function ponerOjos(v) { ajustar(arana ? "ojosArana" : "ojos", v) }
+    function ponerNombre(v) { if (v.trim()) ajustar(arana ? "nombreArana" : "nombre", v.trim()) }
     function ajustar(clave, valor) {
         const g = Object.assign({}, guardados)
         g[clave] = valor

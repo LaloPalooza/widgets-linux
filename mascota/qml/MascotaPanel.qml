@@ -158,7 +158,8 @@ Item {
                         width: 160; height: 139
                         animo: root.escribiendo && root.st.pasajero === "" && root.st.animo === "normal" ? "escucha" : root.st.animo
                         accesorio: root.st.accesorio
-                        ojos: root.st.ajustes.ojos
+                        personaje: root.st.personaje
+                        ojos: root.st.ojos
                         contorno: root.st.ajustes.contorno
                         animado: !Modo.optimizado
                         cuerpo: root.st.colorCuerpo

@@ -59,7 +59,7 @@ NOMBRES = {
     "asistente": "Luna: asistente de voz local («Oye Luna», Ollama, búsqueda web; pensado para la ZBook)",
     "pozolphone": "PozolPhone: el celular en la laptop (KDE Connect): globo en la barra, portapapeles, SMS, monitor en el celular",
     "spotify": "Spotify en la barra + app «Música» (busca en Spotify, YouTube Music, YouTube y SoundCloud; video oficial detrás)",
-    "mascota": "Ajolote: mascota que cuelga de la barra (foco, pendientes, recordatorios, rachas y orden de Descargas)",
+    "mascota": "Mascota (arañita o ajolote) que cuelga de la barra (foco, pendientes, recordatorios, rachas y orden de Descargas)",
     "iconos": "Iconos Papirus con carpetas rosas",
     "chrome": "Google Chrome optimizado (Wayland + video por hardware) como navegador predeterminado",
 }

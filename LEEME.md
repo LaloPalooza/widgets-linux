@@ -439,7 +439,10 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   está prendida (la ZBook); si no, lo anota como pendiente. El micrófono solo aparece con Luna (no repite la voz).
 - Avisos: notificaciones de end-4 (`notify-send`) y un globo junto al ajolote. Datos en
   `~/.local/share/lalo-widgets/mascota/datos.json`; ajustes en `~/.config/lalo-widgets/mascota.json`.
-- Estilo (pestaña y sección «Ajolote (mascota)» de Ajustes): nombre, color «Tema» (sigue el color de end-4 en vivo) o
+- **Personaje** (22 dic 2026): en Estilo se elige arañita (de fábrica, «Teji») o ajolote («Axo») con una tarjeta por
+  personaje; cada uno guarda su nombre y sus ojos. Cuerpos en `CuerpoArana.qml` y `CuerpoAjolote.qml`; la cara, los ánimos y
+  los accesorios siguen en `Ajolote.qml`. La arañita baja en hilo de seda y a veces trepa.
+- Estilo (pestaña y sección «Mascota (arañita o ajolote)» de Ajustes): personaje, nombre, color «Tema» (sigue el color de end-4 en vivo) o
   variedades (leucístico, rosa, dorado, lavanda, menta, melánico, propio con tono de cuerpo y branquias), ojos pixel /
   redondos / brillantes, contorno, tamaño, hilo y largo, y qué le afecta (música, temperatura y batería, notificaciones,
   festividades y antojos, dormir de 1 a 6 am).

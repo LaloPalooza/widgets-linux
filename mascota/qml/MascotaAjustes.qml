@@ -8,7 +8,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Estilo y colores del ajolote + comportamiento. Sección del panel de Ajustes y pestaña «Estilo» de su panel.
+// Personaje, estilo y colores de la mascota + comportamiento. Sección del panel de Ajustes y pestaña «Estilo» de su panel.
 // Se guarda en ~/.config/lalo-widgets/mascota.json.
 ColumnLayout {
     id: root
@@ -104,37 +104,78 @@ ColumnLayout {
         }
     }
 
-    // Vista previa + nombre
+    // Una tarjeta por personaje: la que eliges es la que cuelga de la barra
+    Titulo { text: "Personaje" }
     RowLayout {
         Layout.fillWidth: true
-        spacing: 12
-        Ajolote {
-            implicitWidth: 92; implicitHeight: 80
-            width: 92; height: 80
-            animo: "feliz"
-            ojos: root.a.ojos
-            contorno: root.a.contorno
-            animado: !Modo.optimizado
-            cuerpo: root.st.colorCuerpo
-            branquias: root.st.colorBranquias
-            mejillas: root.st.colorMejillas
-            colorOjos: root.st.colorOjos
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 2
-            Titulo { text: "Nombre" }
-            ToolbarTextField {
-                id: nombre
+        spacing: 10
+        Repeater {
+            model: root.st.personajes
+            delegate: Rectangle {
+                id: tarjeta
+                required property var modelData
+                readonly property bool sel: root.st.personaje === modelData.id
+                readonly property color tinta: sel ? Appearance.colors.colOnPrimaryContainer : Appearance.colors.colOnLayer1
                 Layout.fillWidth: true
-                Layout.fillHeight: false
-                implicitHeight: 34
-                colBackground: Appearance.colors.colLayer1
-                text: root.a.nombre
-                maximumLength: 16
-                onEditingFinished: if (text.trim()) root.st.ajustar("nombre", text.trim())
+                Layout.preferredWidth: 1
+                implicitHeight: 158
+                radius: Appearance.rounding.normal
+                color: sel ? Appearance.colors.colPrimaryContainer
+                     : toca.containsMouse ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
+                border.width: 2
+                border.color: sel ? Appearance.m3colors.m3primary : "transparent"
+                Behavior on color { ColorAnimation { duration: 160 } }
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 1
+                    Ajolote {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.bottomMargin: 6
+                        implicitWidth: 112; implicitHeight: 97
+                        personaje: tarjeta.modelData.id
+                        animo: toca.containsMouse ? "feliz" : "normal"
+                        ojos: root.st.ojosDe(tarjeta.modelData.id)
+                        contorno: root.a.contorno
+                        animado: !Modo.optimizado
+                        cuerpo: root.st.colorCuerpo
+                        branquias: root.st.colorBranquias
+                        mejillas: root.st.colorMejillas
+                        colorOjos: root.st.colorOjos
+                    }
+                    StyledText { Layout.alignment: Qt.AlignHCenter; text: tarjeta.modelData.tipo; font.weight: Font.DemiBold; color: tarjeta.tinta }
+                    StyledText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.st.nombreDe(tarjeta.modelData.id) + (tarjeta.sel ? " · en tu barra" : "")
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: tarjeta.tinta
+                        opacity: 0.8
+                    }
+                }
+                MouseArea {
+                    id: toca
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (nombre.activeFocus) root.st.ponerNombre(nombre.text)      // antes de cambiar, guarda lo escrito
+                        root.st.ajustar("personaje", tarjeta.modelData.id)
+                        nombre.text = root.st.nombre
+                        root.st.sentir("feliz", 1800)
+                    }
+                }
             }
         }
+    }
+    Titulo { text: "Nombre" }
+    ToolbarTextField {
+        id: nombre
+        Layout.fillWidth: true
+        Layout.fillHeight: false
+        implicitHeight: 34
+        colBackground: Appearance.colors.colLayer1
+        text: root.st.nombre
+        maximumLength: 16
+        onEditingFinished: root.st.ponerNombre(text)
     }
 
     Titulo { text: "Color" }
@@ -192,7 +233,7 @@ ColumnLayout {
             valor: Math.max(0, Qt.color(root.a.cuerpo).hslHue)
             onSoltado: v => root.st.ajustar("cuerpo", Qt.hsla(v, 0.7, 0.84, 1).toString())
         }
-        StyledText { text: "Branquias"; font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colSubtext }
+        StyledText { text: root.st.arana ? "Patas" : "Branquias"; font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colSubtext }
         Tono {
             id: tonoBranquias
             luz: 0.6
@@ -203,9 +244,9 @@ ColumnLayout {
 
     Titulo { text: "Ojos" }
     Opciones {
-        opciones: [["pixel", "Pixel"], ["redondos", "Redondos"], ["brillantes", "Brillantes"]]
-        valor: root.a.ojos
-        onElegido: v => root.st.ajustar("ojos", v)
+        opciones: [["pixel", "Pixel"], ["redondos", "Redondos"], ["brillantes", "Brillantes"], ["kawaii", "Kawaii"]]
+        valor: root.st.ojos
+        onElegido: v => root.st.ponerOjos(v)
     }
     Interruptor { texto: "Contorno"; clave: "contorno" }
 
@@ -222,12 +263,12 @@ ColumnLayout {
     }
     Opciones {
         opciones: [["cadena", "Cadenita"], ["hilo", "Hilo"], ["ninguno", "Sin hilo"]]
-        valor: root.a.tipoHilo
+        valor: root.st.tipoHilo
         onElegido: v => root.st.ajustar("tipoHilo", v)
     }
     StyledSlider {
         id: largo
-        visible: root.a.tipoHilo !== "ninguno"
+        visible: root.st.tipoHilo !== "ninguno"
         Layout.fillWidth: true
         configuration: StyledSlider.Configuration.S
         from: 30; to: 180

@@ -12,7 +12,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 
-// El ajolote cuelga de un hilo bajo el centro de la barra. Se columpia (física de péndulo), te sigue con la
+// La mascota (arañita o ajolote) cuelga de un hilo bajo el centro de la barra. Se columpia (física de péndulo), te sigue con la
 // mirada y al pasar el mouse (o con clic) gotea su panel desde la barra y el ajolote se sube a él.
 PanelWindow {
     id: win
@@ -21,7 +21,7 @@ PanelWindow {
     readonly property real escala: Math.max(0.6, Math.min(1.6, a.tamano || 1))
     readonly property real anchoAxo: 96 * escala
     readonly property real altoAxo: anchoAxo * 104 / 120
-    readonly property real largoHilo: a.tipoHilo === "ninguno" ? 14 : Math.max(20, Math.min(220, a.hilo || 70))
+    readonly property real largoHilo: MascotaState.tipoHilo === "ninguno" ? 14 : Math.max(20, Math.min(220, a.hilo || 70))
     readonly property real edge: Config.options.bar.cornerStyle === 1
         ? Appearance.sizes.barHeight - Appearance.sizes.hyprlandGapsOut
         : Appearance.sizes.baseBarHeight
@@ -30,7 +30,7 @@ PanelWindow {
     onOpenChanged: {
         MascotaState.panelAbierto = open
         if (!open) { fijo = false; bajar.restart() }
-        else { subir.restart(); panelTocado = false; gracia.restart() }
+        else { trepar.stop(); subir.restart(); panelTocado = false; gracia.restart() }
     }
 
     readonly property bool covered: GlobalStates.screenLocked
@@ -83,9 +83,23 @@ PanelWindow {
         onStarted: win.empujar((Math.random() > 0.5 ? 1 : -1) * 0.9)
     }
     NumberAnimation { id: subir; target: win; property: "bajada"; to: 0; duration: 260; easing.type: Easing.InCubic }
+    // La arañita a veces trepa un poco por su hilo y vuelve a bajar
+    SequentialAnimation {
+        id: trepar
+        NumberAnimation { target: win; property: "bajada"; to: 0.62; duration: 1100; easing.type: Easing.InOutSine }
+        PauseAnimation { duration: 700 }
+        NumberAnimation { target: win; property: "bajada"; to: 1; duration: 1300; easing.type: Easing.OutBack }
+    }
+    Timer {
+        interval: 38000 + Math.random() * 30000
+        running: win.visible && MascotaState.arana && !Modo.optimizado && win.a.columpio !== false && !win.open
+                 && !win.arrastrando && !toque.containsMouse && MascotaState.animo !== "dormido"
+        repeat: true
+        onTriggered: { interval = 38000 + Math.random() * 30000; trepar.restart() }
+    }
     Component.onCompleted: {
         bajar.start()
-        Secciones.agregar({ id: "mascota", titulo: "Ajolote (mascota)", simbolo: "pets",
+        Secciones.agregar({ id: "mascota", titulo: "Mascota (arañita o ajolote)", simbolo: "pets",
                             url: Qt.resolvedUrl("MascotaAjustes.qml"), orden: 28 })
     }
 
@@ -160,12 +174,12 @@ PanelWindow {
     Item {
         id: pivote
         x: win.width / 2; y: 0
-        rotation: win.angulo * 180 / Math.PI
+        rotation: -win.angulo * 180 / Math.PI             // en QML girar en positivo lleva lo de abajo a la izquierda
         opacity: Math.min(1, win.bajada * 1.6)
 
         // hilo: cadenita de bolitas o hilo liso
         Shape {
-            visible: win.a.tipoHilo === "hilo"
+            visible: MascotaState.tipoHilo === "hilo"
             preferredRendererType: Shape.CurveRenderer
             ShapePath {
                 strokeColor: Qt.rgba(Appearance.colors.colOnLayer0.r, Appearance.colors.colOnLayer0.g, Appearance.colors.colOnLayer0.b, 0.55)
@@ -175,7 +189,7 @@ PanelWindow {
             }
         }
         Repeater {
-            model: win.a.tipoHilo === "cadena" ? Math.max(0, Math.floor(win.largoHilo * win.bajada / 7)) : 0
+            model: MascotaState.tipoHilo === "cadena" ? Math.max(0, Math.floor(win.largoHilo * win.bajada / 7)) : 0
             delegate: Rectangle {
                 required property int index
                 x: -2.2; y: index * 7
@@ -190,12 +204,14 @@ PanelWindow {
             y: win.largoHilo * win.bajada - 2 * win.escala + win.salto
             width: win.anchoAxo
             height: win.altoAxo
-            rotation: -win.angulo * 180 / Math.PI * 0.35      // la cabeza se queda un poco atrás al mecerse
+            rotation: win.angulo * 180 / Math.PI * 0.35      // la cabeza se queda un poco atrás al mecerse
             transformOrigin: Item.Top
             animo: win.arrastrando && Math.abs(win.angulo) > 0.7 ? "mareado" : MascotaState.animo
             accesorio: MascotaState.accesorio
             mirada: win.mirada
-            ojos: win.a.ojos
+            personaje: MascotaState.personaje
+            mece: Math.max(-1, Math.min(1, win.vel * 0.22))
+            ojos: MascotaState.ojos
             contorno: win.a.contorno
             animado: !Modo.optimizado
             cuerpo: MascotaState.colorCuerpo
@@ -209,7 +225,7 @@ PanelWindow {
             visible: MascotaState.foco !== null && win.bajada > 0.9
             x: -width / 2
             y: axo.y + axo.height + 4
-            rotation: -win.angulo * 180 / Math.PI
+            rotation: win.angulo * 180 / Math.PI
             width: tiempo.implicitWidth + 16; height: 22; radius: 11
             color: Cristal.fondo
             border.width: 1; border.color: Cristal.borde
