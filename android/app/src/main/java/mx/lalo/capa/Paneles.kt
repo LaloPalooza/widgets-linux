@@ -133,36 +133,6 @@ fun PanelMusica() {
     }
 }
 
-/** Sistema (sistema/qml): lo que Android deja ver. */
-@Composable
-fun PanelSistema() {
-    val ctx = LocalContext.current
-    LaunchedEffect(Unit) { while (true) { Sistema.refrescar(ctx); delay(2000) } }
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Batería")
-            Text("${Sistema.bateria} %" + if (Sistema.cargando) " · cargando" else "", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Barra(Sistema.bateria / 100f, color = if (Sistema.bateriaBaja) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-            // Algunos celulares (y el emulador) no reportan la temperatura: entonces no se muestra
-            if (Sistema.temperatura > 1f) Text("Temperatura: ${"%.1f".format(Sistema.temperatura)} °C", fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-        }
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Memoria"); Text("${Sistema.gb(Sistema.ramUsada)} de ${Sistema.gb(Sistema.ramTotal)}", fontSize = 15.sp)
-            Barra(Sistema.ramUsada.toFloat() / Sistema.ramTotal)
-        }
-        Tarjeta(Modifier.fillMaxWidth()) {
-            Etiqueta("Almacenamiento"); Text("${Sistema.gb(Sistema.discoUsado)} de ${Sistema.gb(Sistema.discoTotal)}", fontSize = 15.sp)
-            Barra(Sistema.discoUsado.toFloat() / Sistema.discoTotal)
-        }
-        val s = Sistema.encendido
-        Text("Encendido desde hace ${s / 86400}d ${s / 3600 % 24}h ${s / 60 % 60}min", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Boton("Batería", Icons.Rounded.BatteryChargingFull) { ctx.startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            Boton("Almacenamiento") { ctx.startActivity(Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }
-    }
-}
-
 /** Fondos de Wallhaven (fondos-app, versión sencilla): buscar y poner en inicio, bloqueo o ambos. */
 @Composable
 fun PanelFondos() {
@@ -215,7 +185,7 @@ val COMPATIBILIDAD = listOf(
     Triple("Menú de apps (Windows 11)", "sí", "Buscador, ancladas, todas de la A a la Z; mantener presionado para anclar"),
     Triple("Mascota Axo", "sí", "Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
-    Triple("Sistema", "parcial", "Batería, temperatura, RAM y almacenamiento. Android no deja ver procesos ni CPU de otras apps"),
+    Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),
     Triple("Noticias", "pendiente", "Compatible; falta pasarlo"),
     Triple("Música (app con video)", "pendiente", "Compatible a medias; falta pasarlo"),
@@ -226,7 +196,7 @@ val COMPATIBILIDAD = listOf(
     Triple("Ecualizador", "no", "Android no deja un ecualizador de todo el sistema sin root"),
     Triple("Terminal", "no", "Usa Termux"),
     Triple("Ventanas y botones de ventana", "no", "En Android las apps van a pantalla completa"),
-    Triple("Tareas (administrador)", "no", "Android no deja ver ni cerrar otras apps"),
+    Triple("Tareas (administrador)", "parcial", "Apps usadas hoy en la página Sistema; al tocar una se abre su pantalla para detenerla"),
     Triple("Actualizador e instalador", "no", "Android no deja tocar el sistema sin root"),
     Triple("PozolPhone", "no", "Es para controlar el celular desde la laptop"),
     Triple("Luna (asistente)", "no", "Corre en la ZBook; lo que Axo no entiende se anota como pendiente"),
@@ -234,7 +204,7 @@ val COMPATIBILIDAD = listOf(
 
 /** Ajustes de la capa (ajustes/qml + comun/Secciones.qml): secciones plegables. */
 @Composable
-fun PanelAjustes(alFondos: () -> Unit) {
+fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
     val ctx = LocalContext.current
     val pedirNotis = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     var refresco by remember { mutableStateOf(0) }
@@ -252,7 +222,7 @@ fun PanelAjustes(alFondos: () -> Unit) {
             Text(if (Ajustes.optimizado) "Sin desenfoque y con menos animación: para celulares modestos o para ahorrar batería."
                 else "Vidrio difuminado sobre el fondo y animaciones completas.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!Ajustes.optimizado) Deslizador("Desenfoque", Ajustes.desenfoque, 8f..60f, "${Ajustes.desenfoque.toInt()}") { Ajustes.desenfoque = it }
-            Interruptor("Ocultar la barra de Android", Ajustes.ocultarBarraAndroid, "Deja solo la barra de la capa") { Ajustes.ocultarBarraAndroid = it }
+            Interruptor("Ocultar la barra de Android", Ajustes.ocultarBarraAndroid, "Deja solo la isla; la hora pasa a la pantalla de inicio") { Ajustes.ocultarBarraAndroid = it }
             Interruptor("Reloj de 24 horas", Ajustes.formato24) { Ajustes.formato24 = it }
             Boton("Fondos de Wallhaven", Icons.Rounded.Image, onClick = alFondos)
         }
@@ -269,9 +239,8 @@ fun PanelAjustes(alFondos: () -> Unit) {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             Permiso("Todos los archivos (Orden de Descargas y vidrio con tu fondo)", Orden.permitido(ctx)) { Orden.pedirPermiso(ctx) }
-            Permiso("Pantalla de inicio predeterminada", esInicio(ctx)) {
-                ctx.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
+            Permiso("Datos de uso (tiempo por app en Sistema)", Sistema.usoPermitido(ctx)) { irA(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+            Permiso("Pantalla de inicio predeterminada", esInicio(ctx), alInicio)
             Boton("Revisar otra vez", onClick = { refresco++ })
         }
         Seccion("Qué hay de Linux en Android", Icons.Rounded.Info) {

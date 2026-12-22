@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -140,7 +141,10 @@ fun TemaCapa(contenido: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPaleta provides Paleta(claro, oscuro, esOscuro)) {
         MaterialTheme(colorScheme = if (esOscuro) oscuro else claro, typography = tipo.copy(
             labelSmall = tipo.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.6.sp)
-        ), content = contenido)
+        )) {
+            // sin esto, el texto sin color propio sale negro aunque el esquema sea oscuro
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface, content = contenido)
+        }
     }
 }
 
@@ -163,10 +167,11 @@ fun Modifier.vidrio(forma: Shape = RoundedCornerShape(24.dp), borde: Boolean = t
         .drawBehind {
             if (img != null) {
                 // el fondo difuminado cubre la pantalla; se dibuja la parte que queda debajo de este elemento
-                drawImage(img, srcOffset = IntOffset(pos.x.toInt().coerceAtLeast(0) * img.width / Fondo.anchoPantalla.coerceAtLeast(1),
-                    pos.y.toInt().coerceAtLeast(0) * img.height / Fondo.altoPantalla.coerceAtLeast(1)),
-                    srcSize = IntSize((size.width * img.width / Fondo.anchoPantalla.coerceAtLeast(1)).toInt().coerceAtLeast(1),
-                        (size.height * img.height / Fondo.altoPantalla.coerceAtLeast(1)).toInt().coerceAtLeast(1)),
+                val sw = (size.width * img.width / Fondo.anchoPantalla.coerceAtLeast(1)).toInt().coerceIn(1, img.width)
+                val sh = (size.height * img.height / Fondo.altoPantalla.coerceAtLeast(1)).toInt().coerceIn(1, img.height)
+                drawImage(img, srcOffset = IntOffset((pos.x * img.width / Fondo.anchoPantalla.coerceAtLeast(1)).toInt().coerceIn(0, img.width - sw),
+                    (pos.y * img.height / Fondo.altoPantalla.coerceAtLeast(1)).toInt().coerceIn(0, img.height - sh)),
+                    srcSize = IntSize(sw, sh),
                     dstSize = IntSize(size.width.toInt(), size.height.toInt()))
             }
             drawRect(c.surfaceContainer.copy(alpha = opa))

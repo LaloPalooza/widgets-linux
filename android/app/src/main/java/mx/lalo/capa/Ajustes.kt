@@ -11,10 +11,15 @@ import kotlin.reflect.KProperty
 /** Ajustes de la capa (equivale a los JSON de ~/.config/lalo-widgets en Linux). Cada cambio se guarda y se ve en vivo. */
 object Ajustes {
     private lateinit var p: SharedPreferences
-    fun iniciar(ctx: Context) { if (!::p.isInitialized) p = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE) }
+    fun iniciar(ctx: Context) { if (!::p.isInitialized) {
+        p = ctx.getSharedPreferences("ajustes", Context.MODE_PRIVATE)
+        crear.forEach { it() }          // todos los estados nacen aquí, en el hilo principal
+    } }
+    private val crear = mutableListOf<() -> Unit>()
 
     private class Txt(val clave: String, val def: String) : ReadWriteProperty<Any?, String> {
         var estado: androidx.compose.runtime.MutableState<String>? = null
+        init { crear += { s() } }
         private fun s(): androidx.compose.runtime.MutableState<String> =
             estado ?: mutableStateOf(p.getString(clave, def) ?: def).also { estado = it }
         override fun getValue(thisRef: Any?, property: KProperty<*>) = s().value
@@ -22,12 +27,14 @@ object Ajustes {
     }
     private class Num(val clave: String, val def: Float) : ReadWriteProperty<Any?, Float> {
         var estado: androidx.compose.runtime.MutableState<Float>? = null
+        init { crear += { s() } }
         private fun s() = estado ?: mutableStateOf(p.getFloat(clave, def)).also { estado = it }
         override fun getValue(thisRef: Any?, property: KProperty<*>) = s().value
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Float) { s().value = value; p.edit().putFloat(clave, value).apply() }
     }
     private class Sw(val clave: String, val def: Boolean) : ReadWriteProperty<Any?, Boolean> {
         var estado: androidx.compose.runtime.MutableState<Boolean>? = null
+        init { crear += { s() } }
         private fun s() = estado ?: mutableStateOf(p.getBoolean(clave, def)).also { estado = it }
         override fun getValue(thisRef: Any?, property: KProperty<*>) = s().value
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) { s().value = value; p.edit().putBoolean(clave, value).apply() }
@@ -58,7 +65,7 @@ object Ajustes {
     var ojos by Txt("axo.ojos", "pixel")
     var contorno by Sw("axo.contorno", true)
     var tamano by Num("axo.tamano", 1.0f)
-    var hilo by Num("axo.hilo", 46f)
+    var hilo by Num("axo.hilo", 30f)
     var tipoHilo by Txt("axo.tipoHilo", "cadena")
     var columpio by Sw("axo.columpio", true)
     var seguirDedo by Sw("axo.seguirDedo", true)

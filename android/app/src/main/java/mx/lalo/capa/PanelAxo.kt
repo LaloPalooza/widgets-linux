@@ -98,7 +98,7 @@ fun PanelAxo() {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)).padding(4.dp)) {
             PESTANAS.forEach { (id, nombre, icono) ->
                 val sel = pestana == id
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
+                Column(Modifier.weight(if (id == "pendientes") 1.45f else 1f).clip(RoundedCornerShape(14.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .clickable { pestana = id }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icono, null, Modifier.size(20.dp), tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     Text(nombre, fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)

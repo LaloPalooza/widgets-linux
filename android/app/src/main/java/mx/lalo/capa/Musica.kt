@@ -102,10 +102,22 @@ object Musica {
     }
 }
 
+/** Notificaciones pendientes por app, para el globito rojo de los iconos. */
+object Globitos { var cuenta by mutableStateOf<Map<String, Int>>(emptyMap()) }
+
 /** Servicio de notificaciones: da acceso a los controles de música y avisa a Axo de cada notificación nueva. */
 class Escucha : NotificationListenerService() {
-    override fun onListenerConnected() { Ajustes.iniciar(this); Musica.iniciar(this) }
+    override fun onListenerConnected() { Ajustes.iniciar(this); Musica.iniciar(this); contar() }
+    override fun onListenerDisconnected() { Globitos.cuenta = emptyMap() }
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) = contar()
+    /** Globitos: cuántas notificaciones (sin las fijas ni los resúmenes de grupo) tiene cada app. */
+    private fun contar() {
+        val n = try { activeNotifications } catch (_: Exception) { null } ?: return
+        Globitos.cuenta = n.filter { !it.isOngoing && it.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY == 0 }
+            .groupingBy { it.packageName }.eachCount()
+    }
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        contar()
         if (sbn == null || sbn.packageName == packageName || sbn.isOngoing) return
         Ajustes.iniciar(this)
         if (Ajustes.avisos) Axo.sentir("sorpresa", 2200)

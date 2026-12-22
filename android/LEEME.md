@@ -20,11 +20,12 @@ Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmad
 | Linux | Android | Archivo |
 |---|---|---|
 | Apariencia + Ajustes (`comun/`, `ajustes/`) | Colores del fondo (Material You) o rosa o tono propio; esquema claro/oscuro; una sola transparencia; vidrio con el fondo difuminado; modos normal/optimizado; secciones plegables | `Tema.kt`, `Ajustes.kt`, `Paneles.kt` |
-| Barra de end-4 y popups líquidos | Barra de vidrio arriba; los paneles escurren de ella (`FormaLiquida`) | `Principal.kt` |
+| Barra de end-4 y popups líquidos | Isla alrededor de la cámara (no hay segunda barra): foco, música o cargador; al tocarla se abre. Los paneles escurren de arriba (`FormaLiquida`) | `Isla.kt`, `Principal.kt` |
+| Escritorio | Páginas de 5×6 con carpetas por sección, widgets propios y de cualquier app, dock, globitos de notificaciones, arrastrar, deshacer | `Rejilla.kt` (lógica), `Escritorio.kt`, `Inicio.kt`, `WidgetsAndroid.kt` |
 | Menú estilo Windows 11 (`menu/`) | Buscador, ancladas, todas A–Z, anclar/info/desinstalar con pulsación larga, dock | `Menu.kt`, `Apps.kt` |
 | Mascota Axo (`mascota/`) | Todo: dibujo, péndulo, ánimos, accesorios, panel Hoy/Foco/Pendientes/Rachas/Orden/Estilo, frases en español, avisos, rachas, orden de Descargas con deshacer, dictado por voz | `Ajolote.kt`, `AxoColgado.kt`, `PanelAxo.kt`, `Entender.kt`, `AxoDatos.kt`, `Alarmas.kt`, `Orden.kt` |
 | Multimedia + letras (`multimedia/`) | Controles de cualquier app de música (sesiones de medios) y letra sincronizada de lrclib | `Musica.kt` |
-| Sistema (`sistema/`) | Parcial: batería, temperatura de la batería, RAM, almacenamiento, tiempo encendido | `Sistema.kt` |
+| Sistema (`sistema/`) | Página a la izquierda de inicio: teléfono, CPU (velocidad por núcleo), GPU, RAM, batería, salida de audio, red, almacenamiento y apps usadas hoy. Cada tarjeta se ancla a inicio con su tachuela | `Sistema.kt`, `PaginaSistema.kt` |
 | Fondos (`fondos-app/`, sencillo) | Buscar en Wallhaven y poner en inicio/bloqueo/ambos | `Fondo.kt` |
 
 Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si luego se sincronizan.
@@ -35,7 +36,9 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si lueg
 Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visualizador; pide micrófono), fondos animados.
 
 ## No compatible (Android no lo permite sin root, o no aplica)
-Ecualizador de todo el sistema, terminal (usar Termux), ventanas y botones de ventana, administrador de tareas,
+Ecualizador de todo el sistema, terminal (usar Termux), ventanas y botones de ventana, uso real de CPU y procesos
+internos de otras apps (SELinux lo niega aunque se dé `DUMP` por adb: probado en el emulador), isla propia encima de otras apps
+(fuera del inicio solo queda la notificación en vivo del foco),
 actualizador e instalador, parches del sistema, PozolPhone (es al revés: controla el celular desde la laptop),
 Luna (corre en la ZBook: lo que Axo no entiende se anota como pendiente).
 La misma lista está dentro de la app: Ajustes → «Qué hay de Linux en Android» (`COMPATIBILIDAD` en `Paneles.kt`).
@@ -55,6 +58,7 @@ llave (`archivo`, `alias`, `clave`). La llave NO está en el repositorio (es pú
 obliga a desinstalar la anterior (y se pierden los datos de Axo del celular).
 
 ## Probado
-En un emulador Android 9 (22 dic 2026): ver `PRUEBAS-NUBE.md` («Capa de Lalo para Android») y las capturas en
-`pruebas-nube/android/`. Sin probar: Wallhaven dentro del emulador, Material You y desenfoque (Android 12+), música real,
-dictado y el Honor real.
+En un emulador Android 9 (22 dic 2026): ver `PRUEBAS-NUBE.md` («Capa de Lalo para Android» y «v2») y las capturas en
+`pruebas-nube/android/`. Sin probar: el Honor real (tamaño de la isla contra la cámara, foco en la cápsula de MagicOS,
+velocidad de núcleos y uso de GPU), música real en la isla, pregunta de inicio de Android 10+, Wallhaven dentro del
+emulador, Material You y desenfoque (Android 12+) y dictado.

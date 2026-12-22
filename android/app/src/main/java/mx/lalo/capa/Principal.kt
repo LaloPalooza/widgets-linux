@@ -1,66 +1,51 @@
 package mx.lalo.capa
 
+import android.annotation.SuppressLint
 import android.app.WallpaperManager
+import android.app.role.RoleManager
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.BatteryStd
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,12 +55,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -84,20 +71,26 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 class Principal : ComponentActivity() {
+    /** axo, musica, ajustes, fondos, widgets, menu, carpeta, editar, isla o nada */
     private var abierto by mutableStateOf<String?>(null)
+    private var carpeta by mutableStateOf(0L)
+    private var irPagina by mutableIntStateOf(-1)
+    private var paginaActual by mutableIntStateOf(0)
+    private var inicioPuesto by mutableStateOf(true)
     private val receptores = mutableListOf<BroadcastReceiver>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Ajustes.iniciar(this); AxoDatos.iniciar(this); Sistema.iniciar(this); Alarmas.canal(this)
+        Ajustes.iniciar(this); AxoDatos.iniciar(this); Sistema.iniciar(this); Escritorio.iniciar(this); WidgetsAndroid.limpiar(this); Alarmas.canal(this)
         enableEdgeToEdge()
         val dm = resources.displayMetrics
         Fondo.anchoPantalla = dm.widthPixels; Fondo.altoPantalla = dm.heightPixels
         escuchar(IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }) { lifecycleScope.launch { Apps.cargar(this@Principal) } }
+            addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }) { i ->
+            // al actualizar una app no se quita de su lugar
+            lifecycleScope.launch { Apps.cargar(this@Principal); if (!i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) Escritorio.podar(this@Principal) } }
         @Suppress("DEPRECATION")
         escuchar(IntentFilter(Intent.ACTION_WALLPAPER_CHANGED)) {
             // si el fondo se cambió fuera de la capa, se olvida la copia propia
@@ -109,16 +102,16 @@ class Principal : ComponentActivity() {
         }
         setContent { TemaCapa { Inicio() } }
         lifecycleScope.launch {
-            snapshotFlow { Triple(abierto, Ajustes.optimizado, Ajustes.desenfoque) }.collect { (a, opt, r) -> desenfocar(if (a != null && !opt) r.toInt() else 0) }
+            snapshotFlow { Triple(abierto, Ajustes.optimizado, Ajustes.desenfoque) }.collect { (a, opt, r) -> desenfocar(if (a != null && a != "isla" && a != "editar" && !opt) r.toInt() else 0) }
         }
         lifecycleScope.launch { snapshotFlow { Ajustes.ocultarBarraAndroid }.collect { ocultarBarra(it) } }
         lifecycleScope.launch { snapshotFlow { Ajustes.desenfoque }.collect { Fondo.cargar(this@Principal) } }
         lifecycleScope.launch { snapshotFlow { Axo.panelAbierto }.collect { if (it && abierto != "axo") abierto = "axo" } }
-        lifecycleScope.launch { snapshotFlow { abierto }.collect { Axo.panelAbierto = it == "axo"; Axo.escondido = it == "menu" } }
+        lifecycleScope.launch { snapshotFlow { abierto }.collect { Axo.panelAbierto = it == "axo" } }
     }
 
-    private fun escuchar(f: IntentFilter, alRecibir: () -> Unit) {
-        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = alRecibir() }
+    private fun escuchar(f: IntentFilter, alRecibir: (Intent) -> Unit) {
+        val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = alRecibir(i) }
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, RECEIVER_EXPORTED) else registerReceiver(r, f)
         receptores += r
     }
@@ -127,6 +120,7 @@ class Principal : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        inicioPuesto = esInicio(this)
         AxoDatos.recargar(); Sistema.refrescar(this); Musica.iniciar(this)
         Alarmas.programar(this, AxoDatos.datos)
         lifecycleScope.launch { Apps.cargar(this@Principal) }
@@ -135,6 +129,7 @@ class Principal : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        irPagina = 1
         abierto = null          // botón de inicio estando en la capa: se cierra todo
     }
 
@@ -151,127 +146,166 @@ class Principal : ComponentActivity() {
         if (si) c.hide(WindowInsetsCompat.Type.statusBars()) else c.show(WindowInsetsCompat.Type.statusBars())
     }
 
-    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    // ---------- widgets de otras apps ----------
+    private var widgetPendiente = -1
+    private val permisoWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == RESULT_OK) configurarWidget() else { WidgetsAndroid.borrar(this, widgetPendiente); widgetPendiente = -1 }
+    }
+    private fun pedirWidget(i: AppWidgetProviderInfo) {
+        try {
+            val id = WidgetsAndroid.host(this).allocateAppWidgetId(); widgetPendiente = id
+            if (AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(id, i.profile, i.provider, null)) configurarWidget()
+            else permisoWidget.launch(Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, i.provider).putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, i.profile))
+        } catch (_: Exception) { Escritorio.avisar("Android no dejó agregar ese widget") }
+    }
+    private fun configurarWidget() {
+        val i = WidgetsAndroid.info(this, widgetPendiente) ?: return
+        if (i.configure != null) try { WidgetsAndroid.host(this).startAppWidgetConfigureActivityForResult(this, widgetPendiente, 0, 77, null); return } catch (_: Exception) { }
+        ponerWidget()
+    }
+    private fun ponerWidget() {
+        val i = WidgetsAndroid.info(this, widgetPendiente) ?: return
+        val (w, h) = WidgetsAndroid.celdas(this, i)
+        irPagina = 1 + Escritorio.agregarAndroid(widgetPendiente, w, h, i.loadLabel(packageManager), paginaActual.coerceAtLeast(0)); widgetPendiente = -1; abierto = null
+    }
+    @Deprecated("La configuración de widgets solo llega por aquí")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 77) { if (resultCode == RESULT_OK) ponerWidget() else { WidgetsAndroid.borrar(this, widgetPendiente); widgetPendiente = -1 } }
+    }
+    override fun onStart() { super.onStart(); try { WidgetsAndroid.host(this).startListening() } catch (_: Exception) { } }
+    override fun onStop() { super.onStop(); try { WidgetsAndroid.host(this).stopListening() } catch (_: Exception) { } }
+
+    // ---------- pantalla de inicio predeterminada ----------
+    private var pedidoEn = 0L
+    private val pedirRol = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        inicioPuesto = esInicio(this)
+        // si el celular ni siquiera mostró la pregunta, se abre su pantalla de ajustes
+        if (!inicioPuesto && System.currentTimeMillis() - pedidoEn < 700) irA(this, Settings.ACTION_HOME_SETTINGS)
+    }
+    private fun ponerDeInicio() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val rm = getSystemService(RoleManager::class.java)
+            if (rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                pedidoEn = System.currentTimeMillis(); pedirRol.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME)); return }
+        }
+        irA(this, Settings.ACTION_HOME_SETTINGS)
+    }
+
+    @SuppressLint("WrongConstant", "PrivateApi")
+    private fun bajarNotificaciones() { try { Class.forName("android.app.StatusBarManager").getMethod("expandNotificationsPanel").invoke(getSystemService("statusbar")) } catch (_: Exception) { } }
+
+    @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun Inicio() {
         var dedo by remember { mutableStateOf<Offset?>(null) }
-        val c = MaterialTheme.colorScheme
+        val c = MaterialTheme.colorScheme; val d = LocalDensity.current
+        val pager = rememberPagerState(1) { 1 + Escritorio.estado.paginas.size }
+        val st = remember(pager) { EstadoInicio(pager) }
+        val haptico = LocalHapticFeedback.current
         LaunchedEffect(Unit) { while (true) { Axo.reloj = System.currentTimeMillis(); delay(1000) } }
-        BackHandler(abierto != null) { abierto = null }
-        val ancho = LocalConfiguration.current.screenWidthDp.dp
+        LaunchedEffect(Apps.lista) { Escritorio.primeraVez() }
+        LaunchedEffect(irPagina) { if (irPagina >= 0) { delay(50); pager.animateScrollToPage(irPagina.coerceAtMost(pager.pageCount - 1)); irPagina = -1 } }
+        LaunchedEffect(pager.currentPage) { paginaActual = pager.currentPage - 1 }
+        val enSistema = pager.currentPage == 0
+        LaunchedEffect(enSistema, abierto) { Axo.escondido = enSistema || abierto !in listOf(null, "axo", "isla", "editar") }
+        // atrás: cierra lo abierto o vuelve a la primera página (inicio nunca se cierra)
+        BackHandler { when { st.menuDe != null -> st.menuDe = null; abierto != null -> abierto = null; else -> irPagina = 1 } }
+
+        val visibles = Escritorio.estado.paginas.getOrNull(pager.currentPage - 1).orEmpty().filter { it.tipo == "widget" }.map { it.clave }
+        Muestreo(enSistema || abierto == "isla" || visibles.any { it.startsWith("sis:") }, enSistema || "sis:procesos" in visibles)
+
+        val barra = maxOf(with(d) { WindowInsets.statusBarsIgnoringVisibility.getTop(d).toDp() }, 22.dp)
+        val anchoCamara = remember { if (Build.VERSION.SDK_INT >= 28) window.decorView.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull { it.top == 0 || it.top < 60 }?.width() ?: 0 else 0 }.let { with(d) { it.toDp() } }
+        val altoAxo = if (Ajustes.mostrarAxo) Ajustes.hilo.dp + 92.dp * Ajustes.tamano * (104f / 120f) else 56.dp
+        val franja = altoAxo.coerceIn(56.dp, 190.dp) + 6.dp
+        val tapado = abierto in listOf("axo", "musica", "ajustes", "fondos", "menu", "carpeta", "widgets")
+        val fondoInicio by animateFloatAsState(if (tapado) 0f else 1f, tween(if (Ajustes.optimizado) 100 else 220), label = "f")
+        fun abrirCarpeta(id: Long) { carpeta = id; abierto = "carpeta" }
+        fun abrir(q: String) { if (q == "sistema") { abierto = null; irPagina = 0 } else abierto = q }
 
         Box(Modifier.fillMaxSize()
             // la posición del dedo (para que Axo te mire) sin quitarle el toque a nadie
             .pointerInput(Unit) { awaitPointerEventScope { while (true) {
                 val e = awaitPointerEvent(PointerEventPass.Initial)
                 val ch = e.changes.firstOrNull(); dedo = if (ch != null && ch.pressed) ch.position else null } } }
-            .pointerInput(Unit) { detectVerticalDragGestures { _, dy -> if (dy < -18 && abierto == null) abierto = "menu" } }
-            .pointerInput(Unit) { detectTapGestures { abierto = null } }) {
+            .gestosDeInicio(st, { abierto == null && st.menuDe == null }, { haptico.performHapticFeedback(HapticFeedbackType.LongPress) }) { abierto = "editar" }
+            // deslizar: arriba = todas las apps, abajo = notificaciones
+            .pointerInput(Unit) {
+                var suma = 0f
+                detectVerticalDragGestures(onDragStart = { suma = 0f }) { _, dy ->
+                    val antes = suma; suma += dy; val umbral = 48.dp.toPx()
+                    if (abierto == null && pager.currentPage > 0) { if (suma < -umbral && antes >= -umbral) abierto = "menu" else if (suma > umbral && antes <= umbral) bajarNotificaciones() }
+                }
+            }) {
+
+            // ---------- escritorio ----------
+            Column(Modifier.fillMaxSize().graphicsLayer { alpha = fondoInicio; val e = 0.94f + 0.06f * fondoInicio; scaleX = e; scaleY = e }) {
+                Spacer(Modifier.height(barra + 4.dp))
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    val lejos = (pager.currentPage + pager.currentPageOffsetFraction).coerceIn(0f, 1f)
+                    if (lejos > 0.02f && st.arrastre == null) Franja(Modifier.height(franja).graphicsLayer { alpha = lejos }, if (Ajustes.mostrarAxo) 100.dp * Ajustes.tamano else 12.dp) { abierto = "axo" }
+                    Paginas(st, franja, abierto == null, ::abrirCarpeta, ::abrir, Modifier.fillMaxSize())
+                }
+                if (!inicioPuesto) Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).clip(RoundedCornerShape(50)).background(c.primary).clickable { ponerDeInicio() }.padding(horizontal = 18.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Home, null, Modifier.size(18.dp), tint = c.onPrimary); Spacer(Modifier.width(8.dp)); Text("Usar como pantalla de inicio", color = c.onPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
+                Puntos(st) { irPagina = it }
+                Dock(st, ::abrirCarpeta, ::abrir)
+                Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+            }
 
             // velo cuando hay algo abierto
             AnimatedVisibility(abierto != null, enter = fadeIn(), exit = fadeOut()) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.surface.aHsl()[2] < 0.5f) 0.30f else 0.18f))
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (c.surface.aHsl()[2] < 0.5f) 0.34f else 0.20f))
                     .clickable(remember { MutableInteractionSource() }, null) { abierto = null })
             }
 
-            Column(Modifier.fillMaxSize().imePadding()) {
-                // Barra superior (vidrio de lado a lado, como la de end-4)
-                Column(Modifier.fillMaxWidth().vidrio(RectangleShape, borde = false)) {
-                    if (!Ajustes.ocultarBarraAndroid) Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars))
-                    BarraSuperior()
-                }
-                // Lo que escurre de la barra
-                Box(Modifier.fillMaxWidth().weight(1f)) {
-                    if (Ajustes.mostrarAxo) AxoColgado(dedo) { abierto = "axo" }
-                    val panel = abierto
-                    androidx.compose.animation.AnimatedVisibility(visible = panel != null && panel != "menu", Modifier.align(when (panel) {
-                        "sistema", "musica" -> Alignment.TopStart; "ajustes" -> Alignment.TopEnd; else -> Alignment.TopCenter }),
-                        enter = expandVertically(tween(if (Ajustes.optimizado) 120 else 260), expandFrom = Alignment.Top) + fadeIn(),
-                        exit = shrinkVertically(tween(180), shrinkTowards = Alignment.Top) + fadeOut()) {
-                        val anchoPanel = when (panel) { "sistema", "musica" -> minOf(ancho, 440.dp); else -> minOf(ancho, 680.dp) }
-                        Box(Modifier.width(anchoPanel).then(if (panel in listOf("axo", "ajustes", "fondos")) Modifier.fillMaxHeight(0.97f) else Modifier.heightIn(max = 760.dp))
-                            .vidrio(FormaLiquida(), borde = false)
-                            .padding(horizontal = 22.dp).padding(bottom = 6.dp)
-                            .pointerInput(Unit) { detectTapGestures { } }) {     // tocar dentro no cierra
-                            when (panel) {
-                                "axo" -> PanelAxo()
-                                "musica" -> PanelMusica()
-                                "sistema" -> PanelSistema()
-                                "ajustes" -> PanelAjustes { abierto = "fondos" }
-                                "fondos" -> PanelFondos()
-                            }
+            // ---------- Axo cuelga de la isla ----------
+            if (Ajustes.mostrarAxo) Box(Modifier.align(Alignment.TopCenter).padding(top = barra - 4.dp).graphicsLayer { alpha = if (st.arrastre != null) 0f else 1f }) { AxoColgado(dedo) { abierto = "axo" } }
+            AnimatedVisibility(Axo.globo.isNotEmpty() && !Axo.escondido && abierto == null, Modifier.align(Alignment.TopCenter).padding(top = barra + altoAxo + 2.dp), enter = fadeIn(), exit = fadeOut()) {
+                Text(Axo.globo, Modifier.widthIn(max = 270.dp).clip(RoundedCornerShape(18.dp)).background(c.surfaceContainerHigh).padding(horizontal = 14.dp, vertical = 9.dp), fontSize = 13.sp, textAlign = TextAlign.Center)
+            }
+
+            // ---------- lo que escurre desde arriba ----------
+            val panel = abierto
+            val esPanel = panel in listOf("axo", "musica", "ajustes", "fondos", "widgets")
+            var ultimo by remember { mutableStateOf("axo") }
+            if (esPanel) ultimo = panel!!
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).imePadding(), contentAlignment = Alignment.TopCenter) {
+                androidx.compose.animation.AnimatedVisibility(esPanel,
+                    enter = expandVertically(tween(if (Ajustes.optimizado) 120 else 280), expandFrom = Alignment.Top) + fadeIn(),
+                    exit = shrinkVertically(tween(180), shrinkTowards = Alignment.Top) + fadeOut()) {
+                    Box(Modifier.fillMaxWidth().widthIn(max = 680.dp).then(if (ultimo == "musica") Modifier.heightIn(max = 760.dp) else Modifier.fillMaxHeight(0.97f))
+                        .vidrio(FormaLiquida(curva = 10f, radio = 32f), borde = false).padding(horizontal = 10.dp).padding(top = barra + 6.dp, bottom = 6.dp)
+                        .pointerInput(Unit) { detectTapGestures { } }) {     // tocar dentro no cierra
+                        when (ultimo) {
+                            "axo" -> PanelAxo()
+                            "musica" -> PanelMusica()
+                            "ajustes" -> PanelAjustes(::ponerDeInicio) { abierto = "fondos" }
+                            "fondos" -> PanelFondos()
+                            "widgets" -> PanelWidgets({ irPagina = 1 + Escritorio.agregarWidget(it, paginaActual.coerceAtLeast(0)); abierto = null }, ::pedirWidget)
                         }
                     }
                 }
-                if (!WindowInsets.isImeVisible) Dock()
             }
 
-            // Menú de inicio
+            // ---------- menú de apps, carpeta y opciones ----------
             AnimatedVisibility(abierto == "menu", Modifier.align(Alignment.BottomCenter),
-                enter = slideInVertically(tween(if (Ajustes.optimizado) 140 else 280)) { it / 2 } + fadeIn(),
-                exit = slideOutVertically(tween(180)) { it / 3 } + fadeOut()) {
-                BoxWithConstraints(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 82.dp).imePadding()) {
-                    Box(Modifier.width(minOf(maxWidth - 20.dp, 560.dp)).height(minOf(maxHeight * 0.8f, 720.dp))
-                        .vidrio(RoundedCornerShape(28.dp)).pointerInput(Unit) { detectTapGestures { } }) {
-                        MenuApps({ abierto = null }) { abierto = "ajustes" }
-                    }
-                }
+                enter = slideInVertically(tween(if (Ajustes.optimizado) 140 else 280)) { it / 3 } + fadeIn(), exit = slideOutVertically(tween(180)) { it / 3 } + fadeOut()) {
+                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).imePadding().padding(top = barra + 10.dp, bottom = 8.dp).padding(horizontal = 10.dp).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight(0.94f)
+                    .vidrio(RoundedCornerShape(32.dp)).pointerInput(Unit) { detectTapGestures { } }) { MenuApps(paginaActual, { abierto = null }) { abierto = "ajustes" } }
             }
-        }
-    }
-
-    @Composable
-    private fun BarraSuperior() {
-        val c = MaterialTheme.colorScheme
-        @Suppress("UNUSED_VARIABLE") val t = Axo.reloj
-        val n = LocalDateTime.now()
-        val dias = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
-        val hora = if (Ajustes.formato24) "%02d:%02d".format(n.hour, n.minute)
-            else "%d:%02d %s".format((n.hour + 11) % 12 + 1, n.minute, if (n.hour < 12) "a. m." else "p. m.")
-        Row(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pastilla(abierto == "sistema", { abierto = if (abierto == "sistema") null else "sistema" }) {
-                Icon(if (Sistema.cargando) Icons.Rounded.BatteryChargingFull else Icons.Rounded.BatteryStd, null, Modifier.size(16.dp),
-                    tint = if (Sistema.bateriaBaja) c.error else c.onSurface)
-                Text("${Sistema.bateria}%", fontSize = 13.sp)
+            AnimatedVisibility(abierto == "carpeta", Modifier.align(Alignment.Center), enter = scaleIn(tween(200), 0.85f) + fadeIn(), exit = scaleOut(tween(150), 0.9f) + fadeOut()) {
+                Box(Modifier.imePadding().padding(horizontal = 18.dp).widthIn(max = 460.dp).vidrio(RoundedCornerShape(34.dp)).pointerInput(Unit) { detectTapGestures { } }) { VistaCarpeta(carpeta) { abierto = null } }
             }
-            Spacer(Modifier.width(6.dp))
-            Pastilla(abierto == "musica", { abierto = if (abierto == "musica") null else "musica" }, Modifier.weight(1f, fill = false).widthIn(max = 150.dp)) {
-                Icon(Icons.Rounded.MusicNote, null, Modifier.size(16.dp), tint = if (Musica.sonando) c.primary else c.onSurface)
-                if (Musica.titulo.isNotEmpty()) Text(Musica.titulo, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            AnimatedVisibility(abierto == "editar", Modifier.align(Alignment.BottomCenter), enter = slideInVertically { it / 2 } + fadeIn(), exit = slideOutVertically { it / 2 } + fadeOut()) {
+                Box(Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(10.dp).widthIn(max = 460.dp).clip(RoundedCornerShape(30.dp)).background(c.surfaceContainerHigh).pointerInput(Unit) { detectTapGestures { } }) { OpcionesInicio(st) { abierto = it } }
             }
-            Spacer(Modifier.weight(1f))
-            Text("$hora • ${dias[n.dayOfWeek.value - 1]} %d/%02d".format(n.dayOfMonth, n.monthValue), Modifier.wrapContentWidth(),
-                fontSize = 14.sp, fontWeight = FontWeight.Medium, color = c.onSurface)
-            Spacer(Modifier.weight(1f))
-            Pastilla(abierto == "ajustes", { abierto = if (abierto == "ajustes") null else "ajustes" }) {
-                Icon(Icons.Rounded.Settings, "Ajustes", Modifier.size(18.dp))
-            }
-        }
-    }
-
-    @Composable
-    private fun Pastilla(activa: Boolean, alTocar: () -> Unit, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
-        val c = MaterialTheme.colorScheme
-        Row(modifier.clip(RoundedCornerShape(50)).background(if (activa) c.primaryContainer else c.surfaceContainerHighest.copy(alpha = 0.5f))
-            .clickable(onClick = alTocar).padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) { contenido() }
-    }
-
-    /** Dock abajo: botón de inicio (abre el menú) y las primeras ancladas. */
-    @Composable
-    private fun Dock() {
-        val c = MaterialTheme.colorScheme
-        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(10.dp), contentAlignment = Alignment.Center) {
-            Row(Modifier.vidrio(RoundedCornerShape(26.dp)).padding(horizontal = 10.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(if (abierto == "menu") c.primary else c.primaryContainer)
-                    .clickable { abierto = if (abierto == "menu") null else "menu" }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Apps, "Menú de apps", tint = if (abierto == "menu") c.onPrimary else c.onPrimaryContainer)
-                }
-                Apps.ancladasOPorDefecto().take(4).forEach { a ->
-                    Image(a.icono, a.nombre, Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).clickable { Apps.abrir(this@Principal, a) })
-                }
-            }
+            MenuCosa(st, ::abrirCarpeta)
+            CapaArrastre(st, barra)
+            Isla(barra, anchoCamara, abierto == "isla", { abierto = if (abierto == null) "isla" else null }, ::abrir, { abrir("sistema") }, Modifier.align(Alignment.TopCenter))
+            AvisoInicio(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 112.dp, start = 20.dp, end = 20.dp))
         }
     }
 }

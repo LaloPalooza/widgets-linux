@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,19 +91,23 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     // Física de péndulo
     LaunchedEffect(Unit) {
         var antes = 0L
-        while (true) withFrameNanos { t ->
+        while (true) {
+            // quieto: no se piden cuadros hasta que algo lo mueva
+            if (!arrastrando && angulo == 0f && vel == 0f) { antes = 0L; delay(60); continue }
+            withFrameNanos { t ->
             val dt = if (antes == 0L) 0.016f else ((t - antes) / 1e9f).coerceAtMost(0.05f); antes = t
             if (!arrastrando) {
                 val amort = if (Ajustes.optimizado) 2.6f else 1.5f
                 val acc = -(2600f / (L / d.density)) * sin(angulo) - amort * vel
                 vel += acc * dt; angulo += vel * dt
-                if (abs(angulo) < 0.0005f && abs(vel) < 0.0005f) { angulo = 0f; vel = 0f }
+                if (abs(angulo) < 0.003f && abs(vel) < 0.01f) { angulo = 0f; vel = 0f }
+            }
             }
         }
     }
     // Brisa: de vez en cuando se mece solo
     LaunchedEffect(Ajustes.columpio) {
-        while (Ajustes.columpio) { delay(3500L + Random.nextLong(4000)); if (!arrastrando) vel += (Random.nextFloat() - 0.5f) * 0.5f }
+        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (!arrastrando) vel += (Random.nextFloat() - 0.5f) * 0.5f }
     }
     // Mirada al azar si no hay dedo
     LaunchedEffect(Unit) {
@@ -132,7 +136,7 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         ultimoToque = ahora
     }
 
-    Box(Modifier.fillMaxWidth().height(largo + alto + 60.dp).clipToBounds()
+    Box(Modifier.width(ancho * 1.5f).height(largo + alto + 4.dp)
         .onGloballyPositioned { raiz = it.positionInRoot() + Offset(it.size.width / 2f, 0f) }
         .pointerInput(L) {
             awaitEachGesture {
@@ -164,6 +168,7 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         // Cadena + ajolote (gira alrededor del clavo)
         Column(Modifier.align(Alignment.TopCenter)
             .graphicsLayer {
+                alpha = bajada.value.coerceIn(0f, 1f)
                 rotationZ = Math.toDegrees(angulo.toDouble()).toFloat()
                 transformOrigin = TransformOrigin(0.5f, 0f)
                 translationY = -(largoPx + altoPx + 40.dp.toPx()) * (1 - bajada.value) - brinco.value * 10.dp.toPx()
@@ -177,22 +182,6 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
                 } else drawLine(col.ojos.copy(alpha = 0.55f), Offset(x, 0f), Offset(x, size.height), 1.6.dp.toPx(), StrokeCap.Round)
             }
             Ajolote(Modifier.size(ancho, alto).offset(y = (-2).dp), animo, Axo.accesorio, mirada, col)
-            val f = AxoDatos.datos.foco
-            if (f != null) {
-                @Suppress("UNUSED_VARIABLE") val t = Axo.reloj
-                val resta = if (f.pausado != null) f.fin - f.pausado else f.fin - AxoDatos.ahora()
-                Text((if (f.pausado != null) "Pausa " else "") + "%d:%02d".format(maxOf(0, resta) / 60, maxOf(0, resta) % 60),
-                    Modifier.padding(top = 2.dp).vidrio(RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
-                    fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        // Globo de diálogo
-        AnimatedVisibility(Axo.globo.isNotEmpty() && bajada.value > 0.6f, Modifier.align(Alignment.TopCenter)
-            .offset { IntOffset((sin(angulo) * L + anchoPx * 0.55f).toInt(), (largoPx * 0.6f).toInt()) },
-            enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
-            Text(Axo.globo, Modifier.offset(x = 70.dp).widthIn(max = 190.dp).vidrio(RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }
-

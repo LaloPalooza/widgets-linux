@@ -19,25 +19,30 @@ import java.text.Normalizer
 
 /** Apps instaladas para el menú estilo Windows 11 (módulo «menu» de Linux). */
 object Apps {
-    data class App(val nombre: String, val paquete: String, val clase: String, val icono: ImageBitmap) {
+    data class App(val nombre: String, val paquete: String, val clase: String, val icono: ImageBitmap,
+                   val categoria: Int = -1) {
         val clave get() = "$paquete/$clase"
     }
     var lista by mutableStateOf<List<App>>(emptyList())
 
     suspend fun cargar(ctx: Context) = withContext(Dispatchers.Default) {
         val la = ctx.getSystemService(LauncherApps::class.java)
-        val tam = (48 * ctx.resources.displayMetrics.density).toInt()
+        val tam = (58 * ctx.resources.displayMetrics.density).toInt()
         lista = la.getActivityList(null, Process.myUserHandle())
             .filter { it.componentName.packageName != ctx.packageName }
             .map { App(it.label.toString(), it.componentName.packageName, it.componentName.className,
-                it.getBadgedIcon(0).toBitmap(tam, tam).asImageBitmap()) }
+                it.getBadgedIcon(0).toBitmap(tam, tam).asImageBitmap(), it.applicationInfo.category) }
             .sortedBy { plano(it.nombre) }
+        porClave = lista.associateBy { it.clave }
     }
+    private var porClave by mutableStateOf<Map<String, App>>(emptyMap())
+    fun de(clave: String) = porClave[clave]
 
     fun plano(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
     fun abrir(ctx: Context, a: App) {
-        ctx.getSystemService(LauncherApps::class.java).startMainActivity(ComponentName(a.paquete, a.clase), Process.myUserHandle(), null, null)
+        try { ctx.getSystemService(LauncherApps::class.java).startMainActivity(ComponentName(a.paquete, a.clase), Process.myUserHandle(), null, null) }
+        catch (_: Exception) { Escritorio.avisar("No pude abrir ${a.nombre}") }
     }
     fun info(ctx: Context, a: App) = ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.paquete}"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

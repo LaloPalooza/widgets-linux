@@ -40,6 +40,26 @@ object Alarmas {
             .setContentIntent(abrir).setAutoCancel(true).build())
     }
 
+    /**
+     * El foco como notificación fija con cuenta atrás. En Android 16 pide salir como «actividad en vivo»: así el celular
+     * puede mostrarlo en su isla aunque estés en otra app (depende de la marca).
+     */
+    private fun focoEnVivo(ctx: Context, f: Foco?) {
+        val nm = NotificationManagerCompat.from(ctx)
+        if (f == null || (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) { nm.cancel(VIVO); return }
+        if (Build.VERSION.SDK_INT >= 26) ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel("foco", "Foco en curso", NotificationManager.IMPORTANCE_DEFAULT).apply { setSound(null, null); enableVibration(false) })
+        val abrir = PendingIntent.getActivity(ctx, 0, Intent(ctx, Principal::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        val b = NotificationCompat.Builder(ctx, "foco").setSmallIcon(R.drawable.ic_axo).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(abrir)
+            .setContentTitle(if (f.etiqueta == "descanso") "Descanso" else "Foco" + (if (f.etiqueta.isNotEmpty()) ": ${f.etiqueta}" else ""))
+            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+        if (f.pausado == null) b.setWhen(f.fin * 1000).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true).setContentText("${f.minutos} minutos")
+        else b.setShowWhen(false).setContentText("En pausa")
+        b.addExtras(android.os.Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+        nm.notify(VIVO, b.build())
+    }
+    private const val VIVO = 8
+
     private fun pi(ctx: Context, clave: String) = PendingIntent.getBroadcast(ctx, clave.hashCode(),
         Intent(ctx, Alarma::class.java).setAction(clave), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
@@ -66,6 +86,7 @@ object Alarmas {
         }
         (prefs.getStringSet("claves", emptySet())!! - nuevas).forEach { am.cancel(pi(ctx, it)) }
         prefs.edit().putStringSet("claves", nuevas).apply()
+        focoEnVivo(ctx, d.foco)
     }
 }
 

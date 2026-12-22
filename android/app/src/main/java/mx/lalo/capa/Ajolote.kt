@@ -1,14 +1,11 @@
 package mx.lalo.capa
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import android.graphics.Paint
 import android.graphics.Typeface
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -56,13 +53,16 @@ fun Ajolote(
     animado: Boolean = !Ajustes.optimizado,
 ) {
     val primario = MaterialTheme.colorScheme.primary
-    val inf = rememberInfiniteTransition(label = "axo")
     val rapido = animo == "musica"
-    val respira by inf.animateFloat(0f, if (animado) 1f else 0f,
-        infiniteRepeatable(tween(if (rapido) 300 else 1700, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r")
-    val ondea by inf.animateFloat(if (animado) -1f else 0f, if (animado) 1f else 0f,
-        infiniteRepeatable(tween(if (animo == "festeja" || rapido) 260 else 1300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "o")
-    val fase by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "f")
+    // Reloj propio en vez de animaciones infinitas: ~20 cuadros por segundo en calma, 30 en fiesta, y se detiene si la capa
+    // no está al frente. Una animación infinita redibuja todo a 60-120 cuadros y gasta batería.
+    val dueno = LocalLifecycleOwner.current
+    val reloj = remember { mutableFloatStateOf(0f) }
+    val quieto = !animado && animo in listOf("normal", "concentrado", "feliz")
+    LaunchedEffect(quieto, animo) {
+        if (!quieto) dueno.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { val ms = if (rapido || animo == "festeja") 33L else 50L; delay(ms); reloj.floatValue = (reloj.floatValue + ms / 1000f) % 3600f } }
+    }
+    fun onda(seg: Float) = -kotlin.math.cos(Math.PI.toFloat() * reloj.floatValue / seg)
     var parpadea by remember { mutableStateOf(false) }
     LaunchedEffect(animo) {
         while (animo in listOf("normal", "musica", "escucha", "sudando", "pensando", "sorpresa")) {
@@ -72,6 +72,9 @@ fun Ajolote(
     val texto = remember { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT_BOLD } }
 
     Canvas(modifier) {
+        val respira = if (animado) (onda(if (rapido) 0.3f else 1.7f) + 1) / 2 else 0f
+        val ondea = if (animado) onda(if (animo == "festeja" || rapido) 0.26f else 1.3f) else 0f
+        val fase = (reloj.floatValue / 1.8f) % 1f
         val u = size.width / 120f
         dibujar(u, animo, accesorio, mirada, colores, ojos, contorno, respira, ondea, parpadea, primario)
         // detalles que flotan (zzz, notas, corazones, destellos, «…»)

@@ -150,8 +150,8 @@ fun Seccion(titulo: String, icono: ImageVector, abiertaAlInicio: Boolean = false
 }
 
 @Composable
-fun Barra(fraccion: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        Box(Modifier.fillMaxWidth(fraccion.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
+fun Barra(fraccion: Float, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, alto: Dp = 8.dp) {
+    Box(modifier.fillMaxWidth().height(alto).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        Box(Modifier.fillMaxWidth(fraccion.coerceIn(0f, 1f)).height(alto).clip(RoundedCornerShape(4.dp)).background(color))
     }
 }

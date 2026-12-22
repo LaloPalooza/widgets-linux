@@ -792,3 +792,18 @@ Luna, tercera ronda (7 dic 2026): buscador local e instalador de prueba
   API sí responde desde el contenedor con los mismos filtros), Material You y desenfoque de ventana (Android 12+),
   música real (MediaSession), dictado por voz, el Honor real (MagicOS: ahorro de batería puede retrasar alarmas).
 - Evidencias: `pruebas-nube/android/` (16 capturas y `resumen.png`).
+
+### v2: inicio de verdad, página de Sistema e isla (22 dic 2026, mismo emulador Android 9)
+- Pruebas unitarias OK: `EntenderTest` y `RejillaTest` (carpetas, dock, widgets que no se enciman, páginas, secciones).
+- Con toques por `adb`: páginas; carpeta al soltar una app sobre otra; menú de mantener presionado; carpeta abierta; mover un
+  widget; anclar «Almacenamiento» desde Sistema; agregar «Calendario» (creó página al no caber) y el reloj de otra app (con el
+  permiso de Android); menú de tamaño; foco en la isla y su notificación con cuenta atrás; isla en reposo, con foco y abierta;
+  deslizar para el menú; tema claro y oscuro. El acomodo y el foco se conservaron al reinstalar encima.
+- Corregido: la app se cerraba al abrir (estado de Compose creado en otro hilo; ahora nace en `Capa.kt`); Axo redibujaba
+  siempre a todos los cuadros (ahora ~20 por segundo y se detiene fuera del inicio); Android se quedaba con el toque de la isla
+  en reposo; el aviso perdía el texto al desvanecerse; el buscador de Google caía en «Video».
+- Descartado: «modo avanzado» con `DUMP` por adb; SELinux niega `cpuinfo` a las apps aunque tengan el permiso.
+- **Sin probar**: el Honor (isla contra la cámara, cápsula de MagicOS, núcleos, GPU), música en la isla (la app de música del
+  emulador no publica sesión), cambiar tamaño con los botones, borrar arrastrando a «Quitar», arrastrar a otra página y al dock
+  (la lógica sí tiene prueba), globitos con notificaciones reales y la pregunta de inicio de Android 10+.
+- Evidencias: `pruebas-nube/android/v2/`.

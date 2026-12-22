@@ -48,7 +48,7 @@ import androidx.compose.ui.unit.sp
 
 /** Menú de inicio estilo Windows 11 (menu/qml/MenuApps.qml): buscador, ancladas y todas las apps de la A a la Z. */
 @Composable
-fun MenuApps(alCerrar: () -> Unit, alAjustes: () -> Unit) {
+fun MenuApps(pagina: Int, alCerrar: () -> Unit, alAjustes: () -> Unit) {
     val ctx = LocalContext.current
     var buscar by rememberSaveable { mutableStateOf("") }
     var todas by rememberSaveable { mutableStateOf(false) }
@@ -80,9 +80,9 @@ fun MenuApps(alCerrar: () -> Unit, alAjustes: () -> Unit) {
                     val l = Apps.plano(a.nombre).firstOrNull()?.uppercase() ?: "#"
                     if (l != letra) { letra = l; item(span = { GridItemSpan(1) }, key = "letra$l") {
                         Text(l, Modifier.padding(start = 8.dp, top = 10.dp, bottom = 2.dp), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold) } }
-                    item(key = a.clave) { IconoApp(a, true, ::abrir) }
+                    item(key = a.clave) { IconoApp(a, true, pagina, ::abrir) }
                 }
-            } else items(lista, key = { it.clave }) { IconoApp(it, false, ::abrir) }
+            } else items(lista, key = { it.clave }) { IconoApp(it, false, pagina, ::abrir) }
         }
         // Pie: nombre y ajustes (como el usuario y el botón de apagado del menú de Windows 11)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -96,7 +96,7 @@ fun MenuApps(alCerrar: () -> Unit, alAjustes: () -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun IconoApp(a: Apps.App, fila: Boolean, abrir: (Apps.App) -> Unit) {
+private fun IconoApp(a: Apps.App, fila: Boolean, pagina: Int, abrir: (Apps.App) -> Unit) {
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
     Box {
@@ -109,7 +109,8 @@ private fun IconoApp(a: Apps.App, fila: Boolean, abrir: (Apps.App) -> Unit) {
             Text(a.nombre, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         DropdownMenu(menu, { menu = false }) {
-            DropdownMenuItem({ Text(if (Apps.anclada(a)) "Desanclar" else "Anclar") }, { Apps.alternarAncla(a); menu = false })
+            DropdownMenuItem({ Text("Poner en inicio") }, { Escritorio.agregarApp(a, pagina.coerceAtLeast(0)); menu = false })
+            DropdownMenuItem({ Text(if (Apps.anclada(a)) "Desanclar del menú" else "Anclar en el menú") }, { Apps.alternarAncla(a); menu = false })
             DropdownMenuItem({ Text("Información de la app") }, { Apps.info(ctx, a); menu = false })
             DropdownMenuItem({ Text("Desinstalar") }, { Apps.desinstalar(ctx, a); menu = false })
         }
