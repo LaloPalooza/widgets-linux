@@ -80,11 +80,19 @@ class Orilla(private val s: AccessibilityService) : SavedStateRegistryOwner {
     // ---------- la mascota se asoma sobre otras apps ----------
     private val mano = Handler(Looper.getMainLooper())
     private var asomo: ComposeView? = null
-    private val tocaChisme = Runnable { if (Chisme.permitido(s)) asomar(); programarChisme() }
-    private val aPedido = Runnable { if (Axo.pedido && asomar()) Axo.pedido = false }
+    private val tocaChisme = Runnable { val m = Chisme.motivo(s); if (m == null) asomar() else anotar("no salió: $m"); programarChisme() }
+    /** Lo pedido no se pierde: insiste mientras estés en otra app. */
+    private val aPedido = object : Runnable { override fun run() { if (Axo.pedidoFuera && !inicioAlFrente) { if (asomar()) Axo.pedidoFuera = false else mano.postDelayed(this, 2500) } } }
+    private fun anotar(q: String) { Axo.ultimaFuera = java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("H:mm")) + ": " + q }
+    fun salioDelInicio() {
+        mano.removeCallbacks(aPedido)
+        if (Axo.pedidoFuera) mano.postDelayed(aPedido, 2000)
+        else Chisme.pronto()?.let { mano.removeCallbacks(tocaChisme); mano.postDelayed(tocaChisme, it) }
+    }
     fun programarChisme() { mano.removeCallbacks(tocaChisme); Chisme.espera()?.let { mano.postDelayed(tocaChisme, it) } }
     private fun asomar(): Boolean {
-        if (!Ajustes.chismeFuera || !despierto || acostado || inicioAlFrente || panel != null || asomo != null) return false
+        if (!Ajustes.chismeFuera || !despierto || inicioAlFrente || asomo != null) return false
+        if (acostado || panel != null) { anotar(if (acostado) "no salió: el celular está acostado" else "no salió: estaba abierto «Cambiar a»"); return false }
         val dm = s.resources.displayMetrics
         var b = if (Random.nextBoolean()) Borde.IZQ else Borde.DER
         val t = Chisme.tam(b); val w = (t.width.value * densidad).toInt(); val h = (t.height.value * densidad).toInt()
@@ -94,7 +102,7 @@ class Orilla(private val s: AccessibilityService) : SavedStateRegistryOwner {
         val p = capa(w, h, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
         p.gravity = Gravity.TOP or if (b == Borde.IZQ) Gravity.START else Gravity.END; p.y = y
         val v = vista { Asomado(b) { quitarAsomo() } }
-        return try { wm.addView(v, p); asomo = v; true } catch (_: Exception) { false }
+        return try { wm.addView(v, p); asomo = v; anotar("salió por la " + if (b == Borde.IZQ) "izquierda" else "derecha"); true } catch (e: Exception) { anotar("Android no la dejó salir (${e.javaClass.simpleName})"); false }
     }
     private fun quitarAsomo() { asomo?.let { try { wm.removeView(it) } catch (_: Exception) { } }; asomo = null }
 
@@ -111,7 +119,7 @@ class Orilla(private val s: AccessibilityService) : SavedStateRegistryOwner {
     /** Pone o quita la pestaña según dónde estás. */
     fun acomodar() {
         if (inicioAlFrente || !despierto) quitarAsomo()
-        else if (Axo.pedido) { mano.removeCallbacks(aPedido); mano.postDelayed(aPedido, 3000) }
+        else if (Axo.pedidoFuera) { mano.removeCallbacks(aPedido); mano.postDelayed(aPedido, 2000) }
         val toca = Ajustes.orilla && despierto && !acostado && !inicioAlFrente && panel == null
         if (toca && asa == null) ponerAsa() else if (!toca) quitarAsa()
     }

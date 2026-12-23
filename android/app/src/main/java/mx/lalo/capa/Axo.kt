@@ -24,8 +24,11 @@ object Axo {
     /** De chismosa: se subió y anda asomándose por las orillas del inicio (asomo = por dónde, en este momento). */
     var deChisme by mutableStateOf(false)
     var asomo by mutableStateOf<Borde?>(null)
-    /** Se pidió desde Estilo: se asoma en cuanto se pueda, en el inicio o en la app que abras. */
+    /** Se pidió desde Estilo: una vez en el inicio y otra en la siguiente app; cada una espera a que se pueda. */
     var pedido by mutableStateOf(false)
+    var pedidoFuera by mutableStateOf(false)
+    /** Qué pasó la última vez que quiso salir sobre otra app (se ve en Estilo). */
+    var ultimaFuera by mutableStateOf("")
     private val quitarPasajero = Runnable { pasajero = "" }
     private val quitarGlobo = Runnable { globo = "" }
 

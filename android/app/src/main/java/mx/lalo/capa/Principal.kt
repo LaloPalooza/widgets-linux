@@ -128,7 +128,7 @@ class Principal : ComponentActivity() {
 
     override fun onDestroy() { receptores.forEach { unregisterReceiver(it) }; super.onDestroy() }
 
-    override fun onPause() { super.onPause(); Orilla.inicioAlFrente = false; Atajos.vivo?.orilla?.acomodar() }
+    override fun onPause() { super.onPause(); Orilla.inicioAlFrente = false; Atajos.vivo?.orilla?.let { it.acomodar(); it.salioDelInicio() } }
     override fun onResume() {
         super.onResume(); Orilla.inicioAlFrente = true; Atajos.vivo?.orilla?.let { it.cerrar(); it.acomodar() }
         inicioPuesto = esInicio(this)
@@ -235,7 +235,7 @@ class Principal : ComponentActivity() {
             // al llegar al inicio, a veces ya anda de chismosa
             var ms = if (Random.nextFloat() < 0.15f) 1500L else Chisme.espera() ?: return@repeatOnLifecycle
             while (true) { withTimeoutOrNull(ms) { snapshotFlow { Axo.pedido && libreAhora }.first { it } }
-                if (Axo.pedido || Chisme.permitido(this@Principal)) { if (libreAhora) Axo.pedido = false; chismear() }
+                if (Axo.pedido || Chisme.motivo(this@Principal) == null) { if (libreAhora) Axo.pedido = false; chismear() }
                 ms = Chisme.espera() ?: break } } }
         // atrás: cierra lo abierto o vuelve a la primera página (inicio nunca se cierra)
         BackHandler { when { st.menuDe != null -> st.menuDe = null; st.acomodar -> st.acomodar = false; abierto != null -> abierto = null; else -> irPagina = 1 } }

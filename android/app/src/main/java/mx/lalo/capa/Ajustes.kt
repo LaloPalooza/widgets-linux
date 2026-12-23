@@ -86,6 +86,7 @@ object Ajustes {
     /** Cada cuánto se asoma a chismosear: nunca, poco, normal, mucho. */
     var chisme by Txt("mascota.chisme", "normal")
     var chismeFuera by Sw("mascota.chismeFuera", true)
+    var chismeRespeta by Sw("mascota.chismeRespeta", false)
     var mostrarAxo by Sw("axo.mostrar", true)
 
     // ---------- dock de la derecha y multitarea ----------

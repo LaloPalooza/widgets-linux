@@ -416,8 +416,12 @@ fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Etiqueta("Se asoma a chismosear")
     Opciones(listOf("nunca" to "Nunca", "poco" to "Poco", "normal" to "Normal", "mucho" to "Mucho"), Ajustes.chisme) { Ajustes.chisme = it; Atajos.vivo?.orilla?.programarChisme() }
     if (Ajustes.chisme != "nunca") {
-        Interruptor("También sobre otras apps", Ajustes.chismeFuera, if (Atajos.vivo == null) "Falta activar «Atajos» en Ajustes → Permisos" else "Solo la cabecita, unos segundos. No sale en foco, dormida, acostado el celular ni con «No molestar»") { Ajustes.chismeFuera = it }
-        Boton(if (Axo.pedido) "Ya va: vuelve al inicio o abre otra app" else "Que se asome ahora", Icons.Rounded.Visibility) { Axo.pedido = true }
+        Interruptor("También sobre otras apps", Ajustes.chismeFuera, if (Atajos.vivo == null) "Falta activar «Atajos» en Ajustes → Permisos" else "Solo la cabecita, unos segundos. No sale en foco, dormida ni con el celular acostado") { Ajustes.chismeFuera = it }
+        if (Ajustes.chismeFuera) Interruptor("Respetar «No molestar»", Ajustes.chismeRespeta) { Ajustes.chismeRespeta = it }
+        Boton(if (Axo.pedido || Axo.pedidoFuera) "Ya va: ve al inicio o abre otra app" else "Que se asome ahora", Icons.Rounded.Visibility) { Axo.pedido = true; Axo.pedidoFuera = Ajustes.chismeFuera && Atajos.vivo != null }
+        val ctx = LocalContext.current; val porque = Chisme.motivo(ctx)
+        listOfNotNull(porque?.let { "Ahora no sale sola: $it." }, Axo.ultimaFuera.takeIf { it.isNotEmpty() && Ajustes.chismeFuera }?.let { "Sobre otra app, $it" }).forEach {
+            Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
     Interruptor("Se columpia solo", Ajustes.columpio) { Ajustes.columpio = it }
     Interruptor("Se mueve con la inclinación", Ajustes.inclinar, "Usa el sensor de movimiento, solo con el inicio a la vista") { Ajustes.inclinar = it }

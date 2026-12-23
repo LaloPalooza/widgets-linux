@@ -875,3 +875,8 @@ con la mascota afuera, y si alguna app (bancos) se queja de algo encima.
 - Corregido: de lado se le veía la cola y una manita le tapaba un ojo.
 - **Sin probar**: Hyprland y la laptop; que se quite con pantalla completa; la espera automática (se llamó por IPC).
 - Evidencias: `pruebas-nube/chismosa/`.
+
+**Android 0.9.** Lalo reportó en el Honor que no salía sobre otras apps, ni pidiéndolo. Error encontrado: si se pasaba por el inicio, este gastaba el pedido
+y no quedaba para la app; y un intento fallido no se repetía. Ahora el pedido de fuera es aparte e insiste; «No molestar» ya no la detiene de fábrica (posible
+causa de que tampoco saliera sola: el Honor estaba en silencio; sin confirmar). Repetido en el emulador el recorrido botón → inicio → otra app con «No molestar»
+activo: sale; y sola con «Mucho» sobre la calculadora. **Sin probar**: el Honor; el texto debajo del botón (no se alcanzó a ver en pantalla).
