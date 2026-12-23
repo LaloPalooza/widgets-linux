@@ -1,0 +1,85 @@
+m 960 800
+x mpv --no-video --no-terminal --loop-file=inf ~/Música/atardecer.flac
+s 3500
+m 740 20
+s 6500
+m 960 800
+s 600
+m 483 20
+s 1800
+m 435 463
+c
+s 3500
+m 528 463
+c
+s 3500
+m 435 499
+c
+s 3500
+m 456 225
+c
+s 1800
+m 646 226
+c
+s 2500
+m 528 499
+c
+s 3000
+m 622 499
+c
+s 3000
+m 646 226
+c
+s 1200
+m 353 225
+c
+s 600
+m 341 463
+c
+s 1500
+m 960 800
+s 1500
+x fondo Coast
+s 5500
+m 1837 20
+c
+s 1500
+m 1700 400
+s 300
+m 1600 166
+c
+s 2500
+m 1800 166
+c
+s 2500
+m 1716 166
+c
+s 1500
+m 960 800
+s 1500
+x fondo MilkyWay
+s 5500
+m 740 20
+s 5000
+m 960 800
+s 1000
+x q ipc sidebarRight open
+s 3500
+x q ipc sidebarRight close
+s 800
+x q ipc sidebarLeft open
+s 3500
+x q ipc sidebarLeft close
+s 1000
+x fondo Kokkini
+s 5500
+m 2 1077
+s 700
+m 200 700
+s 4000
+m 960 800
+s 2000
+m 483 20
+s 4000
+m 960 800
+s 2000

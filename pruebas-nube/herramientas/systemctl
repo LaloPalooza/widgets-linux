@@ -1,0 +1,12 @@
+#!/bin/sh
+# Sustituto de "systemctl --user" SOLO para el contenedor de pruebas (sin systemd).
+# Maneja únicamente lalo-eq: ejecuta lo mismo que ExecStart de lalo-eq.service.
+pid=$XDG_RUNTIME_DIR/lalo-eq.pid
+para() { [ -f $pid ] && kill $(cat $pid) 2>/dev/null; rm -f $pid; }
+arranca() { para; nohup /usr/bin/pipewire -c $HOME/.config/pipewire/lalo-eq.conf >/tmp/lalo-eq.log 2>&1 & echo $! > $pid; }
+case "$*" in
+  *"--now"*lalo-eq*) case "$*" in *disable*|*stop*) para;; *) arranca;; esac ;;
+  *restart*lalo-eq*) arranca ;;
+  *is-active*lalo-eq*) [ -f $pid ] && kill -0 $(cat $pid) 2>/dev/null ;;
+  *) exit 0 ;;
+esac

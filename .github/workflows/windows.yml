@@ -1,0 +1,57 @@
+name: Windows
+on:
+  push:
+    branches: [lalo/ligera]
+    paths: ['windows/**', 'novedades/**', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows
+  cancel-in-progress: true
+jobs:
+  probar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - name: Empaquetar
+        shell: bash
+        run: |
+          export PYTHONUTF8=1
+          git init -q e4 && git -C e4 fetch -q --depth 1 https://github.com/end-4/dots-hyprland 21733c3ca7f4edc20faafedea844dc96002c6f7f
+          git -C e4 checkout -q FETCH_HEAD && git -C e4 submodule --quiet update --init --depth 1
+          python windows/empaquetar.py e4/dots paquete
+      - name: Instalar (PowerShell 5, como en una laptop)
+        shell: powershell
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $s = Start-Process python -ArgumentList '-m http.server 8123 -d paquete' -PassThru -WindowStyle Hidden
+          Start-Sleep 2
+          $env:LALO_BASE = 'http://127.0.0.1:8123'; $env:LALO_ACCION = 'instalar'
+          $t = Get-Date
+          irm http://127.0.0.1:8123/lalo-widgets-windows.ps1 | iex
+          "tardó $([int]((Get-Date) - $t).TotalSeconds) s"
+          Stop-Process $s.Id
+      - name: Probar
+        shell: powershell
+        run: |
+          $env:PYTHONUTF8 = 1
+          & "$env:LOCALAPPDATA\LaloWidgets\python\tools\python.exe" windows\pruebas\prueba.py "$env:LOCALAPPDATA\LaloWidgets" salida
+      - name: Actualizar (buena, rota, firma falsa y volver)
+        shell: bash
+        run: |
+          export PYTHONUTF8=1
+          python windows/pruebas/actualizar.py "$LOCALAPPDATA/LaloWidgets" paquete
+      - name: Quitar
+        if: always()
+        shell: powershell
+        run: |
+          $env:LALO_ACCION = 'quitar'
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\LaloWidgets\programa\instalador.ps1"
+          Get-ChildItem "$env:LOCALAPPDATA\LaloWidgets" | Select-Object Name
+          "menú: $(Test-Path "$([Environment]::GetFolderPath('Programs'))\Widgets de Lalo")"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: salida, path: salida, if-no-files-found: ignore }

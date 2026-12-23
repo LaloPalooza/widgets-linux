@@ -9,6 +9,7 @@ Item {
     property real value: 0
     property real thickness: 10
     property color color: Appearance.colors.colPrimary
+    property color pista: Appearance.colors.colSecondaryContainer
     property real shownValue: Math.max(0, Math.min(1, value))
     Behavior on shownValue { NumberAnimation { duration: 700; easing.type: Easing.OutCubic } }
 
@@ -17,7 +18,7 @@ Item {
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             fillColor: "transparent"
-            strokeColor: Appearance.colors.colSecondaryContainer
+            strokeColor: root.pista
             strokeWidth: root.thickness
             PathAngleArc {
                 centerX: root.width / 2; centerY: root.height / 2

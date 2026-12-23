@@ -1,0 +1,11 @@
+[Unit]
+Description=Actualizador de Lalo (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/lalo-actualizador/actualizador.py %i
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=3h

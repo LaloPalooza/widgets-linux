@@ -1,0 +1,135 @@
+[
+{
+"tipo": "recordatorio",
+"texto": "Pagar la luz",
+"cuando": 1798016400,
+"repetir": null
+},
+{
+"tipo": "recordatorio",
+"texto": "Estirarme",
+"cuando": 1797959160,
+"repetir": null
+},
+{
+"tipo": "foco",
+"minutos": 40,
+"etiqueta": "la tesis"
+},
+{
+"tipo": "habito",
+"nombre": "Tomar agua",
+"meta": 8,
+"hora": ""
+},
+{
+"tipo": "recordatorio",
+"texto": "Llamar a Flor",
+"cuando": 1797962400,
+"repetir": null
+},
+{
+"tipo": "pendiente",
+"texto": "Comprar tortillas"
+},
+{
+"tipo": "recordatorio",
+"texto": "Sacar la ropa",
+"cuando": 1798067100,
+"repetir": null
+},
+{
+"tipo": "recordatorio",
+"texto": "Tomar la pastilla",
+"cuando": 1797969600,
+"repetir": "diario"
+},
+{
+"tipo": "foco",
+"minutos": 25,
+"etiqueta": ""
+},
+{
+"tipo": "foco",
+"minutos": 10,
+"etiqueta": "descanso"
+},
+{
+"tipo": "orden"
+},
+{
+"tipo": "habito",
+"nombre": "Leer",
+"meta": 2,
+"hora": ""
+},
+{
+"tipo": "habito",
+"nombre": "Meditar",
+"meta": 1,
+"hora": "07:30"
+},
+{
+"tipo": "recordatorio",
+"texto": "Junta con el equipo",
+"cuando": 1798193700,
+"repetir": null
+},
+{
+"tipo": "recordatorio",
+"texto": "Recoger el paquete",
+"cuando": 1798102800,
+"repetir": null
+},
+{
+"tipo": "saludo"
+},
+{
+"tipo": "gracias"
+},
+{
+"tipo": "charla",
+"texto": "qué clima hace"
+},
+{
+"tipo": "duda",
+"respuesta": "¿A qué hora te recuerdo «Algo»? Ej.: «… mañana a las 9» o «… en 20 minutos»."
+},
+{
+"tipo": "duda",
+"respuesta": "¿A qué hora te recuerdo «Ir al gimnasio»? Ej.: «… mañana a las 9» o «… en 20 minutos»."
+},
+{
+"tipo": "pendiente",
+"texto": "Revisar el correo de la escuela"
+},
+{
+"tipo": "recordatorio",
+"texto": "Pagar el internet",
+"cuando": 1798448400,
+"repetir": null
+},
+{
+"tipo": "recordatorio",
+"texto": "Apagar la compu",
+"cuando": 1797984000,
+"repetir": null
+},
+{
+"tipo": "recordatorio",
+"texto": "Comer",
+"cuando": 1798027200,
+"repetir": null
+},
+{
+"tipo": "foco",
+"minutos": 50,
+"etiqueta": "programar"
+},
+{
+"tipo": "recordatorio",
+"texto": "Checar el horno",
+"cuando": 1797966300,
+"repetir": null
+}
+]
