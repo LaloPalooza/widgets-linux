@@ -1152,6 +1152,7 @@ class Puente(QObject):
     luz = Signal(str, float)
     audio = Signal(str, str)
     gotero = Signal()
+    medio = Signal(str, str)
     _principal = Signal(object)
 
     def __init__(self, escritorio, pw, parent=None):
@@ -1161,7 +1162,16 @@ class Puente(QObject):
         self._principal.connect(lambda f: f(), Qt.ConnectionType.QueuedConnection)
         self.luz.connect(self._luz)
         self.audio.connect(self._audio)
+        self.medio.connect(self._medio)
         self.clip = None
+
+    def _medio(self, quien, que):
+        f = {"play-pause": "alternar", "play": "play", "pause": "pausa", "stop": "alto", "next": "sig", "previous": "ant"}.get(que)
+        for p in Medios.YO.lista._v:
+            if f and quien in p.dbusName.lower():
+                p.hacer(f)
+                if not quien:
+                    break
 
     def en_principal(self, f):
         """Corre f en el hilo de la interfaz y espera su resultado."""

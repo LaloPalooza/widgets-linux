@@ -62,12 +62,19 @@ def _mkdir(a, sale, alto):
     return 0
 
 
+@orden("playerctl")
+def _playerctl(a, sale, alto):
+    quien = a[a.index("-p") + 1] if "-p" in a else ""
+    PUENTE.medio.emit(quien.lower(), a[-1])
+    return 0
+
+
 @orden("rm")
 def _rm(a, sale, alto):
-    propias = [os.path.normcase(os.path.realpath(p)) for p in (TEMPORAL, ENTORNO.get("XDG_CACHE_HOME"), ENTORNO.get("XDG_STATE_HOME"),
+    propias = [os.path.normcase(os.path.abspath(p)) for p in (TEMPORAL, ENTORNO.get("XDG_CACHE_HOME"), ENTORNO.get("XDG_STATE_HOME"),
                                                                ENTORNO.get("XDG_CONFIG_HOME")) if p]
     for x in _sin_opciones(a):
-        r = os.path.normcase(os.path.realpath(ruta(x)))
+        r = os.path.normcase(os.path.abspath(ruta(x)))
         if not any(r.startswith(p + os.sep) for p in propias):       # solo lo que es de la interfaz
             print("rm fuera de las carpetas de la interfaz, no se hace:", x, file=sys.stderr)
             return 1

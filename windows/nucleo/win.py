@@ -255,6 +255,18 @@ def zonas(por_monitor):
         _franjas[k] = (h, g)
 
 
+_fondos = {}
+
+
+def cuidar_fondos():
+    """Qt vuelve a subir su ventana al mostrarla: se devuelve debajo de los iconos."""
+    for h, tras in list(_fondos.items()):
+        if not u32.IsWindow(w.HWND(h)):
+            del _fondos[h]
+        elif u32.GetWindow(w.HWND(h), 3) != tras:
+            u32.SetWindowPos(h, tras, 0, 0, 0, 0, 0x13)
+
+
 def al_fondo(h, x, y, an, al):
     """Mete una ventana entre el fondo de Windows y los iconos (la misma técnica de Wallpaper Engine y Lively)."""
     u32.FindWindowExW.restype = u32.FindWindowW.restype = u32.SetParent.restype = w.HWND
@@ -279,6 +291,7 @@ def al_fondo(h, x, y, an, al):
     u32.SetWindowLongPtrW(h, -20, 0x80000 | 0x08000000 | 0x80)
     u32.SetLayeredWindowAttributes(w.HWND(h), 0, 255, 2)
     u32.SetParent(w.HWND(h), w.HWND(padre))
+    _fondos[h] = tras
     u32.SetWindowPos(h, tras, x - u32.GetSystemMetrics(76), y - u32.GetSystemMetrics(77), an, al, 0x10 | 0x20 | 0x40)
 
 

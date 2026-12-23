@@ -214,7 +214,9 @@ class Capas(QObject):
     def _mira(self):
         self.vuelta = (self.vuelta + 1) % 12
         if WIN and not self.vuelta:
+            from . import win
             self._llena()
+            win.cuidar_fondos()
         punto = QCursor.pos()
         for i, (v, *_r) in list(self.v.items()):
             try:
