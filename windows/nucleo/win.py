@@ -286,6 +286,7 @@ def al_fondo(h, x, y, an, al):
         if not padre:
             print("[fondos] no encontré la capa del escritorio", file=sys.stderr)
             return
+    u32.SetWindowPos(h, -2, 0, 0, 0, 0, 0x13)               # «siempre encima» también cuenta entre ventanas hijas
     e = u32.GetWindowLongPtrW(h, -16)
     u32.SetWindowLongPtrW(h, -16, (e & ~0x80000000 | 0x40000000) & 0xFFFFFFFF)
     u32.SetWindowLongPtrW(h, -20, 0x80000 | 0x08000000 | 0x80)

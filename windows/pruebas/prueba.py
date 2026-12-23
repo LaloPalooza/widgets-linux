@@ -155,9 +155,10 @@ try:
         return p.stdout.read().decode("utf-8", "replace")
     x = guion("sistema.py")
     di('"cpu"' in x and '"drives"' in x, "sistema.py", x[:700])
-    p = subprocess.Popen([sys.executable, "-c", "import faulthandler,runpy,sys;faulthandler.dump_traceback_later(9);sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')",
+    p = subprocess.Popen([sys.executable, "-c", "import faulthandler,runpy,sys;faulthandler.enable();faulthandler.dump_traceback_later(9);sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')",
                           str(AQUI / "guiones/tareas.py"), "procesos"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=entorno)
     time.sleep(12)
+    print("tareas.py: código", p.poll())
     p.kill()
     x = p.stdout.read().decode("utf-8", "replace")
     di('"procesos"' in x, "tareas.py procesos", x[:1500])
