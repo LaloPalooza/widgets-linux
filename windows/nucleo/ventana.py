@@ -1,4 +1,5 @@
 """Ventanas de capa: colocar barras y paneles, dejar pasar los clics fuera de su máscara y cerrar globos al hacer clic fuera."""
+import os
 import sys
 import time
 
@@ -38,6 +39,7 @@ class Capas(QObject):
         self.v, self.pasa, self.enganches, self.pantallas = {}, {}, {}, pantallas
         self.pend = set()
         self.boton = 0
+        self.llena, self.vuelta = False, 0
         self.fotos = Fotos()
         self.reserva = {}
         self.al_reservar = None
@@ -185,7 +187,27 @@ class Capas(QObject):
         q = punto - v.position()
         return bool(llama(v, "_dentro", float(q.x()), float(q.y())))
 
+    def _llena(self):
+        """Una app a pantalla completa (juego, video) tapa la barra, como en Hyprland."""
+        from . import win
+        h = u32.GetForegroundWindow()
+        llena = False
+        if h and win.pid(h) != os.getpid() and win.clase(h) not in ("Progman", "WorkerW", "Shell_TrayWnd", "XamlExplorerHostIslandWindow"):
+            r = win.w.RECT()
+            u32.GetWindowRect(h, win.ctypes.byref(r))
+            for s in QGuiApplication.screens():
+                g, k = s.geometry(), s.devicePixelRatio()
+                llena |= (r.left, r.top, r.right, r.bottom) == (g.x(), g.y(), g.x() + round(g.width() * k), g.y() + round(g.height() * k))
+        if llena != self.llena:
+            self.llena = llena
+            for v, clase, adj in list(self.v.values()):
+                if adj is not None and adj.property("layer") == int(WlrLayer.E.Top) and v.isVisible():
+                    u32.SetWindowPos(int(v.winId()), FONDO if llena else TOPE, 0, 0, 0, 0, 0x13)
+
     def _mira(self):
+        self.vuelta = (self.vuelta + 1) % 12
+        if WIN and not self.vuelta:
+            self._llena()
         punto = QCursor.pos()
         for i, (v, *_r) in list(self.v.items()):
             try:

@@ -227,11 +227,31 @@ def barra_ver(si):
         u32.ShowWindow(h, 5 if si else 0)
 
 
+u32.CreateWindowExW.restype = w.HWND
+u32.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, w.HWND, w.HMENU,
+                                w.HINSTANCE, ctypes.c_void_p]
+_franjas = {}
+
+
 def zonas(por_monitor):
-    """Área de trabajo de cada monitor. por_monitor: {(x, y, an, al): (izq, arriba, der, abajo)}"""
-    for (x, y, an, al), (iz, ar, de, ab) in por_monitor.items():
-        r = w.RECT(x + iz, y + ar, x + an - de, y + al - ab)
-        u32.SystemParametersInfoW(0x2F, 0, ctypes.byref(r), 2)            # SPI_SETWORKAREA, avisando
+    """Reserva franjas como una barra de herramientas de Windows, así las ventanas maximizadas no las tapan.
+    por_monitor: {(x, y, an, al): (izq, arriba, der, abajo)} en píxeles reales"""
+    pide = {(*m, lado): g for m, f in por_monitor.items() for lado, g in enumerate(f) if g > 0}
+    for k in [k for k in _franjas if k not in pide]:
+        d = APPBAR(cb=ctypes.sizeof(APPBAR), h=_franjas.pop(k)[0])
+        s32.SHAppBarMessage(1, ctypes.byref(d))
+        u32.DestroyWindow(w.HWND(d.h))
+    for k, g in pide.items():
+        x, y, an, al, lado = k
+        if k in _franjas and _franjas[k][1] == g:
+            continue
+        h = _franjas[k][0] if k in _franjas else u32.CreateWindowExW(0x80, "STATIC", "lalo-franja", 0x80000000, x, y, 1, 1, None, None, None, None)
+        d = APPBAR(cb=ctypes.sizeof(APPBAR), h=h, msg=0x8001, lado=lado)
+        if k not in _franjas:
+            s32.SHAppBarMessage(0, ctypes.byref(d))
+        d.r = w.RECT(x if lado != 2 else x + an - g, y if lado != 3 else y + al - g, x + an if lado != 0 else x + g, y + al if lado != 1 else y + g)
+        s32.SHAppBarMessage(3, ctypes.byref(d))
+        _franjas[k] = (h, g)
 
 
 def fondo_actual():

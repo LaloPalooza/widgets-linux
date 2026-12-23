@@ -13,12 +13,25 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent
 
+# Los módulos de instalar.py que tienen sentido en Windows. Fuera: actualizador (pacman), pozolphone (KDE Connect por D-Bus),
+# botones e iconos (cosas de Hyprland y GTK), fondos (app aparte) y asistente (Luna todavía no se empaqueta).
+MODULOS = ["apariencia", "sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "menu", "spotify", "mascota",
+           "lateral"]
+
 # (archivo, texto, reemplazo): cambios que solo valen en Windows. Si un texto no aparece, se detiene.
 CAMBIOS = [
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.ConfigLocation)[0]", '"file://" + Quickshell.env("XDG_CONFIG_HOME")'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.StateLocation)[0]", '"file://" + Quickshell.env("XDG_STATE_HOME") + "/quickshell"'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.CacheLocation)[0]", '"file://" + Quickshell.env("XDG_CACHE_HOME") + "/quickshell"'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]", '"file://" + Quickshell.env("XDG_CACHE_HOME")'),
+    # El fondo lo pinta Windows (así siguen los iconos del escritorio y su clic derecho); aquí solo quedan los widgets
+    ("modules/ii/background/Background.qml", "source: bgRoot.wallpaperSafetyTriggered ? \"\" : bgRoot.wallpaperPath", 'source: ""'),
+    ("modules/ii/background/Background.qml", "        exclusionMode: ExclusionMode.Ignore\n",
+     "        exclusionMode: ExclusionMode.Ignore\n        mask: Region { regions: [Region { item: cargaClima.item }, Region { item: cargaReloj.item }] }\n"),
+    ("modules/ii/background/Background.qml", "FadeLoader {\n                    shown: Config.options.background.widgets.weather.enable",
+     "FadeLoader {\n                    id: cargaClima\n                    shown: Config.options.background.widgets.weather.enable"),
+    ("modules/ii/background/Background.qml", "FadeLoader {\n                    shown: Config.options.background.widgets.clock.enable",
+     "FadeLoader {\n                    id: cargaReloj\n                    shown: Config.options.background.widgets.clock.enable"),
 ]
 
 
@@ -39,7 +52,7 @@ def main(dots, salida, modo="normal"):
     if salida.exists():
         shutil.rmtree(salida)
     with tempfile.TemporaryDirectory() as t:
-        subprocess.run([sys.executable, str(REPO / "pruebas-nube/herramientas/montar.py"), str(REPO), str(dots), t], check=True,
+        subprocess.run([sys.executable, str(REPO / "pruebas-nube/herramientas/montar.py"), str(REPO), str(dots), t, ",".join(MODULOS)], check=True,
                        stdout=subprocess.DEVNULL)
         cfg = Path(t) / ".config"
         shutil.copytree(cfg / "quickshell/ii", salida / "qs", ignore=shutil.ignore_patterns("__pycache__", "*.sh"))

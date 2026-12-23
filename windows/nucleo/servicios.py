@@ -215,7 +215,7 @@ class Escritorio(Obj):
             t, y = viejos.pop(h, None) or self._nueva(h)
             n = self.actual if v["aqui"] else (y.workspace.id if y.workspace and y.workspace.id != self.actual else self._de(h))
             ws = self.escritorios._v[min(n, self.total) - 1]
-            x, yy, an, al = v["marco"]
+            x, yy, an, al = self.logico(*v["marco"])
             m = next((m for m in self.monitores._v if m.x <= x + an / 2 < m.x + m.width and m.y <= yy + al / 2 < m.y + m.height),
                      self.monitores._v[0])
             llena = not v["min"] and (an, al) == (m.width, m.height) and (x, yy) == (m.x, m.y)
@@ -240,6 +240,14 @@ class Escritorio(Obj):
             QTimer.singleShot(3000, t.deleteLater)
             QTimer.singleShot(3000, y.deleteLater)
         self.cambio.emit()
+
+    def logico(self, x, y, an, al):
+        """Píxeles de Windows → los de Qt (pantallas con escala de 125 %, 150 %…)."""
+        for s in QGuiApplication.screens():
+            g, k = s.geometry(), s.devicePixelRatio()
+            if g.x() <= x + an / 2 < g.x() + g.width() * k and g.y() <= y + al / 2 < g.y() + g.height() * k:
+                return round(g.x() + (x - g.x()) / k), round(g.y() + (y - g.y()) / k), round(an / k), round(al / k)
+        return x, y, an, al
 
     def _nueva(self, h):
         t, y = Toplevel(self), HyprlandToplevelQml(self)

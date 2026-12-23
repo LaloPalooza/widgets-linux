@@ -30,6 +30,8 @@ TUBO = "lalo-widgets-" + re.sub(r"\W", "", os.environ.get("USERNAME") or os.envi
 class Rutas(QQmlAbstractUrlInterceptor):
     """«file://» + C:\\… hecho a mano en el QML queda como una dirección válida, y /tmp va a la carpeta temporal."""
     def intercept(self, url, tipo):
+        if len(url.scheme()) == 1:                          # «C:/…» sin file://
+            return QUrl.fromLocalFile(f"{url.scheme().upper()}:{url.path()}")
         if url.scheme() != "file":
             return url
         h = url.host()
@@ -189,6 +191,23 @@ def mandar(d, espera=4000):
     return json.loads(r) if r else ""
 
 
+def sincroniza(interfaz, casa):
+    """Lo que en Linux va en ~/.config: los programas se actualizan siempre; los ajustes solo si faltan."""
+    import shutil
+    for o in (interfaz / "config").rglob("*"):
+        d = casa / "config" / o.relative_to(interfaz / "config")
+        if o.is_file() and (not d.exists() or o.suffix == ".py" and o.read_bytes() != d.read_bytes()):
+            d.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(o, d)
+
+
+def registro(casa):
+    """Sin consola (pythonw) no hay salida: va a registro.txt, que empieza de nuevo cada vez."""
+    if sys.stdout is None or sys.stderr is None:
+        casa.mkdir(parents=True, exist_ok=True)
+        sys.stdout = sys.stderr = open(casa / "registro.txt", "w", encoding="utf-8", errors="replace", buffering=1)
+
+
 def primera(interfaz, casa):
     """Primera vez: configuración inicial, el fondo que ya tenía Windows y sus colores."""
     cfg = casa / "config" / "illogical-impulse" / "config.json"
@@ -203,7 +222,8 @@ def primera(interfaz, casa):
     copia = casa / "datos" / ("fondo-inicial" + (Path(fondo).suffix or ".jpg"))      # el de Windows puede cambiar o borrarse
     copia.write_bytes(Path(fondo).read_bytes())
     cfg.parent.mkdir(parents=True, exist_ok=True)
-    cfg.write_text(json.dumps({"background": {"wallpaperPath": str(copia).replace("\\", "/")}, "sidebar": {"cornerOpen": {"bottom": False}}}))
+    cfg.write_text(json.dumps({"background": {"wallpaperPath": str(copia).replace("\\", "/"), "parallax": {"workspaceZoom": 1, "enableWorkspace": False, "enableSidebar": False}}, "sidebar": {"cornerOpen": {"bottom": False}},
+                                "language": {"ui": "es_MX"}}))
     estado = casa / "estado/quickshell/user"
     estado.mkdir(parents=True, exist_ok=True)
     (estado / "first_run.txt").write_text("Windows\n")
@@ -213,8 +233,13 @@ def primera(interfaz, casa):
 
 def main():
     args = sys.argv[1:]
+    if "--salir" in args:
+        QApplication(sys.argv[:1])
+        mandar({"op": "salir"})
+        return 0
     interfaz = Path(args[0]).resolve()
     casa = Path(args[args.index("--config") + 1] if "--config" in args else interfaz.parent / "datos").resolve()
+    registro(casa)
     limpia = lambda p: str(p).replace("\\", "/")  # noqa: E731
     env = {"HOME": limpia(Path.home()), "XDG_CONFIG_HOME": limpia(casa / "config"), "XDG_STATE_HOME": limpia(casa / "estado"),
            "XDG_CACHE_HOME": limpia(casa / "cache"), "XDG_DATA_HOME": limpia(casa / "datos"), "XDG_RUNTIME_DIR": limpia(casa / "tmp"),
@@ -226,6 +251,7 @@ def main():
     ordenes.ENTORNO.update(env)
     ordenes.TEMPORAL = env["LALO_TMP"]
     os.environ.update({k: v for k, v in env.items() if k != "PYTHONPATH"})
+    sincroniza(interfaz, casa)
     primera(interfaz, casa)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("quickshell")
@@ -283,10 +309,8 @@ def main():
         q["escolta"] = subprocess.Popen([sys.executable, "-m", "nucleo.escolta", str(os.getpid()), str(casa), TUBO, str(interfaz)], cwd=str(AQUI), **ordenes.SIN_VENTANA)
     print("LISTA", flush=True)
     r = app.exec()
-    for _, o in otras:
-        if o is not None:
-            o.deleteLater()
-    app.processEvents()
+    for v in app.topLevelWindows():
+        v.hide()
     if "escolta" in q:
         (casa / "config/lalo-widgets/saliendo").touch()
         try:

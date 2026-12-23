@@ -1,4 +1,4 @@
-"""Corre la interfaz de verdad en Windows, la maneja y guarda capturas. prueba.py INTERFAZ SALIDA"""
+"""Corre la interfaz de verdad en Windows, la maneja y guarda capturas. prueba.py CARPETA_INSTALADA SALIDA"""
 import ctypes
 import json
 import os
@@ -7,11 +7,11 @@ import sys
 import time
 from pathlib import Path
 
-AQUI = Path(__file__).resolve().parent.parent
+AQUI = Path(sys.argv[1]).resolve() / "programa"
 sys.path.insert(0, str(AQUI))
-INTERFAZ, SALIDA = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+INTERFAZ, SALIDA = AQUI / "interfaz", Path(sys.argv[2]).resolve()
 SALIDA.mkdir(parents=True, exist_ok=True)
-CASA = SALIDA.parent / "datos-prueba"
+CASA = AQUI.parent / "datos"
 ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
 from PIL import ImageGrab  # noqa: E402
 
@@ -141,6 +141,34 @@ try:
     print("clásicas", m, "originales", originales)
     di(all(abs(a - b) <= 2 for h in m for a, b in zip(m[h], originales[h])), "las ventanas vuelven a su lugar")
     pide(op="orden", cmd=["sh", "atajos.sh", "windows"])
+    # maximizar a pantalla completa tapa la barra; los servicios responden
+    entorno = {**os.environ, "XDG_CONFIG_HOME": str(CASA / "config"), "XDG_CACHE_HOME": str(CASA / "cache"), "PYTHONUTF8": "1", "LALO_PID": str(os.getpid())}
+
+    def guion(n, *a, seg=6, manda=""):
+        p = subprocess.Popen([sys.executable, str(AQUI / "guiones" / n), *a], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=entorno)
+        if manda:
+            p.stdin.write(manda.encode())
+            p.stdin.flush()
+        time.sleep(seg)
+        p.kill()
+        return p.stdout.read().decode("utf-8", "replace")
+    x = guion("sistema.py")
+    di('"cpu"' in x and '"drives"' in x, "sistema.py", x[:700])
+    x = guion("tareas.py", "procesos", seg=8)
+    di('"procesos"' in x, "tareas.py procesos", x[:200])
+    x = guion("tareas.py", "inicio", seg=3)
+    di('"inicio"' in x, "tareas.py inicio", x[:300])
+    x = guion("term.py", seg=9, manda='{"op":"resize","cols":80,"rows":10}\n{"op":"text","data":"echo lalo$(40+2)\\r"}\n')
+    di("lalo42" in x, "term.py", x[-400:])
+    r = subprocess.run([sys.executable, "-c", """
+import importlib.util, sys, pathlib
+for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
+    if (pathlib.Path(sys.argv[2]) / p.name).exists(): continue
+    try:
+        e = importlib.util.spec_from_file_location(p.stem, p); m = importlib.util.module_from_spec(e); e.loader.exec_module(m)
+    except BaseException as x: print(p.name, type(x).__name__, x)
+""", str(CASA / "config/lalo-widgets"), str(AQUI / "guiones")], capture_output=True, text=True, env={**entorno, "PYTHONPATH": str(AQUI / "guiones/apoyo")})
+    di(not r.stdout, "los demás guiones cargan en Windows", r.stdout + r.stderr[-300:])
     # paneles
     for n, at in (("09-izquierda", "sidebarLeftToggle"), ("10-derecha", "sidebarRightToggle"), ("11-escritorios", "overviewWorkspacesToggle"),
                   ("12-atajos", "cheatsheetToggle"), ("13-multimedia", "mediaControlsToggle"), ("14-sesion", "sessionToggle"),
@@ -149,7 +177,8 @@ try:
         foto(n, 2)
         pide(op="atajo", nombre=at)
         time.sleep(0.5)
-    foto("16-final", 1)
+    pide(op="orden", cmd=["qs", "-p", str(INTERFAZ / "qs/settings.qml")])
+    foto("16-ajustes-end4", 4)
     di(ui.poll() is None, "sigue viva")
 finally:
     for h in mias:

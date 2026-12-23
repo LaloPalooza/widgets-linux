@@ -132,7 +132,7 @@ LINUX = {
     "S+W": lambda s: webbrowser.open("https://www.google.com"), "S+I": lambda s: s.pide(op="orden", cmd=["qs", "-p", str(s.interfaz / "qs/settings.qml")]), "C+S+V": app("ms-settings:apps-volume"),
     "S+M+L": lambda s: subprocess.run(["rundll32.exe", "powrprof.dll,SetSuspendState", "0,1,0"]),
 }
-SIEMPRE = {"C+S+A+V": lambda s: s.siguiente_modo()}           # en los dos juegos de atajos
+SIEMPRE = {"C+S+A+V": lambda s: s.siguiente_modo(), "C+S+A+Q": lambda s: s.pide(op="salir")}           # en los dos juegos de atajos
 REPITE = {"S+PuntoComa", "S+Comilla"}
 
 

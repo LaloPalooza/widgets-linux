@@ -5,6 +5,7 @@ import subprocess
 import sys
 
 WIN = sys.platform == "win32"
+PIDIO = False
 
 
 def estado():
@@ -112,6 +113,13 @@ def nmcli(a, sale, alto):
         return 0 if r.returncode == 0 or _corre(_conecta(ssid, os.environ.get("PASSWORD", "")), False) else 1
     if "down" in a:
         return subprocess.run(["netsh", "wlan", "disconnect"], creationflags=0x08000000).returncode
+    # Buscar redes hace que Windows pida permiso de ubicación: solo cuando Lalo abre la lista de Wi-Fi
+    global PIDIO
+    PIDIO = PIDIO or "--rescan" in a
+    if not PIDIO:
+        e = estado()
+        sale(f"yes:{e['senal']}:0:{e['nombre'].replace(':', chr(92) + ':')}::WPA2\n" if e["tipo"] == "wifi" else "\n")
+        return 0
     redes = _corre(_redes("--rescan" in a), [])
     for r in redes:
         sale(f"{'yes' if r['activa'] else 'no'}:{r['senal']}:{r['mhz']}:{r['ssid'].replace(':', chr(92) + ':')}:"

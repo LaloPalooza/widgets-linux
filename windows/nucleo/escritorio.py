@@ -97,12 +97,12 @@ class Arreglos:
     def __init__(self, capas, globo, casa):
         from PySide6.QtCore import QTimer
         import os
-        self.capas, self.casa, self.zonas = capas, casa, {}
+        self.capas, self.casa, self.zonas, self.auto = capas, casa, {}, False
         guardar_antes(casa)
         subprocess.Popen([sys.executable, "-m", "nucleo.escritorio", "guardia", str(os.getpid()), str(casa)],
                          cwd=str(Path(__file__).resolve().parent.parent), creationflags=0x08000008)
         capas.al_reservar = self.reservar
-        self.t = QTimer(interval=1500)
+        self.t = QTimer(interval=700)
         self.t.timeout.connect(self.cuidar)
         self.t.start()
         self.cuidar()
@@ -110,18 +110,11 @@ class Arreglos:
     def cuidar(self):
         """El Explorador puede reiniciarse o volver a mostrar su barra."""
         from . import win
+        if not self.auto:
+            self.auto = True
+            win.barra_auto(True)                            # ya no reserva espacio
         if any(win.u32.IsWindowVisible(h) for h in win.barras()):
-            win.barra_auto(True)
             win.barra_ver(False)
-            self.aplicar()
-        elif self.zonas:
-            r = w.RECT()
-            win.u32.SystemParametersInfoW(0x30, 0, ctypes.byref(r), 0)
-            p = next((z for z in self.zonas if z[0] == 0 and z[1] == 0), None)
-            if p:
-                iz, ar, de, ab = self.zonas[p]
-                if (r.left, r.top, r.right, r.bottom) != (iz, ar, p[2] - de, p[3] - ab):
-                    self.aplicar()
 
     def reservar(self, reserva):
         from PySide6.QtGui import QGuiApplication
@@ -134,11 +127,12 @@ class Arreglos:
 
     def aplicar(self):
         from . import win
-        if self.zonas:
-            win.zonas(self.zonas)
+        win.zonas(self.zonas)
 
     def deshacer(self):
+        from . import win
         self.t.stop()
+        win.zonas({})
         devolver_barra(self.casa)
 
 

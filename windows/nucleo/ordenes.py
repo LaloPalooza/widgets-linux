@@ -217,6 +217,10 @@ def _hyprctl(a, sale, alto):
             return 0
         sale(str(PUENTE.temperatura()) + "\n")
         return 0
+    if r[:1] == ["binds"]:
+        from . import teclas
+        sale(json.dumps(teclas.chuleta()))
+        return 0
     datos = PUENTE.hypr(r[0] if r else "")
     if datos is None:
         return 0 if r and r[0] in ("reload", "keyword", "eval", "dispatch") or "--batch" in a else 1
@@ -358,6 +362,10 @@ def _varias(pares):
 
 
 BASH = [
+    (r"magick '(?P<o>[^']+)' -resize (?P<n>\d+)x\d+ '(?P<d>[^']+)'", lambda m, s, x: _hijo(
+        [PYTHON, str(GUIONES / "miniaturas.py"), "una", ruta(m["o"]), ruta(m["d"]), m["n"]], s, x)),
+    (r"thumbgen-venv\.sh (?P<a>--size \S+ --machine_progress -d (?P<d>.+?)) \|\|", lambda m, s, x: _hijo(
+        [PYTHON, str(GUIONES / "miniaturas.py"), *m["a"].split(" ", 4)[:4], ruta(m["d"])], s, x)),
     (r"curl[^|]*?(?:-s|--silent)[^|]*?[\"']?(https?://[^\s\"'|]*wttr\.in[^\"'|]*?)[\"']?\s*\|", _clima),
     (r"^\s*rm -rf '([^']+)';\s*mkdir -p '([^']+)'\s*$", _varias(lambda m: [["rm", "-rf", m[1]], ["mkdir", "-p", m[2]]])),
     (r"\[ -f (?P<f>.+?) \] \|\| curl [^']*'(?P<u>[^']+)' -o '(?P<d>[^']+)'(?:.*User-Agent: (?P<a>[^']+))?",
@@ -448,6 +456,8 @@ def resolver(cmd, env=None):
         return "externa", [PYTHON, *_guion(cmd[1:])]
     if nombre in ("ventanas.sh", "ventana.sh", "atajos.sh"):
         return "interna", lambda sale, alto: PUENTE.ventanas(nombre, cmd[1:]) or 0
+    if nombre == "least-busy-region-venv.sh":
+        return "externa", [PYTHON, str(GUIONES / "zona_libre.py"), *[ruta(x) for x in cmd[1:]]]
     if nombre in INTERNAS:
         return "interna", lambda sale, alto: INTERNAS[nombre](cmd[1:], sale, alto)
     if nombre.endswith(".sh"):
