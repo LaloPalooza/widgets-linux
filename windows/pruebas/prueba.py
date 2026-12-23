@@ -113,12 +113,12 @@ try:
     pide(op="orden", cmd=["sh", "atajos.sh", "linux"])
     time.sleep(1)
     f0 = u32.GetForegroundWindow()
-    teclas(0x5B, 0x25)
+    teclas(0x5B, 0x27)
     time.sleep(0.8)
     f1 = u32.GetForegroundWindow()
-    teclas(0x5B, 0x25)
+    teclas(0x5B, 0x27)
     time.sleep(0.8)
-    di(f0 != f1 or u32.GetForegroundWindow() != f1, "Win+← cambia de ventana", (f0, f1, u32.GetForegroundWindow()))
+    di(f0 != f1 or u32.GetForegroundWindow() != f1, "Win+→ cambia de ventana", (f0, f1, u32.GetForegroundWindow()))
     teclas(0x5B, 0x44)
     time.sleep(1)
     di(u32.IsZoomed(u32.GetForegroundWindow()), "Win+D maximiza")
@@ -142,7 +142,7 @@ try:
     di(all(abs(a - b) <= 2 for h in m for a, b in zip(m[h], originales[h])), "las ventanas vuelven a su lugar")
     pide(op="orden", cmd=["sh", "atajos.sh", "windows"])
     # maximizar a pantalla completa tapa la barra; los servicios responden
-    entorno = {**os.environ, "XDG_CONFIG_HOME": str(CASA / "config"), "XDG_CACHE_HOME": str(CASA / "cache"), "PYTHONUTF8": "1", "LALO_PID": str(os.getpid())}
+    entorno = {**os.environ, "XDG_CONFIG_HOME": str(CASA / "config"), "XDG_CACHE_HOME": str(CASA / "cache"), "PYTHONUTF8": "1", "LALO_TUBO": TUBO, "PYTHONPATH": str(AQUI / "guiones/apoyo"), "LALO_PID": str(os.getpid())}
 
     def guion(n, *a, seg=6, manda=""):
         p = subprocess.Popen([sys.executable, str(AQUI / "guiones" / n), *a], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=entorno)
@@ -180,6 +180,18 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
         time.sleep(0.5)
     pide(op="orden", cmd=["qs", "-p", str(INTERFAZ / "qs/settings.qml")])
     foto("16-ajustes-end4", 4)
+    (CASA / "config/lalo-widgets/fondo-animado.json").write_text('{"tipo":"shader","ruta":"aurora","titulo":"Aurora"}')
+    for h in mias:
+        win.minimizar(h)
+    pide(op="orden", cmd=["sh", "abrir-fondos.sh"])
+    foto("18-fondos-app", 7)
+    pide(op="orden", cmd=["sh", "abrir-fondos.sh", "alternar"])
+    foto("19-fondo-animado", 2)
+    pide(op="orden", cmd=["sh", "abrir-musica.sh", "buscar", "Natalia Lafourcade"])
+    foto("20-musica", 9)
+    print("reproducir", guion("musica.py", "reproducir", "yt:dQw4w9WgXcQ", '{"titulo":"Prueba"}', seg=12)[:400])
+    foto("21-musica-suena", 8)
+    pide(destino="fondos", funcion="quitar")
     di(ui.poll() is None, "sigue viva")
 finally:
     for h in mias:

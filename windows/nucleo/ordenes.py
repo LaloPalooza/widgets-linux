@@ -393,6 +393,11 @@ BASH = [
 
 def _bash(guion, resto):
     g = limpia(guion)
+    if "/cuadro-*.png" in g:                               # app de fondos: los colores salen de un cuadro del video
+        d = Path(ruta(resto[1]))
+        for v in sorted(d.glob("cuadro-*.png"), key=lambda p: p.stat().st_mtime)[:-3]:
+            v.unlink(missing_ok=True)
+        return lambda sale, alto: _switchwall(["--image", resto[3]], sale, alto)
     for patron, f in BASH:
         m = re.search(patron, g, re.S)
         if m:
@@ -457,6 +462,8 @@ def resolver(cmd, env=None):
         return "externa", [PYTHON, *_guion(cmd[1:])]
     if nombre in ("ventanas.sh", "ventana.sh", "atajos.sh"):
         return "interna", lambda sale, alto: PUENTE.ventanas(nombre, cmd[1:]) or 0
+    if nombre in ("abrir-musica.sh", "abrir-fondos.sh") or nombre == "abrir.sh" and "lalo-fondos" in cmd[0]:
+        return "interna", lambda sale, alto: _app(nombre == "abrir-musica.sh", cmd[1:])
     if nombre == "least-busy-region-venv.sh":
         return "externa", [PYTHON, str(GUIONES / "zona_libre.py"), *[ruta(x) for x in cmd[1:]]]
     if nombre in INTERNAS:
@@ -470,11 +477,22 @@ def resolver(cmd, env=None):
     return _falta(cmd) if not shutil.which(cmd[0]) else ("externa", cmd)
 
 
+def _app(musica, a):
+    """Las dos apps de la colección (Música y Fondos) viven en la misma interfaz: se cargan la primera vez que se abren."""
+    destino, f, *resto = ("musica", *a[:2]) if musica and a[:1] == ["buscar"] else ("musica", "abrir") if musica else \
+        ("fondos", "toggle" if a[:1] == ["alternar"] else "open")
+    if PUENTE.ipc(destino, f, resto) is None:
+        PUENTE.abrir_qml.emit(f"{ENTORNO['XDG_CONFIG_HOME']}/quickshell/lalo-{destino}/shell.qml")
+        if resto:
+            PUENTE.ipc(destino, f, resto)
+    return 0
+
+
 def _guion(a):
     """Guion de Python: si hay versión para Windows en guiones/, esa; si no, el mismo de Linux."""
     r = ruta(a[0])
     propio = GUIONES / Path(r).name
-    return [str(propio) if propio.exists() else r, *map(lambda x: ruta(x) if x.startswith("file://") else x, a[1:])]
+    return [str(propio) if propio.exists() else r, *map(lambda x: ruta(x) if re.match(r"file://|/[A-Za-z]:/", x) else x, a[1:])]
 
 
 def _corre_py(a, sale, alto):

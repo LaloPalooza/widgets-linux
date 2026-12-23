@@ -27,6 +27,37 @@ def local(ruta):
     return r
 
 
+def _cpu():
+    import psutil
+    t = psutil.cpu_times()
+    return f"cpu  {t.user * 100:.0f} 0 {t.system * 100:.0f} {t.idle * 100:.0f} 0 0 0 0 0 0\n"
+
+
+def _memoria():
+    import psutil
+    m, s = psutil.virtual_memory(), psutil.swap_memory()
+    return "".join(f"{k}: {v // 1024} kB\n" for k, v in (("MemTotal", m.total), ("MemFree", m.free), ("MemAvailable", m.available),
+                                                          ("SwapTotal", s.total), ("SwapFree", s.free)))
+
+
+def _red():
+    import psutil
+    r = psutil.net_io_counters()
+    return f"\n\n  eth0: {r.bytes_recv} 0 0 0 0 0 0 0 {r.bytes_sent} 0 0 0 0 0 0 0\n"
+
+
+def _encendido():
+    import time
+
+    import psutil
+    return f"{time.time() - psutil.boot_time():.2f} 0\n"
+
+
+# Lo que end-4 lee de /proc y no existe en Windows
+VIRTUALES = {"/proc/stat": _cpu, "/proc/meminfo": _memoria, "/proc/net/dev": _red, "/proc/uptime": _encendido,
+             "/etc/os-release": lambda: 'ID=windows\nNAME="Windows"\nPRETTY_NAME="Windows"\nLOGO=microsoft\n'}
+
+
 def puntero(o):
     return getCppPointer(o)[0]
 
@@ -531,7 +562,8 @@ class FileView(QObject):
         self._vigila()
         self._firma = self._huella()
         try:
-            self._t = Path(self._ruta).read_bytes()
+            v = VIRTUALES.get(self._ruta) if sys.platform == "win32" else None
+            self._t = v().encode() if v else Path(self._ruta).read_bytes()
         except OSError as e:
             self._ok = False
             if self._avisa_err:

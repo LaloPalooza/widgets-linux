@@ -165,6 +165,11 @@ class Mando(QObject):
                 elif d.get("op") == "hypr":
                     self.p.e.despachar(d["texto"])
                     r = "ok"
+                elif d.get("op") == "mpv":
+                    from . import musica
+                    r = (musica.Tocador.YO or musica.Tocador(s.Medios.YO)).orden(d["orden"])
+                elif d.get("op") == "hyprctl":
+                    r = self.p.hypr(d["que"])
                 elif d.get("op") == "salir":
                     r = "ok"
                     QTimer.singleShot(50, QApplication.quit)
@@ -194,7 +199,7 @@ def sincroniza(interfaz, casa):
     import shutil
     for o in (interfaz / "config").rglob("*"):
         d = casa / "config" / o.relative_to(interfaz / "config")
-        if o.is_file() and (not d.exists() or o.suffix == ".py" and o.read_bytes() != d.read_bytes()):
+        if o.is_file() and (not d.exists() or (o.suffix == ".py" or "quickshell" in o.parts) and o.read_bytes() != d.read_bytes()):
             d.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(o, d)
 
@@ -221,7 +226,7 @@ def primera(interfaz, casa):
     copia.write_bytes(Path(fondo).read_bytes())
     cfg.parent.mkdir(parents=True, exist_ok=True)
     cfg.write_text(json.dumps({"background": {"wallpaperPath": ("/" if WIN else "") + str(copia).replace("\\", "/"), "parallax": {"workspaceZoom": 1, "enableWorkspace": False, "enableSidebar": False}}, "sidebar": {"cornerOpen": {"bottom": False}},
-                                "language": {"ui": "es_MX"}}))
+                                "language": {"ui": "es_MX"}, "cheatsheet": {"superKey": "Win"}}))
     estado = casa / "estado/quickshell/user"
     estado.mkdir(parents=True, exist_ok=True)
     (estado / "first_run.txt").write_text("Windows\n")
@@ -242,7 +247,7 @@ def main():
     env = {"HOME": limpia(Path.home()), "XDG_CONFIG_HOME": limpia(casa / "config"), "XDG_STATE_HOME": limpia(casa / "estado"),
            "XDG_CACHE_HOME": limpia(casa / "cache"), "XDG_DATA_HOME": limpia(casa / "datos"), "XDG_RUNTIME_DIR": limpia(casa / "tmp"),
            "LALO_TMP": limpia(casa / "tmp"), "PYTHONUTF8": "1", "HYPRLAND_INSTANCE_SIGNATURE": "windows", "PYTHONIOENCODING": "utf-8", "LALO_INTERFAZ": limpia(interfaz),
-           "LALO_PID": str(os.getpid()), "PYTHONPATH": os.pathsep.join([str(AQUI / "guiones" / "apoyo"), str(AQUI)] if WIN else [str(AQUI)])}
+           "LALO_TUBO": TUBO, "LALO_PID": str(os.getpid()), "PYTHONPATH": os.pathsep.join([str(AQUI / "guiones" / "apoyo"), str(AQUI)] if WIN else [str(AQUI)])}
     for v in env.values():
         if v.startswith(limpia(casa)):
             Path(v).mkdir(parents=True, exist_ok=True)
@@ -307,6 +312,14 @@ def main():
         (casa / "config/lalo-widgets/saliendo").unlink(missing_ok=True)
         q["escolta"] = subprocess.Popen([sys.executable, "-m", "nucleo.escolta", str(os.getpid()), str(casa), TUBO, str(interfaz)], cwd=str(AQUI), **ordenes.SIN_VENTANA)
     print("LISTA", flush=True)
+    try:
+        animado = json.loads((casa / "config/lalo-widgets/fondo-animado.json").read_text(encoding="utf-8")).get("tipo")
+    except (OSError, ValueError):
+        animado = ""
+    if animado:                                            # como en Linux: el fondo animado vuelve al iniciar sesión
+        ordenes.ENTORNO["LALO_FONDOS_OCULTO"] = "1"
+        abrir(str(casa / "config/quickshell/lalo-fondos/shell.qml"))
+        ordenes.ENTORNO.pop("LALO_FONDOS_OCULTO")
     r = app.exec()
     for v in app.topLevelWindows():
         v.hide()

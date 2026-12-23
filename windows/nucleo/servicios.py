@@ -586,12 +586,17 @@ class Medios(QObject):
     def __init__(self, cache, parent=None):
         super().__init__(parent)
         Medios.YO = self
-        self.lista = ObjectModel(self)
+        self.lista, self.sesiones, self.propios = ObjectModel(self), [], []
         self.por, self.cache, self.pedidos, self.bucle = {}, Path(cache), [], None
         self.datos.connect(self._aplica)
         if WIN:
             threading.Thread(target=self._hilo, daemon=True).start()
     players = Property(QObject, lambda s: s.lista, constant=True)
+
+    def junta(self, propios):
+        """Las sesiones de Windows más el reproductor de la app Música."""
+        self.propios = propios
+        self.lista.poner(self.sesiones + propios)
 
     def pedir(self, *a):
         self.pedidos.append(a)
@@ -695,7 +700,8 @@ class Medios(QObject):
             nuevos[n] = p
             salida.append(p)
         viejos, self.por = self.por, nuevos
-        self.lista.poner(salida)
+        self.sesiones = salida
+        self.junta(self.propios)
         for p in viejos.values():
             QTimer.singleShot(2000, p.deleteLater)
 
@@ -883,6 +889,8 @@ class DesktopEntry(Obj):
 
     @Slot()
     def execute(self):
+        if self.id.startswith("lalo:"):
+            return ordenes.suelta(self.command)
         if WIN:
             os.startfile(self.execString)                  # noqa: S606
 
@@ -933,6 +941,12 @@ class DesktopEntries(QObject):
                   startupClass=clase, comment="")
             self.por[i] = e
             lista.append(e)
+        for i, n, icono, *c in (("lalo:musica", "Música", "Spotify", "sh", "abrir-musica.sh"),
+                                ("lalo:fondos", "Fondos de pantalla", "photos", "sh", "abrir-fondos.sh")):
+            e = self.por.get(i) or DesktopEntry(self)
+            e.pon(id=i, name=n, icon="lalo:" + i[5:], command=c, execString=" ".join(c), startupClass=i)
+            self.por[i] = e
+            lista.append(e)
         self.lista.poner(sorted(lista, key=lambda e: e.name.lower()))
         self.applicationsChanged.emit()
 
@@ -970,6 +984,22 @@ class Iconos(QQuickImageProvider):
         n = unquote(ident).lower()
         lado = max(16, min(256, pedido.width() if pedido.width() > 0 else 96))
         img = None
+        if n.startswith("lalo:"):
+            from PySide6.QtGui import QColor, QFont, QPainter
+            img = QImage(lado, lado, QImage.Format.Format_ARGB32_Premultiplied)
+            img.fill(Qt.GlobalColor.transparent)
+            p = QPainter(img)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor("#7a4fb5" if n == "lalo:musica" else "#3f6fb5"))
+            p.drawRoundedRect(0, 0, lado, lado, lado * 0.26, lado * 0.26)
+            f = QFont("Material Symbols Rounded")
+            f.setPixelSize(int(lado * 0.64))
+            p.setFont(f)
+            p.setPen(QColor("white"))
+            p.drawText(img.rect(), Qt.AlignmentFlag.AlignCenter, "music_note" if n == "lalo:musica" else "wallpaper")
+            p.end()
+            return img
         if WIN:
             import ctypes
             ctypes.windll.ole32.CoInitializeEx(None, 0)

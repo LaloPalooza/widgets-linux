@@ -14,11 +14,12 @@ AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parent
 
 # Los módulos de instalar.py que tienen sentido en Windows. Fuera: actualizador (pacman), pozolphone (KDE Connect por D-Bus),
-# botones e iconos (cosas de Hyprland y GTK), fondos (app aparte) y asistente (Luna todavía no se empaqueta).
-MODULOS = ["apariencia", "sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "menu", "spotify", "mascota",
+# botones e iconos (cosas de Hyprland y GTK) y asistente (Luna todavía no se empaqueta).
+MODULOS = ["apariencia", "sistema", "multimedia", "ecualizador", "terminal", "noticias", "fotos", "ola", "tareas", "menu", "fondos", "spotify", "mascota",
            "lateral"]
 
 # (archivo, texto, reemplazo): cambios que solo valen en Windows. Si un texto no aparece, se detiene.
+FONDOS = "../config/quickshell/lalo-fondos/shell.qml"
 CAMBIOS = [
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.ConfigLocation)[0]", '"file://" + Quickshell.env("XDG_CONFIG_HOME")'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.StateLocation)[0]", '"file://" + Quickshell.env("XDG_STATE_HOME") + "/quickshell"'),
@@ -26,12 +27,15 @@ CAMBIOS = [
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]", '"file://" + Quickshell.env("XDG_CACHE_HOME")'),
     ("services/SystemInfo.qml", 'default: distroIcon = "linux-symbolic"', 'default: distroIcon = "microsoft-symbolic"'),
     # Direcciones bien formadas con C:
-    ("modules/ii/lalo/Desenfoque.qml", '"file://" + d.ruta', '"file:///" + d.ruta'),
+    ("modules/ii/lalo/Desenfoque.qml", '"file://" + d.ruta', '"file:///" + d.ruta.replace(/\\\\/g, "/")'),
     ("modules/ii/fotos/FotosState.qml", '"file://" + ruta.split', '"file:///" + ruta.split'),
     ("modules/common/Directories.qml", 'tempImages: "/tmp', 'tempImages: Quickshell.env("LALO_TMP") + "'),
     ("modules/common/Directories.qml", 'screenshotTemp: "/tmp', 'screenshotTemp: Quickshell.env("LALO_TMP") + "'),
     ("modules/common/Directories.qml", "trimFileProtocol(`/tmp/", "trimFileProtocol(`${Quickshell.env(\"LALO_TMP\")}/"),
     ("services/Brightness.qml", 'screenshotDir: "/tmp', 'screenshotDir: Quickshell.env("LALO_TMP") + "'),
+    ("services/Wallpapers.qml", "Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`)", '"file:///C:/Windows/Web/Wallpaper"'),
+    (FONDOS, 'source: "file://" + modelData', 'source: "file:///" + modelData.replace(/^\\//, "")'),
+    (FONDOS, "saveToFile(archivo)", 'saveToFile(Qt.url("file://" + archivo))'),
     # El fondo lo pinta Windows (así siguen los iconos del escritorio y su clic derecho); aquí solo quedan los widgets
     ("modules/ii/background/Background.qml", "source: bgRoot.wallpaperSafetyTriggered ? \"\" : bgRoot.wallpaperPath", 'source: ""'),
     ("modules/ii/background/Background.qml", "        exclusionMode: ExclusionMode.Ignore\n",
@@ -64,7 +68,7 @@ def main(dots, salida, modo="normal"):
                        stdout=subprocess.DEVNULL)
         cfg = Path(t) / ".config"
         shutil.copytree(cfg / "quickshell/ii", salida / "qs", ignore=shutil.ignore_patterns("__pycache__", "*.sh"))
-        for n in ("lalo-widgets", "matugen/templates/colors.json"):
+        for n in ("lalo-widgets", "quickshell/lalo-fondos", "quickshell/lalo-musica", "matugen/templates/colors.json"):
             o, d = cfg / n, salida / "config" / n
             d.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(o, d, ignore=shutil.ignore_patterns("__pycache__")) if o.is_dir() else shutil.copyfile(o, d)

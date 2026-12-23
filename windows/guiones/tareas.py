@@ -40,7 +40,9 @@ def procesos():
             k = (i["pid"], i["create_time"])
             t = i["cpu_times"].user + i["cpu_times"].system
             vistos[k] = t
-            if k not in fijos:
+            if k not in fijos and time.time() - ahora > 1:  # hay procesos que tardan en contestar: el resto, en la siguiente vuelta
+                u, cmd = "", ""
+            elif k not in fijos:
                 try:
                     u = p.username()
                 except (psutil.Error, OSError):
@@ -50,7 +52,7 @@ def procesos():
                 except (psutil.Error, OSError):
                     cmd = ""
                 fijos[k] = (u, cmd)
-            u, cmd = fijos[k]
+            u, cmd = fijos.get(k, ("", ""))
             try:
                 nice = 10 if p.nice() in (psutil.IDLE_PRIORITY_CLASS, psutil.BELOW_NORMAL_PRIORITY_CLASS) else 0
             except (psutil.Error, OSError):

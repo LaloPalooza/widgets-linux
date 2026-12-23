@@ -2,6 +2,7 @@
 import ctypes
 import os
 import re
+import sys
 from ctypes import wintypes as w
 
 from PySide6.QtCore import Qt
@@ -252,6 +253,33 @@ def zonas(por_monitor):
         d.r = w.RECT(x if lado != 2 else x + an - g, y if lado != 3 else y + al - g, x + an if lado != 0 else x + g, y + al if lado != 1 else y + g)
         s32.SHAppBarMessage(3, ctypes.byref(d))
         _franjas[k] = (h, g)
+
+
+def al_fondo(h, x, y, an, al):
+    """Mete una ventana entre el fondo de Windows y los iconos (la misma técnica de Wallpaper Engine y Lively)."""
+    u32.FindWindowExW.restype = u32.FindWindowW.restype = u32.SetParent.restype = w.HWND
+    u32.FindWindowExW.argtypes = [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR]
+    prog = u32.FindWindowW("Progman", None)
+    r = ctypes.c_void_p()
+    u32.SendMessageTimeoutW(w.HWND(prog), 0x052C, w.WPARAM(0xD), w.LPARAM(1), 0, 1000, ctypes.byref(r))
+    iconos = u32.FindWindowExW(prog, None, "SHELLDLL_DefView", None)
+    if iconos:                                              # Windows 11 24H2 y posteriores: todo cuelga de Progman
+        padre, tras = prog, iconos
+    else:
+        padre, tras, a = None, 0, None
+        while a := u32.FindWindowExW(None, a, "WorkerW", None):
+            if u32.FindWindowExW(a, None, "SHELLDLL_DefView", None):
+                padre = u32.FindWindowExW(None, a, "WorkerW", None)
+                break
+        if not padre:
+            print("[fondos] no encontré la capa del escritorio", file=sys.stderr)
+            return
+    e = u32.GetWindowLongPtrW(h, -16)
+    u32.SetWindowLongPtrW(h, -16, (e & ~0x80000000 | 0x40000000) & 0xFFFFFFFF)
+    u32.SetWindowLongPtrW(h, -20, 0x80000 | 0x08000000 | 0x80)
+    u32.SetLayeredWindowAttributes(w.HWND(h), 0, 255, 2)
+    u32.SetParent(w.HWND(h), w.HWND(padre))
+    u32.SetWindowPos(h, tras, x - u32.GetSystemMetrics(76), y - u32.GetSystemMetrics(77), an, al, 0x10 | 0x20 | 0x40)
 
 
 def fondo_actual():

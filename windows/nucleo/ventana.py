@@ -154,6 +154,13 @@ class Capas(QObject):
                 v.lower()
             return
         h = int(v.winId())
+        if adj is not None and adj.property("namespace") == "lalo-fondos":      # fondo animado: detrás de los iconos del escritorio
+            if v.property("_capaLalo") != "fondo":
+                v.setProperty("_capaLalo", "fondo")
+                from . import win
+                g, k = v.screen().geometry(), v.devicePixelRatio()
+                win.al_fondo(h, g.x(), g.y(), round(g.width() * k), round(g.height() * k))
+            return
         capa = adj.property("layer") if adj is not None else int(WlrLayer.E.Overlay)
         teclas = adj.property("keyboardFocus") if adj is not None else 0
         e = u32.GetWindowLongPtrW(h, EXSTYLE)
