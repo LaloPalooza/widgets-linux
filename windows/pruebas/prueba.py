@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -150,18 +151,16 @@ try:
         if manda:
             p.stdin.write(manda.encode())
             p.stdin.flush()
+        junto = []
+        threading.Thread(target=lambda: junto.extend(iter(p.stdout.readline, b"")), daemon=True).start()     # si nadie lee, al cerrarlo se pierde
         time.sleep(seg)
         p.kill()
-        return p.stdout.read().decode("utf-8", "replace")
+        time.sleep(0.3)
+        return b"".join(junto).decode("utf-8", "replace")
     x = guion("sistema.py")
     di('"cpu"' in x and '"drives"' in x, "sistema.py", x[:700])
-    p = subprocess.Popen([sys.executable, "-c", "import faulthandler,runpy,sys;faulthandler.enable();faulthandler.dump_traceback_later(9);sys.argv=sys.argv[1:];runpy.run_path(sys.argv[0],run_name='__main__')",
-                          str(AQUI / "guiones/tareas.py"), "procesos"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=entorno)
-    time.sleep(12)
-    print("tareas.py: código", p.poll())
-    p.kill()
-    x = p.stdout.read().decode("utf-8", "replace")
-    di('"procesos"' in x, "tareas.py procesos", x[:1500])
+    x = guion("tareas.py", "procesos", seg=9)
+    di('"procesos"' in x, "tareas.py procesos", x[:200])
     x = guion("tareas.py", "inicio", seg=3)
     di('"inicio"' in x, "tareas.py inicio", x[:300])
     x = guion("term.py", seg=9, manda='{"op":"resize","cols":80,"rows":10}\n{"op":"text","data":"echo lalo$(40+2)\\r"}\n')
@@ -196,20 +195,15 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     pt = win.w.POINT()
     u32.GetCursorPos(win.ctypes.byref(pt))
     print("puntero", pt.x, pt.y)
-
-    def arbol(h, n=0):
-        r = win.w.RECT()
-        u32.GetWindowRect(h, win.ctypes.byref(r))
-        print("  " * n + win.clase(h), hex(u32.GetWindowLongPtrW(h, -16) & 0xFFFFFFFF), hex(u32.GetWindowLongPtrW(h, -20) & 0xFFFFFFFF), (r.left, r.top, r.right, r.bottom))
-        c = u32.GetWindow(h, 5)
-        while c and n < 3:
-            arbol(c, n + 1)
-            c = u32.GetWindow(c, 2)
-    t = u32.GetTopWindow(None)
-    while t:
-        if win.clase(t) in ("Progman", "WorkerW"):
-            arbol(t)
-        t = u32.GetWindow(t, 2)
+    arr = win.u32.FindWindowW("Progman", None)
+    hijos, c = [], u32.GetWindow(arr, 5)
+    while c:
+        hijos.append(win.clase(c))
+        c = u32.GetWindow(c, 2)
+    qt = next((i for i, x in enumerate(hijos) if x.startswith("Qt")), -1)
+    di(qt > hijos.index("SHELLDLL_DefView") if "SHELLDLL_DefView" in hijos else True, "fondo animado bajo los iconos", hijos)
+    u32.ShowWindow(u32.FindWindowW("CASCADIA_HOSTING_WINDOW_CLASS", None), 6)
+    foto("19-fondo-animado", 1)
     pide(op="orden", cmd=["sh", "abrir-musica.sh", "buscar", "Natalia Lafourcade"])
     foto("20-musica", 9)
     print("reproducir", guion("musica.py", "reproducir", "yt:dQw4w9WgXcQ", '{"titulo":"Prueba"}', seg=12)[:400])

@@ -158,6 +158,8 @@ class Capas(QObject):
             if v.property("_capaLalo") != "fondo":
                 v.setProperty("_capaLalo", "fondo")
                 from . import win
+                v.setFlag(Qt.WindowType.WindowStaysOnTopHint, False)
+                h = int(v.winId())
                 g, k = v.screen().geometry(), v.devicePixelRatio()
                 win.al_fondo(h, g.x(), g.y(), round(g.width() * k), round(g.height() * k))
             return
