@@ -446,7 +446,7 @@ def resolver(cmd, env=None):
         return "interna", lambda sale, alto: _switchwall(cmd[1:], sale, alto)
     if nombre in ("python3", "python", "python.exe"):
         return "externa", [PYTHON, *_guion(cmd[1:])]
-    if nombre in ("ventanas.sh", "ventana.sh"):
+    if nombre in ("ventanas.sh", "ventana.sh", "atajos.sh"):
         return "interna", lambda sale, alto: PUENTE.ventanas(nombre, cmd[1:]) or 0
     if nombre in INTERNAS:
         return "interna", lambda sale, alto: INTERNAS[nombre](cmd[1:], sale, alto)

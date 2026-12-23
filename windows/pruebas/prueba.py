@@ -1,0 +1,175 @@
+"""Corre la interfaz de verdad en Windows, la maneja y guarda capturas. prueba.py INTERFAZ SALIDA"""
+import ctypes
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(AQUI))
+INTERFAZ, SALIDA = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
+SALIDA.mkdir(parents=True, exist_ok=True)
+CASA = SALIDA.parent / "datos-prueba"
+ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+from PIL import ImageGrab  # noqa: E402
+
+from nucleo import win  # noqa: E402
+
+u32 = win.u32
+TUBO = "lalo-widgets-" + "".join(c for c in os.environ["USERNAME"] if c.isalnum() or c == "_")
+bien = mal = 0
+
+
+def di(ok, que, extra=""):
+    global bien, mal
+    bien, mal = bien + bool(ok), mal + (not ok)
+    print("BIEN" if ok else "MAL ", que, extra, flush=True)
+
+
+def pide(**d):
+    for _ in range(20):
+        try:
+            with open(rf"\\.\pipe\{TUBO}", "r+b", buffering=0) as f:
+                f.write((json.dumps(d) + "\n").encode())
+                return json.loads(f.readline() or b'""')
+        except OSError:
+            time.sleep(0.1)
+    return None
+
+
+def ipc(d, f, *a):
+    return pide(destino=d, funcion=f, args=list(a))
+
+
+def foto(n, espera=1.2):
+    time.sleep(espera)
+    ImageGrab.grab(all_screens=False).save(SALIDA / f"{n}.png")
+
+
+def teclas(*vk):
+    for v in vk:
+        u32.keybd_event(v, u32.MapVirtualKeyW(v, 0), 1 if 0x21 <= v <= 0x2E or v in (0x5B,) else 0, 0)
+        time.sleep(0.03)
+    for v in reversed(vk):
+        u32.keybd_event(v, u32.MapVirtualKeyW(v, 0), 2 | (1 if 0x21 <= v <= 0x2E or v in (0x5B,) else 0), 0)
+        time.sleep(0.03)
+
+
+def marcos():
+    return {v["h"]: v["marco"] for v in win.ventanas(ui.pid) if v["aqui"] and v["h"] in mias}
+
+
+def barra():
+    return any(u32.IsWindowVisible(h) for h in win.barras())
+
+
+def area():
+    r = (ctypes.c_long * 4)()
+    u32.SystemParametersInfoW(0x30, 0, r, 0)
+    return list(r)
+
+
+antes = {"barra": barra(), "area": area(), "fondo": win.fondo_actual()}
+print("antes", antes)
+reg = open(SALIDA / "interfaz.log", "w", encoding="utf-8", errors="replace")
+ui = subprocess.Popen([sys.executable, "-X", "faulthandler", "-m", "nucleo.principal", str(INTERFAZ), "--config", str(CASA)], cwd=AQUI, stdout=reg,
+                      stderr=subprocess.STDOUT, env={**os.environ, "LALO_PRUEBA": "1", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"})
+for _ in range(90):
+    time.sleep(0.5)
+    if "LISTA" in (SALIDA / "interfaz.log").read_text(encoding="utf-8", errors="replace") or ui.poll() is not None:
+        break
+di(ui.poll() is None, "arranca")
+mias = []
+try:
+    foto("01-inicio", 8)
+    di(not barra(), "barra de Windows oculta")
+    di(area()[1] > 20 and area()[3] == u32.GetSystemMetrics(1), "área de trabajo", area())
+    previas = {v["h"] for v in win.ventanas(ui.pid)}
+    for i in range(3):
+        subprocess.Popen(["charmap.exe"] if i == 9 else ["mspaint.exe"] if i == 1 else ["notepad.exe"] if i == 0 else ["explorer.exe", "C:\\"])
+        time.sleep(2)
+    mias = [v["h"] for v in win.ventanas(ui.pid) if v["h"] not in previas]
+    print("ventanas", [(v["clase"], v["titulo"], v["marco"]) for v in win.ventanas(ui.pid)])
+    di(len(mias) >= 2, "ventanas de prueba", len(mias))
+    originales = marcos()
+    foto("02-ventanas")
+    # tipo de ventanas
+    d = CASA / "config/lalo-widgets"
+    pide(op="orden", cmd=["sh", "ventanas.sh", "mosaico"])
+    foto("03-mosaico", 2)
+    m = marcos()
+    print("mosaico", m)
+    cajas = list(m.values())
+    pisan = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3] for i, a in enumerate(cajas) for b in cajas[i + 1:])
+    di(m != originales and not pisan, "mosaico sin encimarse")
+    pide(op="orden", cmd=["sh", "ventanas.sh", "desplazables"])
+    foto("04-desplazables", 2)
+    m = marcos()
+    print("desplazables", m)
+    di(len({c[1] for c in m.values()}) == 1 and len({c[0] for c in m.values()}) == len(m), "desplazables en columnas")
+    # atajos de Linux
+    pide(op="orden", cmd=["sh", "atajos.sh", "linux"])
+    time.sleep(1)
+    f0 = u32.GetForegroundWindow()
+    teclas(0x5B, 0x25)
+    time.sleep(0.8)
+    f1 = u32.GetForegroundWindow()
+    teclas(0x5B, 0x25)
+    time.sleep(0.8)
+    di(f0 != f1 or u32.GetForegroundWindow() != f1, "Win+← cambia de ventana", (f0, f1, u32.GetForegroundWindow()))
+    teclas(0x5B, 0x44)
+    time.sleep(1)
+    di(u32.IsZoomed(u32.GetForegroundWindow()), "Win+D maximiza")
+    foto("05-maximizada")
+    teclas(0x5B, 0x44)
+    time.sleep(0.5)
+    teclas(0x5B, 0x46)
+    foto("06-completa")
+    teclas(0x5B, 0x46)
+    time.sleep(0.5)
+    teclas(0x5B)
+    foto("07-buscar", 2)
+    teclas(0x1B)
+    teclas(0x5B, 0x5A)
+    foto("08-menu", 2)
+    teclas(0x5B, 0x5A)
+    pide(op="orden", cmd=["sh", "ventanas.sh", "clasicas"])
+    time.sleep(2)
+    m = marcos()
+    print("clásicas", m, "originales", originales)
+    di(all(abs(a - b) <= 2 for h in m for a, b in zip(m[h], originales[h])), "las ventanas vuelven a su lugar")
+    pide(op="orden", cmd=["sh", "atajos.sh", "windows"])
+    # paneles
+    for n, at in (("09-izquierda", "sidebarLeftToggle"), ("10-derecha", "sidebarRightToggle"), ("11-escritorios", "overviewWorkspacesToggle"),
+                  ("12-atajos", "cheatsheetToggle"), ("13-multimedia", "mediaControlsToggle"), ("14-sesion", "sessionToggle"),
+                  ("15-fondos", "wallpaperSelectorToggle")):
+        print(at, pide(op="atajo", nombre=at))
+        foto(n, 2)
+        pide(op="atajo", nombre=at)
+        time.sleep(0.5)
+    foto("16-final", 1)
+    di(ui.poll() is None, "sigue viva")
+finally:
+    for h in mias:
+        win.cerrar(h)
+    if ui.poll() is None:
+        print("salir", pide(op="salir"))
+        try:
+            ui.wait(15)
+        except subprocess.TimeoutExpired:
+            di(False, "no cerró sola")
+            ui.kill()
+    time.sleep(3)
+    reg.close()
+    print("después", {"barra": barra(), "area": area()})
+    di(barra() == antes["barra"] and area() == antes["area"], "Windows quedó como estaba")
+    foto("17-despues")
+    subprocess.run([sys.executable, "-m", "nucleo.escritorio", "restaurar", str(CASA)], cwd=AQUI)
+    di(win.fondo_actual() == antes["fondo"], "fondo original", win.fondo_actual())
+print(f"{bien} bien, {mal} mal")
+t = (SALIDA / "interfaz.log").read_text(encoding="utf-8", errors="replace").splitlines()
+print("---- registro ----")
+for x in dict.fromkeys(t):
+    print(x[:260])
