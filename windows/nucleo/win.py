@@ -292,6 +292,7 @@ def al_fondo(h, x, y, an, al):
     u32.SetLayeredWindowAttributes(w.HWND(h), 0, 255, 2)
     u32.SetParent(w.HWND(h), w.HWND(padre))
     _fondos[h] = tras
+    print("[fondos] capa del escritorio:", clase(padre), "debajo de", clase(tras) if tras else "nada")
     u32.SetWindowPos(h, tras, x - u32.GetSystemMetrics(76), y - u32.GetSystemMetrics(77), an, al, 0x10 | 0x20 | 0x40)
 
 

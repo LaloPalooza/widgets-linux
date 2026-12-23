@@ -27,14 +27,24 @@ def emit(**d):
     print(json.dumps(d, ensure_ascii=False), flush=True)
 
 
+def _yo():
+    try:
+        return psutil.Process().username()
+    except (psutil.Error, OSError):
+        return os.environ.get("USERDOMAIN", "") + "\\" + os.environ.get("USERNAME", "")
+
+
 def procesos():
-    n, antes, cuando, yo = psutil.cpu_count() or 1, {}, time.time(), psutil.Process().username()
+    n, antes, cuando, yo = psutil.cpu_count() or 1, {}, time.time(), _yo()
     fijos = {}                                              # usuario y comando: caros, se leen una vez por proceso
     while True:
         lista, vistos, ahora = [], {}, time.time()
         pasado = max(0.1, ahora - cuando)
-        for p in psutil.process_iter(["pid", "name", "cpu_times", "num_threads", "memory_info", "create_time"]):
-            i = p.info
+        for p in psutil.process_iter():
+            try:
+                i = p.as_dict(["pid", "name", "cpu_times", "num_threads", "memory_info", "create_time"])
+            except (psutil.Error, OSError):                 # terminó mientras se leía, o es de un servicio protegido
+                continue
             if i["pid"] in (0, 4) or not i["cpu_times"] or not i["memory_info"]:
                 continue
             k = (i["pid"], i["create_time"])
@@ -181,8 +191,12 @@ def main(a):
         return 2
     try:
         o[a[0]][0](*a[1:])
-    except (OSError, KeyboardInterrupt):
+    except (BrokenPipeError, KeyboardInterrupt):
         pass
+    except OSError as e:
+        print("tareas.py:", repr(e), file=sys.stderr)
+        emit(error=str(e))
+        return 1
     return 0
 
 

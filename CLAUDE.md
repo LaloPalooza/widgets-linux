@@ -33,6 +33,10 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
   enlace del APK. Lo que Android no permita (o aún no se pase) se **avisa** a Lalo y se anota en `COMPATIBILIDAD`
   (`android/app/src/main/java/mx/lalo/capa/Paneles.kt`) y en `android/LEEME.md`; el cambio se guarda igual en Linux y en las
   demás partes. Misma estética: colores del tema, vidrio y paneles líquidos (`Tema.kt`). Ver `android/LEEME.md`.
+- **Windows (`windows/`):** usa los mismos QML; cada cambio aprobado llega ahí al volver a empaquetar (`python3 -I windows/empaquetar.py RUTA/dots`,
+  con end-4 `21733c3` **y su submódulo**). Si `armar.py` se detiene, un texto de `CAMBIOS` cambió. Guion nuevo de Python: ver si necesita versión en
+  `windows/guiones/`. Subir `dist/lalo-widgets-windows.{ps1,zip}` junto con el instalador y el APK, y revisar la corrida «Windows» de GitHub Actions
+  (instala, usa, captura y desinstala en un Windows real). Lo que Windows no permita se avisa y se anota en `windows/LEEME.md`.
 - No escribir contraseñas ni ejecutar `sudo`: darle el comando y él lo ejecuta.
 - Los comandos que se le entreguen deben funcionar en fish (sin bloques `<<EOF`).
 - El SSD de 512 GB con Windows no se toca. `/mnt/compartido` es un disco NTFS compartido.

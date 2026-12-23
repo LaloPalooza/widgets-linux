@@ -195,6 +195,20 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     pt = win.w.POINT()
     u32.GetCursorPos(win.ctypes.byref(pt))
     print("puntero", pt.x, pt.y)
+
+    def arbol(h, n=0):
+        r = win.w.RECT()
+        u32.GetWindowRect(h, win.ctypes.byref(r))
+        print("  " * n + win.clase(h), hex(u32.GetWindowLongPtrW(h, -16) & 0xFFFFFFFF), hex(u32.GetWindowLongPtrW(h, -20) & 0xFFFFFFFF), (r.left, r.top, r.right, r.bottom))
+        c = u32.GetWindow(h, 5)
+        while c and n < 3:
+            arbol(c, n + 1)
+            c = u32.GetWindow(c, 2)
+    t = u32.GetTopWindow(None)
+    while t:
+        if win.clase(t) in ("Progman", "WorkerW"):
+            arbol(t)
+        t = u32.GetWindow(t, 2)
     pide(op="orden", cmd=["sh", "abrir-musica.sh", "buscar", "Natalia Lafourcade"])
     foto("20-musica", 9)
     print("reproducir", guion("musica.py", "reproducir", "yt:dQw4w9WgXcQ", '{"titulo":"Prueba"}', seg=12)[:400])

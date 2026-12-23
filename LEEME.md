@@ -496,3 +496,7 @@ miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran minia
 - Sistema: procesador, memoria, temperatura e hilos en cuatro tarjetas; clic en «Hilos» abre el detalle de cada uno.
 - `mascota/qml/Cuerda.qml`: hilo elástico que se afloja y se curva, cuerpo con su propia inercia, branquias, patas y cola que
   llegan tarde. Se puede jalar hacia cualquier lado y lanzar. Es la misma física que `android/…/Cuerda.kt` (con pruebas).
+
+## 18. windows: la misma interfaz en Windows 10/11 (probada en un Windows Server 2025 de GitHub, NO en los equipos de Lalo)
+`windows/`: los mismos QML de end-4 y la colección sobre una capa que imita a Quickshell (PySide6). Botones en Ajustes → Ventanas para el tipo de
+ventanas (normales, mosaico, columnas) y los atajos (Windows o Linux). Se instala y se quita sin administrador. Ver `windows/LEEME.md`.

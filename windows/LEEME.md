@@ -15,6 +15,16 @@ Todo queda en `%LOCALAPPDATA%\LaloWidgets`. «Cerrar los widgets» (menú Inicio
   ventana regresa a donde estaba. Las abiertas como administrador no se pueden mover.
 - **Atajos:** Windows (no se toca nada) · Linux (los de Hyprland). Win+L y Ctrl+Alt+Supr son siempre de Windows.
 
+## Qué trae y qué no
+Igual que en Linux: barra, multimedia con letras, Música (Spotify, YouTube Music, YouTube, SoundCloud y video oficial), panel de Spotify, mascota y su casa,
+menú de apps, buscador, sistema, tareas, terminal (PowerShell), noticias, fotos, Fondos (abanico, videos y shaders detrás de los iconos), dock derecho,
+paneles de end-4, hoja de atajos, temas según el fondo y los dos modos (normal y optimizado; en los dos el vidrio es prerenderizado).
+
+- **Ecualizador:** la pantalla funciona, pero Windows necesita [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) para filtrar el sonido.
+- **No se puede o falta:** iconos de otras apps junto al reloj (abrir la barra de Windows cerrando los widgets), cambiar la pantalla de bloqueo, mostrar las
+  notificaciones de otras apps dentro del panel, PozolPhone, actualizador (Windows Update hace eso) y Luna.
+- Los shaders interactivos no siguen al ratón cuando están detrás de los iconos.
+
 ## Desarrollo
 | Archivo | Qué es |
 |---|---|
