@@ -32,6 +32,14 @@ Item {
         iconSize: Appearance.font.pixelSize.larger
         color: root.open ? Appearance.m3colors.m3onPrimary : Appearance.colors.colOnSecondaryContainer
     }
+    Rectangle {                       // hay una actualización
+        visible: NovedadesState.hay
+        anchors { right: parent.right; top: parent.top; rightMargin: 2; topMargin: 6 }
+        width: 8; height: 8; radius: 4
+        color: Appearance.colors.colTertiary ?? Appearance.m3colors.m3tertiary
+    }
+    Component.onCompleted: Secciones.agregar({ id: "novedades", titulo: "Actualizaciones", simbolo: "update",
+                                               url: Qt.resolvedUrl("NovedadesSeccion.qml"), orden: 5 })
     MouseArea {
         id: trigger
         anchors.fill: parent

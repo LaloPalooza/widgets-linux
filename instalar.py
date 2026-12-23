@@ -27,6 +27,7 @@ sys.path.insert(0, str(AQUI))
 sys.dont_write_bytecode = True       # no dejar __pycache__ junto al instalador
 import parches  # noqa: E402
 
+NUMERO = int((AQUI / "NUMERO").read_text()) if (AQUI / "NUMERO").exists() else 0      # hora en que se empaquetó: siempre sube
 VERSION = (AQUI / "VERSION").read_text().strip() if (AQUI / "VERSION").exists() else "desarrollo"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 LW = "lalo-widgets"
@@ -105,7 +106,8 @@ COPIAS = {
     "ventanas": [("ventanas/ventanas.sh", f"{LW}/ventanas.sh"),
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
     "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
-                   ("comun/rendimiento.py", f"{LW}/rendimiento.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/")],
+                   ("comun/rendimiento.py", f"{LW}/rendimiento.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/"),
+                   ("novedades/novedades.py", f"{LW}/novedades.py")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
     "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
@@ -491,11 +493,14 @@ def restaurar(carpeta, preguntar=True):
     return True
 
 
-def ejecutar(plan, modulos, saltar):
-    """Escribe el plan. Si algo falla a medias, restaura el respaldo."""
+def ejecutar(plan, modulos, saltar, diario=None):
+    """Escribe el plan. Si algo falla a medias, restaura el respaldo. «diario»: archivo donde anotar el respaldo antes de
+    escribir (actualización automática: si se apaga el equipo a la mitad, novedades.py lo restaura al volver)."""
     rutas = list(plan["parches"]) + [d for d in plan["copias"] if d not in saltar] + plan["borrar"]
     carpeta = respaldar(rutas)
     say(f"Respaldo: {carpeta}", "g")
+    if diario:
+        escribir(diario, json.dumps({"respaldo": str(carpeta)}))
     estado = cargar_estado()
     try:
         for dst, (src, _) in plan["copias"].items():         # primero los módulos, después los parches
@@ -525,6 +530,9 @@ def ejecutar(plan, modulos, saltar):
     estado["modulos"] = ordenar(modulos)
     estado["copias"] = {d: sha((CONFIG / d).read_bytes()) for d in copias_de(modulos) if (CONFIG / d).exists()}
     estado["parches"] = {rel: sha((CONFIG / rel).read_text()) for rel in parches.archivos(modulos) if (CONFIG / rel).exists()}
+    estado["conservados"] = sorted(saltar)                # los que Lalo decidió no sobrescribir
+    estado["sudo"] = sorted(cmd for m in estado["modulos"] for _, _, cmd, _ in SUDO.get(m, []))
+    estado["numero"] = NUMERO
     estado["version"], estado["fecha"] = VERSION, time.strftime("%Y-%m-%d %H:%M")
     escribir(ESTADO, json.dumps(estado, indent=1, ensure_ascii=False))
     return True
@@ -829,6 +837,9 @@ def aplicar(modulos, nuevos, simular):
         estado = cargar_estado()
         if not simular and estado["modulos"] != ordenar(modulos):     # módulos sin archivos (iconos)
             estado["modulos"] = ordenar(modulos)
+            escribir(ESTADO, json.dumps(estado, indent=1, ensure_ascii=False))
+        if not simular and estado.get("numero", 0) < NUMERO:
+            estado["numero"], estado["version"] = NUMERO, VERSION
             escribir(ESTADO, json.dumps(estado, indent=1, ensure_ascii=False))
         if nuevos or not simular:
             despues(modulos, nuevos, simular)
@@ -1158,11 +1169,84 @@ def solo(m, simular):
     return 0 if aplicar(ordenar(set(estado["modulos"]) | set(elegidos)), elegidos, simular) else 1
 
 
+# ---------- actualización automática (la llama novedades.py; sin preguntas) ----------
+
+def reiniciar_servicios(cambiados):
+    """Los servicios de usuario y la app de fondos no se recargan solos como Quickshell."""
+    def toco(*partes):
+        return any(p in c for c in cambiados for p in partes)
+    mudo = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if shutil.which("systemctl"):
+        if toco("systemd/user/"):
+            run(["systemctl", "--user", "daemon-reload"], **mudo)
+        if toco("pozolphone/pozolphone.py", "lalo-pozolphone.service"):
+            run(["systemctl", "--user", "try-restart", "lalo-pozolphone"], **mudo)
+        if toco("lalo-eq.service"):
+            run(["systemctl", "--user", "try-restart", "lalo-eq"], **mudo)
+    if toco(FONDOS + "/") and shutil.which("qs") \
+            and subprocess.run(["pgrep", "-f", "^qs .*-c lalo-fondos$"], capture_output=True).returncode == 0:
+        subprocess.run(["qs", "kill", "-c", "lalo-fondos"], capture_output=True)
+        subprocess.Popen(["qs", "-n", "-d", "-c", "lalo-fondos"], env=dict(os.environ, LALO_FONDOS_OCULTO="1"), **mudo)
+
+
+def actualizar_solo():
+    """Pone al día lo ya instalado, sin agregar módulos. Solo si TODO es seguro; si no, no escribe nada y dice por qué."""
+    def no(motivo):
+        return {"ok": False, "motivo": motivo}
+    estado = cargar_estado()
+    modulos = estado["modulos"]
+    if not modulos or not hay_end4():
+        return no("No encontré la colección instalada")
+    if NUMERO <= estado.get("numero", 0):
+        return no("La versión publicada no es más nueva que la instalada")
+    plan = comprobar(modulos)
+    monitor(plan)
+    if plan["errores"]:
+        return no("Un parche no aplica en tu end-4 (" + plan["errores"][0][:160] + "). No se cambió nada")
+    tuyos = [d for d, (_, existe) in plan["copias"].items() if existe
+             and (d in estado.get("conservados", []) or sha((CONFIG / d).read_bytes()) != estado["copias"].get(d))]
+    if tuyos:
+        return no("Cambiaste a mano " + ", ".join(Path(d).name for d in tuyos[:3]) + (f" y {len(tuyos) - 3} más" if len(tuyos) > 3 else "")
+                  + ". No se cambió nada; para decidir archivo por archivo usa «Instalador de widgets de Lalo»")
+    for src, _ in plan["copias"].values():
+        if src.suffix == ".py":
+            try:
+                compile(src.read_bytes(), src.name, "exec")
+            except SyntaxError as error:
+                return no(f"El paquete trae un error en {src.name}. No se cambió nada")
+    antes = set(estado["sudo"]) if "sudo" in estado else None
+    cambiados = list(plan["parches"]) + list(plan["copias"])
+    if not ejecutar(plan, modulos, set(), CONFIG / LW / "novedades-encurso.json"):
+        (CONFIG / LW / "novedades-encurso.json").unlink(missing_ok=True)
+        return no("No se pudo escribir; todo quedó como antes")
+    respaldo = json.loads((CONFIG / LW / "novedades-encurso.json").read_text())["respaldo"]
+    reiniciar_servicios(cambiados)
+    # Solo los comandos sudo que esta versión agrega (los de antes ya los viste en el instalador)
+    sudo = [cmd for m in modulos for t, q, cmd, _ in SUDO.get(m, [])
+            if ((antes is not None and cmd not in antes) or (t == "servicio" and any(f"{LW}/actualizador/" in c for c in cambiados))) and not tiene(t, q)]
+    return {"ok": True, "respaldo": respaldo, "sudo": sorted(set(sudo)), "cambiados": len(cambiados),
+            "qml": any(c.startswith("quickshell/ii/") for c in cambiados)}
+
+
+def restaurar_solo(carpeta):
+    info = json.loads((carpeta / "respaldo.json").read_text())
+    restaurar(carpeta, preguntar=False)
+    reiniciar_servicios(info["existian"] + info["nuevos"])
+    return {"ok": True}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--simular", action="store_true", help="mostrar los cambios sin escribir nada")
     parser.add_argument("--solo", metavar="MODULO", help="instalar o actualizar solo ese módulo (instaladores de prueba)")
+    parser.add_argument("--actualizar", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--restaurar", metavar="CARPETA", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.actualizar or args.restaurar:
+        parches.MODO = leer_modo() or "normal"
+        r = actualizar_solo() if args.actualizar else restaurar_solo(args.restaurar)
+        print("RESULTADO " + json.dumps(r, ensure_ascii=False))
+        return 0 if r["ok"] else 1
     reconocer()
     parches.MODO = leer_modo()
     if not parches.MODO:

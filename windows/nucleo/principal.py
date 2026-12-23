@@ -240,6 +240,10 @@ def main():
         QApplication(sys.argv[:1])
         mandar({"op": "salir"})
         return 0
+    if "--vive" in args:                                   # instalador.ps1: ¿abrió bien la versión nueva?
+        QApplication(sys.argv[:1])
+        r = mandar({"destino": "novedades", "funcion": "nacida"})
+        return 0 if isinstance(r, str) and r.isdigit() else 1
     interfaz = Path(args[0]).resolve()
     casa = Path(args[args.index("--config") + 1] if "--config" in args else interfaz.parent / "datos").resolve()
     registro(casa)

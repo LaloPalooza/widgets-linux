@@ -2,7 +2,7 @@ name: Windows
 on:
   push:
     branches: [lalo/ligera]
-    paths: ['windows/**', '.github/workflows/windows.yml']
+    paths: ['windows/**', 'novedades/**', '.github/workflows/windows.yml']
 permissions:
   contents: read
 concurrency:
@@ -39,6 +39,11 @@ jobs:
         run: |
           $env:PYTHONUTF8 = 1
           & "$env:LOCALAPPDATA\LaloWidgets\python\tools\python.exe" windows\pruebas\prueba.py "$env:LOCALAPPDATA\LaloWidgets" salida
+      - name: Actualizar (buena, rota, firma falsa y volver)
+        shell: bash
+        run: |
+          export PYTHONUTF8=1
+          python windows/pruebas/actualizar.py "$LOCALAPPDATA/LaloWidgets" paquete
       - name: Quitar
         if: always()
         shell: powershell

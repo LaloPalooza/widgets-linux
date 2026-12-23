@@ -8,7 +8,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 ARCHIVOS = ["parches.py", "instalar.py", "lanzar.sh", "LEEME.md", "sudo-al-final.txt", "barra/StyledPopup.qml",
-            "comun/*.qml", "comun/desenfoque.py", "comun/rendimiento.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
+            "novedades/novedades.py", "comun/*.qml", "comun/desenfoque.py", "comun/rendimiento.py", "ajustes/qml/*.qml", "sistema/qml/*.qml", "sistema/sistema.py",
             "multimedia/qml/*.qml", "multimedia/lyrics.py", "ecualizador/qml/*.qml", "ecualizador/eq.py",
             "ecualizador/rta.py", "ecualizador/lalo-eq.service", "terminal/qml/*.qml", "terminal/term.py", "noticias/qml/*.qml", "noticias/noticias.py",
             "ventanas/lalo-ventanas.lua", "ventanas/ventanas.sh",
@@ -44,6 +44,7 @@ def paquete(ver, archivos):
             info.size, info.mode, info.mtime = len(data), mode, 0
             tar.addfile(info, io.BytesIO(data))
         add("VERSION", (ver + "\n").encode())
+        add("NUMERO", f"{int(time.time())}\n".encode())
         for patron in archivos:
             for f in sorted(AQUI.glob(patron)):
                 if f.name != "DesktopWidget.qml" and f.name.endswith("DesktopWidget.qml"):
@@ -77,7 +78,7 @@ if [ ! -d "$DEST" ]; then
     mkdir -p "$(dirname "$DEST")"
     cp -r "$TMP/instalador" "$DEST"
     echo "Instalador copiado en $DEST"
-elif diff -rq -x __pycache__ "$TMP/instalador" "$DEST" >/dev/null 2>&1; then
+elif diff -rq -x __pycache__ -x NUMERO "$TMP/instalador" "$DEST" >/dev/null 2>&1; then
     echo "El instalador ya está al día ($VERSION)."
 else
     echo "Ya hay un instalador en $DEST (versión $(cat "$DEST/VERSION" 2>/dev/null || echo '?'))."
