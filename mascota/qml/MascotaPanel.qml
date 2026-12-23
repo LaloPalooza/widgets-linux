@@ -17,11 +17,11 @@ Item {
     property bool shown: true
     readonly property bool busy: escribiendo
     property bool escribiendo: false
-    property string pestana: "hoy"
+    property string pestana: "casa"
     signal cerrar()
 
     readonly property var st: MascotaState
-    implicitWidth: 640
+    implicitWidth: 690
     implicitHeight: columna.implicitHeight + 28
     width: implicitWidth
     height: implicitHeight
@@ -129,6 +129,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 2
+            Pestana { clave: "casa"; texto: "Casa"; simbolo: "pets" }
             Pestana { clave: "hoy"; texto: "Hoy"; simbolo: "schedule" }
             Pestana { clave: "foco"; texto: "Foco"; simbolo: "timer" }
             Pestana { clave: "pendientes"; texto: "Pendientes"; simbolo: "checklist" }
@@ -144,6 +145,7 @@ Item {
 
             // Columna del ajolote y resumen
             ColumnLayout {
+                visible: root.pestana !== "casa"
                 Layout.preferredWidth: 180
                 Layout.minimumWidth: 180
                 Layout.maximumWidth: 180
@@ -175,7 +177,7 @@ Item {
                         }
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: root.st.sentir("feliz", 1500)
+                            onClicked: { root.st.sentir("feliz", 1500); root.st.acariciar() }
                             onDoubleClicked: root.st.sentir("enamorado", 3000)
                         }
                     }
@@ -217,7 +219,7 @@ Item {
                 clip: true
                 Loader {
                     anchors.fill: parent
-                    sourceComponent: ({ hoy: hoy, foco: focoVista, pendientes: pendientesVista, rachas: rachasVista,
+                    sourceComponent: ({ casa: casaVista, hoy: hoy, foco: focoVista, pendientes: pendientesVista, rachas: rachasVista,
                                         orden: ordenVista, estilo: estiloVista })[root.pestana]
                 }
             }
@@ -244,13 +246,16 @@ Item {
         }
         StyledText {
             Layout.fillWidth: true
-            visible: root.st.globo !== ""
+            visible: root.st.globo !== "" && root.pestana !== "casa"
             wrapMode: Text.Wrap
             text: root.st.globo
             font.pixelSize: Appearance.font.pixelSize.smaller
             color: Appearance.m3colors.m3primary
         }
     }
+
+    // ---------- Casa ----------
+    Component { id: casaVista; MascotaCasa {} }
 
     // ---------- Hoy ----------
     Component {

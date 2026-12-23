@@ -34,13 +34,13 @@ enum class Borde { IZQ, DER, ABAJO }
 object Chisme {
     /** Minutos entre una asomada y otra. */
     val LAPSOS = mapOf("poco" to 15..30, "normal" to 5..12, "mucho" to 1..3)
-    fun espera(): Long? = LAPSOS[Ajustes.chisme]?.let { Random.nextLong(it.first * 60_000L, it.last * 60_000L) }
+    fun espera(): Long? = LAPSOS[Ajustes.chisme]?.let { (Random.nextLong(it.first * 60_000L, it.last * 60_000L) * if (Cuidados.personalidad == "chismoso") 0.6 else 1.0).toLong() }
     /** Al salir del inicio a otra app, a veces va pronto detrás de ti (segundos en ms); si no, le toca cuando diga espera(). */
     fun pronto(): Long? = when (Ajustes.chisme) { "mucho" -> 8_000L..25_000L; "normal" -> if (Random.nextFloat() < 0.25f) 10_000L..60_000L else null; "poco" -> if (Random.nextFloat() < 0.08f) 15_000L..90_000L else null; else -> null }?.random()
     /** Por qué no saldría sola en este momento; null = sí puede. */
     fun motivo(ctx: Context): String? = when {
         !Ajustes.mostrarAxo -> "está apagada en la isla"
-        Axo.animo == "dormido" -> "está dormida (1 a 6 de la mañana)"
+        Axo.animo == "dormido" -> "está dormida"
         Axo.animo == "concentrado" -> "hay un foco corriendo"
         Ajustes.chismeRespeta && ctx.getSystemService(NotificationManager::class.java).currentInterruptionFilter.let { it != NotificationManager.INTERRUPTION_FILTER_ALL && it != NotificationManager.INTERRUPTION_FILTER_UNKNOWN } -> "está activo «No molestar»"
         else -> null
@@ -72,7 +72,7 @@ fun Asomado(borde: Borde, alTerminar: () -> Unit) {
         sale.animateTo(0f, tween(340)); alTerminar()
     }
     LaunchedEffect(susto) { if (susto) { delay(280); sale.animateTo(0f, tween(150)); alTerminar() } }
-    Box(Modifier.size(tam).clipToBounds().pointerInput(Unit) { detectTapGestures { susto = true } }) {
+    Box(Modifier.size(tam).clipToBounds().pointerInput(Unit) { detectTapGestures { if (!susto) Cuidados.rasgo("chismoso"); susto = true } }) {
         Mascota(Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).size(Chisme.unidad() * 120, Chisme.unidad() * 104).graphicsLayer {
             val u = size.width / 120f; val s = sale.value
             // el cuello es el que va pegado a la orilla

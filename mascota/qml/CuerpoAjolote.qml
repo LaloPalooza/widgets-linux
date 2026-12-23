@@ -86,7 +86,7 @@ Item {
             readonly property int n: 2 - index % 3
             // base, curva y punta (lado derecho, medido desde el centro)
             readonly property var g: [[34, 27, 44, 6, 60, 1], [41, 38, 58, 26, 75, 25], [44, 51, 60, 50, 74, 55]][n]
-            readonly property real sube: c.a.animo === "sorpresa" || c.fiesta ? -6 : c.a.animo === "cansado" || c.a.animo === "dormido" ? 9 : 0
+            readonly property real sube: c.a.animo === "sorpresa" || c.fiesta ? -6 : c.a.animo === "cansado" || c.a.animo === "dormido" || c.a.animo === "triste" ? 9 : 0
             x: (60 + lado * g[0]) * c.u; y: g[1] * c.u
             transformOrigin: Item.TopLeft
             rotation: lado * (c.a.ondea * (2.2 + n) * (n === 1 ? -1 : 1) + sube - c.a.cae * 11) * 1.8 - c.a.mece * [14, 6, 0][n]

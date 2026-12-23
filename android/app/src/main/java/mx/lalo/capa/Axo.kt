@@ -17,7 +17,7 @@ object Axo {
     var globo by mutableStateOf("")
     var reloj by mutableLongStateOf(System.currentTimeMillis())
     /** Pestaña de su panel (para abrirlo directo en Estilo). */
-    var pestana by mutableStateOf("hoy")
+    var pestana by mutableStateOf("casa")
     var panelAbierto by mutableStateOf(false)
     /** Se sube (sin abrir su panel) mientras el menú de apps está encima. */
     var escondido by mutableStateOf(false)
@@ -74,7 +74,7 @@ object Axo {
     }
 
     val hora get() = LocalDateTime.now().hour
-    val deNoche get() = Ajustes.dormir && hora in 1..5
+    val deNoche get() = Ajustes.dormir && (if (Cuidados.personalidad == "dormilon") hora in 0..7 || hora == 23 else hora in 1..5)
 
     /** Mismo orden de prioridad que en Linux: pasajero > concentrado > sudando > cansado > dormido > música > normal. */
     val animo: String get() {
@@ -83,10 +83,12 @@ object Axo {
         return when {
             pasajero.isNotEmpty() -> pasajero
             f != null && f.pausado == null && f.etiqueta != "descanso" -> "concentrado"
+            Cuidados.dormida -> "dormido"
             Ajustes.sistema && Sistema.caliente -> "sudando"
             Ajustes.sistema && Sistema.bateriaBaja -> "cansado"
             deNoche -> "dormido"
             Ajustes.musica && Musica.sonando -> "musica"
+            Cuidados.falta != null -> "triste"
             else -> "normal"
         }
     }
@@ -115,9 +117,11 @@ object Axo {
             "sudando" -> "¡Qué calor! ${Sistema.temperatura.toInt()} °C"
             "cansado" -> "Batería baja…"; "dormido" -> "Zzz…"; "musica" -> "¡Buena rola!"; "festeja" -> "¡Bien!"
             "sorpresa" -> "¡Ey!"; "enamorado" -> "♥"; "pensando" -> "A ver…"; "escucha" -> "Te escucho"
-            "mareado" -> "Todo da vueltas…"; "enojado" -> "¡Oye!"
+            "mareado" -> "Todo da vueltas…"; "enojado" -> "¡Oye!"; "comiendo" -> "¡Ñam, ñam!"
+            "triste" -> when (Cuidados.falta) { "comida" -> "Tengo hambrita…"; "energia" -> "Me falta dormir…"; else -> "¿Un cariñito?" }
             else -> mapOf("cafe" to "Un cafecito de olla", "taco" to "Hora del taco", "chela" to "Viernes de chelas",
-                "calavera" to "Día de Muertos", "sombrero" to "¡Viva México!", "gorro" to "¡Felices fiestas!")[accesorio] ?: "Todo listo"
+                "calavera" to "Día de Muertos", "sombrero" to "¡Viva México!", "gorro" to "¡Felices fiestas!")[accesorio]
+                ?: mapOf("dormilon" to "Cinco minutitos más…", "chismoso" to "¿Ya supiste?", "jugueton" to "¿Jugamos?", "grunon" to "Hmm…")[Cuidados.personalidad] ?: "Todo listo"
         }
     }
 }

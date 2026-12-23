@@ -44,6 +44,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // Comida y adornos de la mascota: el mismo archivo que usa Linux
+    sourceSets["main"].assets.srcDir("../../mascota/compartido")
 }
 
 dependencies {

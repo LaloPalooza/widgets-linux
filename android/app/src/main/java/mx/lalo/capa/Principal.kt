@@ -132,7 +132,7 @@ class Principal : ComponentActivity() {
     override fun onResume() {
         super.onResume(); Orilla.inicioAlFrente = true; Atajos.vivo?.orilla?.let { it.cerrar(); it.acomodar() }
         inicioPuesto = esInicio(this)
-        AxoDatos.recargar(); Sistema.refrescar(this); Musica.iniciar(this)
+        AxoDatos.recargar(); Cuidados.diaNuevo(); Enlace.pronto(800); Sistema.refrescar(this); Musica.iniciar(this)
         Alarmas.programar(this, AxoDatos.datos)
         lifecycleScope.launch { Apps.cargar(this@Principal) }
         lifecycleScope.launch { Fondo.cargar(this@Principal) }

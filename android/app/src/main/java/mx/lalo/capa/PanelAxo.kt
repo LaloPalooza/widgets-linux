@@ -36,7 +36,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Palette
@@ -77,7 +78,7 @@ import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 
 private val PESTANAS = listOf(
-    Triple("hoy", "Hoy", Icons.Rounded.Home), Triple("foco", "Foco", Icons.Rounded.Timer),
+    Triple("casa", "Casa", Icons.Rounded.Pets), Triple("hoy", "Hoy", Icons.Rounded.Today), Triple("foco", "Foco", Icons.Rounded.Timer),
     Triple("pendientes", "Pendientes", Icons.Rounded.Checklist), Triple("rachas", "Rachas", Icons.Rounded.LocalFireDepartment),
     Triple("orden", "Orden", Icons.Rounded.FolderOpen), Triple("estilo", "Estilo", Icons.Rounded.Palette),
 )
@@ -86,7 +87,7 @@ private val PESTANAS = listOf(
 @Composable
 fun PanelAxo() {
     val pestana = Axo.pestana
-    DisposableEffect(Unit) { onDispose { Axo.pestana = "hoy" } }
+    DisposableEffect(Unit) { onDispose { Axo.pestana = "casa" } }
     var texto by rememberSaveable { mutableStateOf("") }
     var mirar by remember { mutableStateOf(Offset.Zero) }
     val ctx = LocalContext.current
@@ -101,7 +102,7 @@ fun PanelAxo() {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)).padding(4.dp)) {
             PESTANAS.forEach { (id, nombre, icono) ->
                 val sel = pestana == id
-                Column(Modifier.weight(if (id == "pendientes") 1.45f else 1f).clip(RoundedCornerShape(14.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
+                Column(Modifier.weight(if (id == "pendientes") 1.6f else 1f).clip(RoundedCornerShape(14.dp)).background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .clickable { Axo.pestana = id }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icono, null, Modifier.size(20.dp), tint = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
                     Text(nombre, fontSize = 10.sp, maxLines = 1, softWrap = false, color = if (sel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
@@ -110,12 +111,12 @@ fun PanelAxo() {
         }
         Spacer(Modifier.height(10.dp))
         // Axo grande que te sigue con la mirada + resumen
-        if (pestana != "estilo") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (pestana != "estilo" && pestana != "casa") Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(132.dp).pointerInput(Unit) {
                 awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); e.changes.firstOrNull()?.let {
                     mirar = Offset((it.position.x / size.width - 0.5f) * 2, (it.position.y / size.height - 0.45f) * 2) } } }
             }, horizontalAlignment = Alignment.CenterHorizontally) {
-                Mascota(Modifier.size(120.dp, 104.dp).clickable { Axo.sentir("feliz", 1800) }, Axo.animo, Axo.accesorio, mirar)
+                Mascota(Modifier.size(120.dp, 104.dp).clickable { Axo.sentir("feliz", 1800); Cuidados.acariciar() }, Axo.animo, Axo.accesorio, mirar)
                 Text(Axo.leyenda, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -133,6 +134,7 @@ fun PanelAxo() {
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().weight(1f)) {
             when (pestana) {
+                "casa" -> Casa()
                 "hoy" -> Hoy()
                 "foco" -> FocoPestana()
                 "pendientes" -> Pendientes()
@@ -142,7 +144,7 @@ fun PanelAxo() {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Campo(texto, { texto = it }, "Dile algo a ${Ajustes.nombre}: «recuérdame llamar a Flor a las 6»", alEnviar = ::enviar) {
+        if (pestana != "casa") Campo(texto, { texto = it }, "Dile algo a ${Ajustes.nombre}: «recuérdame llamar a Flor a las 6»", alEnviar = ::enviar) {
             BotonIcono(Icons.Rounded.Mic, "Hablar", tam = 38.dp) {
                 try { voz.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-MX")
@@ -151,7 +153,7 @@ fun PanelAxo() {
             }
             BotonIcono(Icons.AutoMirrored.Rounded.Send, "Enviar", tam = 38.dp, relleno = true, onClick = ::enviar)
         }
-        if (Axo.globo.isNotEmpty()) Text(Axo.globo, Modifier.padding(start = 16.dp, top = 6.dp), fontSize = 12.sp,
+        if (pestana != "casa" && Axo.globo.isNotEmpty()) Text(Axo.globo, Modifier.padding(start = 16.dp, top = 6.dp), fontSize = 12.sp,
             color = MaterialTheme.colorScheme.primary, maxLines = 2)
     }
 }
@@ -413,12 +415,24 @@ fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Deslizador("Largo", Ajustes.hilo, 16f..140f, "${Ajustes.hilo.toInt()} dp") { Ajustes.hilo = it }
     Etiqueta("Comportamiento")
     Interruptor("Mostrar a ${Ajustes.nombre} en la isla", Ajustes.mostrarAxo) { Ajustes.mostrarAxo = it }
+    Etiqueta("La misma en la laptop")
+    var escrito by remember { mutableStateOf(Ajustes.codigoEnlace) }   // tal como se teclea: limpiar el propio texto confunde al teclado y se come letras
+    val codigo = Ajustes.codigoEnlace
+    val sinCorregir = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Characters, autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
+    Campo(escrito, { v -> escrito = v; val c = v.uppercase().filter { it.isLetterOrDigit() }.take(10); if (c != Ajustes.codigoEnlace) { Ajustes.codigoEnlace = c; Enlace.pronto(300) } }, "Código que muestra la laptop", teclado = sinCorregir)
+    Text(when { codigo.length < 10 -> "En la laptop: panel de la mascota → Estilo → «La misma en el celular». Los dos en la misma wifi."; Enlace.estado.isEmpty() -> "Buscando a la laptop…"; else -> Enlace.estado },
+        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (codigo.length == 10 && (Ajustes.ipEnlace.isNotEmpty() || Enlace.estado.startsWith("No encontr"))) {
+        var ip by remember { mutableStateOf(Ajustes.ipEnlace) }
+        Campo(ip, { v -> ip = v; Ajustes.ipEnlace = v.filter { it.isDigit() || it == '.' }.take(15); Enlace.pronto(1500) }, "IP de la laptop (solo si no la encuentra)", alEnviar = { Enlace.pronto(100) }, teclado = sinCorregir) {
+            BotonIcono(Icons.Rounded.Refresh, "Buscar", tam = 38.dp, relleno = true) { Enlace.pronto(100) } }
+    }
     Etiqueta("Se asoma a chismosear")
     Opciones(listOf("nunca" to "Nunca", "poco" to "Poco", "normal" to "Normal", "mucho" to "Mucho"), Ajustes.chisme) { Ajustes.chisme = it; Atajos.vivo?.orilla?.programarChisme() }
     if (Ajustes.chisme != "nunca") {
         Interruptor("También sobre otras apps", Ajustes.chismeFuera, if (Atajos.vivo == null) "Falta activar «Atajos» en Ajustes → Permisos" else "Solo la cabecita, unos segundos. No sale en foco, dormida ni con el celular acostado") { Ajustes.chismeFuera = it }
         if (Ajustes.chismeFuera) Interruptor("Respetar «No molestar»", Ajustes.chismeRespeta) { Ajustes.chismeRespeta = it }
-        Boton(if (Axo.pedido || Axo.pedidoFuera) "Ya va: ve al inicio o abre otra app" else "Que se asome ahora", Icons.Rounded.Visibility) { Axo.pedido = true; Axo.pedidoFuera = Ajustes.chismeFuera && Atajos.vivo != null }
+        Boton(if (Axo.pedido || Axo.pedidoFuera) "Ya va: ve al inicio o abre otra app" else "Que se asome ahora", Icons.Rounded.Visibility) { Cuidados.rasgo("chismoso"); Axo.pedido = true; Axo.pedidoFuera = Ajustes.chismeFuera && Atajos.vivo != null }
         val ctx = LocalContext.current; val porque = Chisme.motivo(ctx)
         listOfNotNull(porque?.let { "Ahora no sale sola: $it." }, Axo.ultimaFuera.takeIf { it.isNotEmpty() && Ajustes.chismeFuera }?.let { "Sobre otra app, $it" }).forEach {
             Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }

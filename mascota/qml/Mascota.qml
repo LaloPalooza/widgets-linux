@@ -74,7 +74,7 @@ PanelWindow {
         interval: 9000 + Math.random() * 7000
         running: win.visible && !Modo.optimizado && win.a.columpio !== false && !win.open && MascotaState.animo !== "dormido"
         repeat: true
-        onTriggered: { interval = 9000 + Math.random() * 7000; cuerda.soplar((Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 260)) }
+        onTriggered: { interval = (9000 + Math.random() * 7000) / (MascotaState.personalidad === "jugueton" ? 2 : 1); cuerda.soplar((Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 260)) }
     }
     SequentialAnimation {                   // se deja caer y rebota en su hilo
         id: bajar
@@ -119,7 +119,7 @@ PanelWindow {
     Timer { id: otra; onTriggered: win.asomarOtra() }
     Timer {
         readonly property var lapso: ({ poco: [15, 30], normal: [5, 12], mucho: [1, 3] })[win.a.chisme] ?? null      // minutos
-        function sortear() { if (lapso) interval = (lapso[0] + Math.random() * (lapso[1] - lapso[0])) * 60000 }
+        function sortear() { if (lapso) interval = (lapso[0] + Math.random() * (lapso[1] - lapso[0])) * (MascotaState.personalidad === "chismoso" ? 36000 : 60000) }
         onLapsoChanged: sortear()
         Component.onCompleted: sortear()
         interval: 300000
@@ -337,11 +337,11 @@ PanelWindow {
                 if (movido) return
                 toques++
                 cuentaToques.restart()
-                if (toques >= 5) { MascotaState.sentir("enojado", 2500); MascotaState.decirGlobo("¡Ya, ya!", 2500); toques = 0; return }
+                if (toques >= 5) { MascotaState.sentir("enojado", 2500); MascotaState.decirGlobo("¡Ya, ya!", 2500); MascotaState.vivir("rasgo", "grunon"); toques = 0; return }
                 win.fijo = true
                 win.open = true
             }
-            onDoubleClicked: { MascotaState.sentir("enamorado", 3000); cuerda.empujar(0, -300, 4) }
+            onDoubleClicked: { MascotaState.sentir("enamorado", 3000); MascotaState.acariciar(); cuerda.empujar(0, -300, 4) }
             Timer { id: cuentaToques; interval: 1500; onTriggered: toque.toques = 0 }
         }
     }

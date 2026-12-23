@@ -453,6 +453,21 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   sorpresa con cada notificación (también las de PozolPhone). México: café de olla (7-10), taco (13:30-15), chela el
   viernes desde las 18, calaverita (31 oct-2 nov), sombrero (15-16 sep), gorro navideño (diciembre a Reyes).
 - IPC: `qs -c ii ipc call mascota decir "…"` / `festejar`; `qs -c ii ipc call mascotapanel toggle`.
+- **Casa** (23 dic 2026; `MascotaCasa.qml`, `MascotaJuego.qml`, `FondoCasa.qml`, `Dibujo.qml`): primera pestaña del panel. Pecera o rincón con telaraña.
+  - *Cuidados*: comida, energía y cariño bajan despacio y nunca de 10; la mascota no se muere ni se va. Con menos de 25 se pone triste.
+  - *Comer*: arrastrarle a la boca (o tocar) taco, elote, pan de muerto, concha, tamal, paleta o jamaica; cada personaje tiene favoritos. La comida se
+    gana: regalo diario, pendientes, focos, hábitos y juegos. *Bañar* (tallar con el mouse), *Dormir* (apaga la luz y recupera energía).
+  - *Tocarla*: ojo, cabeza, lados, panza (cosquillas) y patas reaccionan distinto; pasarle el mouse apretado es acariciar.
+  - *Repíteme*: oye por el micrófono y lo repite más agudo. Solo con el botón; no se guarda nada (`parec` y `pacat`, de `libpulse`).
+  - *Jugar*: «Atrapar comida» y «Columpio», 30 segundos. *Adornar*: 12 adornos que se desbloquean con el uso.
+  - *Personalidad*: tranquila, dormilona, chismosa, juguetona o gruñona, según cómo se le trate en los últimos días.
+- **La misma en el celular**: Estilo → «La misma en el celular» (apagado de fábrica) muestra un código; se escribe una vez en la Capa. En la misma wifi se junta
+  la vida de la mascota (cuidados, comida, casa, récords y personalidad); **no** pendientes, recordatorios ni hábitos. Puerto **1763** TCP y UDP, mensajes
+  firmados con el código (sin cifrar), nada sale de la red local. Si hay cortafuegos y no se abrió para PozolPhone:
+  `sudo ufw allow 1714:1764/udp; and sudo ufw allow 1714:1764/tcp`
+- Reglas y datos: `mascota/mascota_vida.py` (gemelo de `Vida.kt`), `vida.json` y `enlace.json` junto a `datos.json`. Comidas y adornos se dibujan
+  **una sola vez** en `mascota/compartido/mascota-catalogo.json` y los usan Linux y Android. Prueba: `python3 mascota/prueba.py` (casos en `prueba-vida.json`, los
+  mismos que corre `VidaTest.kt`).
 - **Sin probar**: que siga el mouse con la mirada fuera de su panel (lee la posición del cursor por el socket de
   Hyprland; en la nube no hay Hyprland: ahí mira a su alrededor al azar), la batería real (UPower) y la temperatura real.
 

@@ -39,7 +39,7 @@ import kotlin.random.Random
 /**
  * La mascota (arañita o ajolote, ver PERSONAJES): la cara y los accesorios se comparten, el cuerpo cambia.
  * El ajolote, dibujado con figuras (mismo diseño que mascota/qml/Ajolote.qml, en unidades de 1/120 del ancho).
- * animo: normal, feliz, festeja, sorpresa, enamorado, dormido, cansado, concentrado, sudando, musica, pensando, escucha, mareado, enojado
+ * animo: normal, feliz, comiendo, triste, festeja, sorpresa, enamorado, dormido, cansado, concentrado, sudando, musica, pensando, escucha, mareado, enojado
  * accesorio: "", audifonos, cafe, taco, chela, calavera, sombrero, gorro, banda
  */
 @Composable
@@ -56,6 +56,7 @@ fun Mascota(
     mece: () -> Float = { 0f },
     cae: () -> Float = { 0f },
     cuelga: Boolean = true,
+    anilla: Boolean = cuelga,
 ) {
     val primario = MaterialTheme.colorScheme.primary
     val rapido = animo == "musica"
@@ -65,12 +66,12 @@ fun Mascota(
     val reloj = remember { mutableFloatStateOf(0f) }
     val quieto = !animado && animo in listOf("normal", "concentrado", "feliz")
     LaunchedEffect(quieto, animo) {
-        if (!quieto) dueno.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { val ms = if (rapido || animo == "festeja") 33L else 50L; delay(ms); reloj.floatValue = (reloj.floatValue + ms / 1000f) % 3600f } }
+        if (!quieto) dueno.repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { val ms = if (rapido || animo == "festeja" || animo == "comiendo") 33L else 50L; delay(ms); reloj.floatValue = (reloj.floatValue + ms / 1000f) % 3600f } }
     }
     fun onda(seg: Float) = -kotlin.math.cos(Math.PI.toFloat() * reloj.floatValue / seg)
     var parpadea by remember { mutableStateOf(false) }
     LaunchedEffect(animo) {
-        while (animo in listOf("normal", "musica", "escucha", "sudando", "pensando", "sorpresa")) {
+        while (animo in listOf("normal", "musica", "escucha", "sudando", "pensando", "sorpresa", "triste")) {
             delay(2600L + Random.nextLong(3200)); parpadea = true; delay(130); parpadea = false
         }
     }
@@ -78,10 +79,10 @@ fun Mascota(
 
     Canvas(modifier) {
         val respira = if (animado) (onda(if (rapido) 0.3f else 1.7f) + 1) / 2 else 0f
-        val ondea = if (animado) onda(if (animo == "festeja" || rapido) 0.26f else 1.3f) else 0f
+        val ondea = if (animado) onda(if (animo == "festeja" || animo == "comiendo" || rapido) 0.26f else 1.3f) else 0f
         val fase = (reloj.floatValue / 1.8f) % 1f
         val u = size.width / 120f
-        dibujar(u, animo, accesorio, mirada, colores, ojos, contorno, respira, ondea, parpadea, primario, personaje == "arana", mece(), cae(), cuelga)
+        dibujar(u, animo, accesorio, mirada, colores, ojos, contorno, respira, ondea, parpadea, primario, personaje == "arana", mece(), cae(), cuelga, anilla)
         // detalles que flotan (zzz, notas, corazones, destellos, «…»)
         val n = mapOf("dormido" to 3, "musica" to 2, "enamorado" to 3, "festeja" to 5, "pensando" to 3)[animo] ?: 0
         val sim = mapOf("dormido" to "z", "musica" to "♪", "enamorado" to "♥", "festeja" to "✦", "pensando" to "•")[animo] ?: ""
@@ -113,7 +114,7 @@ private fun DrawScope.capsula(x: Float, y: Float, w: Float, h: Float, color: Col
 
 private fun DrawScope.dibujar(
     u: Float, animo: String, accesorio: String, mirada: Offset, col: Axo.Colores, ojos: String, contorno: Boolean,
-    respira: Float, ondea: Float, parpadea: Boolean, primario: Color, arana: Boolean, mece: Float, cae: Float, cuelga: Boolean,
+    respira: Float, ondea: Float, parpadea: Boolean, primario: Color, arana: Boolean, mece: Float, cae: Float, cuelga: Boolean, anilla: Boolean,
 ) {
     val cuerpo = col.cuerpo; val branquias = col.branquias; val oj = col.ojos
     val linea = if (contorno) oj.copy(alpha = 0.28f) else null
@@ -125,7 +126,7 @@ private fun DrawScope.dibujar(
         scale(1 - (if (musica) 0.015f else 0.006f) * respira, 1 + (if (musica) 0.03f else 0.012f) * respira, Offset(60 * u, 104 * u))
     }) {
         // Anilla de la que cuelga
-        if (cuelga) drawCircle(branquias.oscuro(1.2f), 5.5f * u - 1.2f * u, Offset(60 * u, 5.5f * u), style = Stroke(2.4f * u))
+        if (anilla) drawCircle(branquias.oscuro(1.2f), 5.5f * u - 1.2f * u, Offset(60 * u, 5.5f * u), style = Stroke(2.4f * u))
         val sostiene = accesorio in listOf("cafe", "taco", "chela")
         if (arana) cuerpoArana(u, animo, col, linea, ondea, mece, sostiene, cae) else cuerpoAjolote(u, animo, col, linea, ondea, mece, sostiene, cae, cuelga)
         if (arana) {
@@ -149,7 +150,7 @@ private fun DrawScope.dibujar(
         val alfaMej = if (animo in listOf("enamorado", "feliz", "festeja")) 0.95f else 0.6f
         for (cx in if (arana) listOf(23f, 84f) else listOf(20f, 87f)) drawRoundRect(col.mejillas.copy(alpha = alfaMej), Offset(cx * u, 54 * u), Size(13 * u, 7.5f * u), CornerRadius(3.75f * u))
         // Ojos
-        val forma = if (parpadea) "cerrado" else mapOf("feliz" to "arco", "festeja" to "arco", "dormido" to "cerrado", "cansado" to "medio",
+        val forma = if (parpadea) "cerrado" else mapOf("feliz" to "arco", "festeja" to "arco", "comiendo" to "arco", "dormido" to "cerrado", "cansado" to "medio",
             "enamorado" to "corazon", "mareado" to "flecha", "concentrado" to "medio", "enojado" to "enojado", "sorpresa" to "grande")[animo] ?: "abierto"
         val mx = if (animo == "pensando") 0.6f else mirada.x; val my = if (animo == "pensando") -0.8f else mirada.y
         for (der in listOf(false, true)) {
@@ -198,7 +199,7 @@ private fun DrawScope.dibujar(
         val bx = 60 * u; val by = 58 * u
         val boca = mapOf("sorpresa" to "o", "festeja" to "abierta", "feliz" to "abierta", "enamorado" to "sonrisa", "dormido" to "chica",
             "cansado" to "plana", "concentrado" to "plana", "sudando" to "ondulada", "mareado" to "ondulada", "enojado" to "triste",
-            "escucha" to "o", "pensando" to "chica")[animo] ?: "sonrisa"
+            "escucha" to "o", "pensando" to "chica", "triste" to "triste", "comiendo" to (if (ondea > 0) "abierta" else "chica"))[animo] ?: "sonrisa"
         when (boca) {
             "abierta" -> {
                 val p = Path().apply {

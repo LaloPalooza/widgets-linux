@@ -128,6 +128,6 @@ PanelWindow {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
-        onClicked: { win.susto = true; asustar.restart() }
+        onClicked: { if (!win.susto) MascotaState.vivir("rasgo", "chismoso"); win.susto = true; asustar.restart() }
     }
 }

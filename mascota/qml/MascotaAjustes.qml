@@ -292,6 +292,32 @@ ColumnLayout {
     Interruptor { texto: "Festividades y antojos (café de olla, taco, chela del viernes, Día de Muertos…)"; clave: "festividades" }
     Interruptor { texto: "Dormir de 1 a 6 de la mañana"; clave: "dormir" }
 
+    Titulo { text: "La misma en el celular" }
+    RowLayout {
+        Layout.fillWidth: true
+        StyledText { Layout.fillWidth: true; text: "Compartir su vida con la Capa de Lalo (misma wifi)"; wrapMode: Text.Wrap; color: Appearance.colors.colOnLayer0 }
+        StyledSwitch {
+            checked: root.a.sincronizar === true
+            onClicked: { root.st.ajustar("sincronizar", checked); checked = Qt.binding(() => root.a.sincronizar === true) }
+        }
+    }
+    StyledText {
+        visible: root.a.sincronizar === true && root.st.codigoEnlace !== ""
+        text: root.st.codigoEnlace.slice(0, 5) + "-" + root.st.codigoEnlace.slice(5)
+        font.pixelSize: 22; font.weight: Font.Bold; font.letterSpacing: 2
+        color: Appearance.m3colors.m3primary
+    }
+    StyledText {
+        visible: root.a.sincronizar === true
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        font.pixelSize: Appearance.font.pixelSize.smaller
+        color: Appearance.colors.colSubtext
+        text: (root.st.puertoOcupado ? "El puerto 1763 está ocupado por otro programa; sigo intentando." : root.st.codigoEnlace === "" ? "Preparando el código…"
+              : "Escribe este código en el celular: panel de la mascota → Estilo → «La misma en la laptop».")
+              + (root.st.ultimoEnlace ? "\nÚltima vez: " + root.st.hora(root.st.ultimoEnlace) : "")
+    }
+
     Titulo { text: "Carpeta que ordena" }
     ToolbarTextField {
         id: carpeta

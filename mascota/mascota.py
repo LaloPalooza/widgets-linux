@@ -10,6 +10,7 @@ Uso:
   mascota.py habito-nuevo NOMBRE META [HH:MM] | habito-sumar ID [+1|-1] | habito-borrar ID
   mascota.py habito-avisar ID               recordatorio del hábito (notificación)
   mascota.py foco MINUTOS [ETIQUETA] | foco-pausa | foco-seguir | foco-cortar | foco-fin
+  mascota.py vida …                         cuidados, casita, juegos, voz y enlace con el celular (ver mascota_vida.py)
   mascota.py orden-ver [CARPETA] | orden-hacer [CARPETA] [NOMBRE] | orden-deshacer
 Nunca borra archivos: ordenar solo mueve, y deshacer los regresa.
 """
@@ -24,6 +25,8 @@ import time
 import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
+
+import mascota_vida
 
 DATOS_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "lalo-widgets/mascota"
 DATOS = DATOS_DIR / "datos.json"
@@ -344,6 +347,7 @@ def foco_nuevo(minutos, etiqueta):
 def foco(cmd, args):
     d = leer()
     f = d.get("foco")
+    r = {"ok": True}
     if cmd == "foco":
         minutos = int(args[0]) if args else 25
         d["foco"] = foco_nuevo(minutos, " ".join(args[1:]))
@@ -362,8 +366,10 @@ def foco(cmd, args):
             d["focos"][hoy()] = d["focos"].get(hoy(), 0) + f["minutos"]
         avisar("Se acabó el descanso" if descanso else "¡Foco terminado!",
                "A darle otra vez." if descanso else f"{f['minutos']} minutos{(' de ' + f['etiqueta']) if f.get('etiqueta') else ''}. Toca descanso de 5.")
+        if not descanso:
+            r["premio"] = mascota_vida.premiar("foco", f"f{f['inicio']}", f["minutos"])
     guardar(d)
-    salida({"ok": True})
+    salida(r)
 
 
 # ---------- recordatorios y pendientes ----------
@@ -381,7 +387,8 @@ def hecho(ident):
     d["pendientes"] = [x for x in d["pendientes"]
                        if not x.get("hecho") or time.time() - (x.get("cuando_hecho") or time.time()) < 86400]
     guardar(d)
-    salida({"ok": bool(p)})
+    premio = mascota_vida.premiar("pendiente", f"{ident}-{p['creado']}" if p.get("creado") else ident) if p and p["hecho"] else []
+    salida({"ok": bool(p), "premio": premio})
 
 
 def borrar(ident):
@@ -455,6 +462,8 @@ def habito(cmd, args):
     for h in d["habitos"]:
         recalcular_racha(h)
     guardar(d)
+    if r.get("cumplido"):
+        r["premio"] = mascota_vida.premiar("habito", f"{args[0]}-{hoy()}")
     salida(r)
 
 
@@ -604,7 +613,9 @@ def main(argv):
         print(__doc__)
         return 1
     cmd, args = argv[0], argv[1:]
-    if cmd == "decir":
+    if cmd == "vida":
+        mascota_vida.main(argv[1:])
+    elif cmd == "decir":
         decir(" ".join(args))
     elif cmd == "entender":
         salida(entender(" ".join(args)))

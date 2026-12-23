@@ -111,7 +111,7 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     }
     // Brisa: de vez en cuando se mece sola
     LaunchedEffect(Ajustes.columpio) {
-        while (Ajustes.columpio) { delay(6000L + Random.nextLong(9000)); if (arrastrando || bajada.value < 1f) continue
+        while (Ajustes.columpio) { delay((6000L + Random.nextLong(9000)) / if (Cuidados.personalidad == "jugueton") 2 else 1); if (arrastrando || bajada.value < 1f) continue
             // la arañita a veces trepa por su hilo y vuelve a bajar
             if (Ajustes.mascota == "arana" && Random.nextFloat() < 0.4f && Axo.animo == "normal") { trepa.animateTo(0.35f, tween(900)); delay(500); trepa.animateTo(1f, tween(260)) }
             else f.viento = (if (Random.nextBoolean()) 1 else -1) * (140f + Random.nextFloat() * 260f) }
@@ -137,8 +137,8 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
         toques = (toques + ahora).filter { ahora - it < 1500 }
         if (animo == "dormido") Axo.sentir("sorpresa", 2500)
         when {
-            toques.size >= 5 -> { Axo.sentir("enojado", 3000); Axo.decirGlobo("¡Ya, ya!", 2500); toques = emptyList() }
-            ahora - ultimoToque < 320 -> { Axo.sentir("enamorado", 3000); f.vy = -300f; f.vGiro += 4f }
+            toques.size >= 5 -> { Axo.sentir("enojado", 3000); Axo.decirGlobo("¡Ya, ya!", 2500); Cuidados.rasgo("grunon"); toques = emptyList() }
+            ahora - ultimoToque < 320 -> { Axo.sentir("enamorado", 3000); Cuidados.acariciar(); f.vy = -300f; f.vGiro += 4f }
             else -> alcance.launch { delay(330); if (System.currentTimeMillis() - ultimoToque >= 320 && toques.size < 5) alAbrir() }
         }
         ultimoToque = ahora

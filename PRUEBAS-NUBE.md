@@ -880,3 +880,20 @@ con la mascota afuera, y si alguna app (bancos) se queja de algo encima.
 y no quedaba para la app; y un intento fallido no se repetía. Ahora el pedido de fuera es aparte e insiste; «No molestar» ya no la detiene de fábrica (posible
 causa de que tampoco saliera sola: el Honor estaba en silencio; sin confirmar). Repetido en el emulador el recorrido botón → inicio → otra app con «No molestar»
 activo: sale; y sola con «Mucho» sobre la calculadora. **Sin probar**: el Honor; el texto debajo del botón (no se alcanzó a ver en pantalla).
+
+## Casa de la mascota: cuidados, comida, juegos y la misma en celular y laptop (23 dic 2026)
+**Lógica.** `mascota/prueba.py` (13 casos, mezcla, servidor de enlace por UDP y TCP, código equivocado, premios) y `VidaTest.kt` con los mismos casos: Python y Kotlin
+dan lo mismo. Instalador: 864 combinaciones.
+
+**Linux (contenedor con sway).** Ejecutado con el mouse: arrastrar y tocar comida, «ya no me cabe», ojo y panza, baño completo, apagar la luz, poner adornos, los dos
+juegos (premio, récord y pantalla final en Atrapar), casa del ajolote y de la arañita, código en Estilo. «Repíteme» con un tono de 300 Hz como voz: lo devuelve en 465 Hz.
+
+**Android 0.10 (emulador Android 9).** Arrastrar comida, tocarla, luz, baño completo, adornos (lista), los dos juegos, permiso del micrófono y «Te escucho».
+
+**Enlace.** Emulador ↔ contenedor con el código real: la pirámide puesta en Linux apareció en el celular y las conchas se sumaron (2 + 1 = 3 en los dos).
+
+- Corregido: el campo del código se comía letras con el teclado de Android; el baño contaba pocas burbujas con movimientos rápidos; si el puerto está ocupado, Linux
+  reintenta y lo dice; la mascota se salía del cuadro en el columpio; pista ilegible sobre la telaraña.
+- **Sin probar**: el Honor y la laptop; que el celular encuentre solo a la laptop en una wifi real (en el emulador hubo que escribir la IP); «Repíteme» en Android con voz
+  (sin audio en el emulador) y con un micrófono de verdad en Linux; la pantalla final de los juegos en Android; Hyprland; que cambie de personalidad con días de uso.
+- Evidencias: `pruebas-nube/casa/`.

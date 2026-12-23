@@ -31,7 +31,7 @@ Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmad
 | Sistema (`sistema/`) | Página a la izquierda de inicio: teléfono, CPU (velocidad por núcleo), GPU, RAM, batería, salida de audio, red, almacenamiento y apps usadas hoy. Cada tarjeta se ancla a inicio con su tachuela | `Sistema.kt`, `PaginaSistema.kt` |
 | Fondos (`fondos-app/`, sencillo) | Buscar en Wallhaven y poner en inicio/bloqueo/ambos | `Fondo.kt` |
 
-Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si luego se sincronizan.
+Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), pero hoy solo se sincroniza `vida.json` (la casa), no los pendientes.
 `Entender.kt` es una traducción línea por línea de `entender()`; `EntenderTest` comprueba que da lo mismo que Python
 (`frases.txt` → `esperado.json`, que se regenera con el comando de abajo si cambia `mascota.py`).
 
@@ -42,6 +42,10 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si lueg
   guardadas y botones de inicio, ventanas, captura y bloquear. El botón de cada fila la pone junto a la app en la que estás y guarda
   la pareja. Arrástrala hacia arriba o abajo para moverla. No sale en el inicio, con el celular bloqueado ni acostado. Se apaga en
   Ajustes → «Dock de la derecha». Necesita el servicio de accesibilidad.
+- **Casa de la mascota** (`Casa.kt`, `Vida.kt`, `Eco.kt`; 0.10): igual que en Linux (ver `LEEME.md` §16): cuidados, comida arrastrable, baño, luz, tocarla por
+  partes, «Repíteme» (pide el micrófono la primera vez que se usa; no guarda nada), dos juegos, adornos y personalidad.
+- **La misma en la laptop** (`Enlace.kt`): Estilo → «La misma en la laptop», con el código que muestra Linux y los dos en la misma wifi. Se junta al volver al
+  inicio y poco después de cada cambio; no gasta batería en segundo plano. Si la red no deja encontrarla sola, sale un campo para escribir su IP.
 - **La mascota se asoma a chismosear** (`Asomo.kt`): a veces, en vez de colgar, asoma solo la cabeza por la orilla o detrás del dock,
   hasta tres veces seguidas, y vuelve a colgarse. Sobre otras apps sale una vez, por la izquierda o la derecha. Si la tocas se asusta y se esconde.
   Frecuencia en Estilo: Nunca, Poco (15-30 min), Normal (5-12, de fábrica) o Mucho (1-3); «Que se asome ahora» la manda una vez al inicio y otra

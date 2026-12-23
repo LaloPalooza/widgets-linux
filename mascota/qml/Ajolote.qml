@@ -8,6 +8,7 @@ import QtQuick.Shapes
 // La cara, los ánimos y los accesorios se comparten; el cuerpo está en CuerpoArana.qml y CuerpoAjolote.qml.
 // animo: normal, feliz, festeja, sorpresa, enamorado, dormido, cansado, concentrado, sudando, musica, pensando,
 //        escucha, mareado, enojado
+// también comiendo y triste
 // accesorio: "", audifonos, cafe, taco, chela, calavera, sombrero, gorro, banda
 Item {
     id: a
@@ -24,6 +25,7 @@ Item {
     property string ojos: "pixel"                // pixel, redondos, brillantes, kawaii
     property bool contorno: true
     property bool cuelga: true                   // con su anilla; asomada no la lleva
+    property bool anilla: cuelga
     property bool animado: true                  // branquias y respiración (apagado en modo optimizado)
     property color cuerpo: "#f7b6cf"
     property color branquias: "#e8608f"
@@ -39,7 +41,7 @@ Item {
     property bool parpadea: false
     Timer {
         interval: 2600 + Math.random() * 3200
-        running: a.visible && ["normal", "musica", "escucha", "sudando", "pensando", "sorpresa"].includes(a.animo)
+        running: a.visible && ["normal", "musica", "escucha", "sudando", "pensando", "sorpresa", "triste"].includes(a.animo)
         repeat: true
         onTriggered: { interval = 2600 + Math.random() * 3200; a.parpadea = true; cierre.restart() }
     }
@@ -57,8 +59,8 @@ Item {
     SequentialAnimation on ondea {
         running: a.animado && a.visible
         loops: Animation.Infinite
-        NumberAnimation { from: -1; to: 1; duration: a.animo === "festeja" || a.animo === "musica" ? 260 : 1300; easing.type: Easing.InOutSine }
-        NumberAnimation { from: 1; to: -1; duration: a.animo === "festeja" || a.animo === "musica" ? 260 : 1300; easing.type: Easing.InOutSine }
+        NumberAnimation { from: -1; to: 1; duration: ["festeja", "musica", "comiendo"].includes(a.animo) ? 260 : 1300; easing.type: Easing.InOutSine }
+        NumberAnimation { from: 1; to: -1; duration: ["festeja", "musica", "comiendo"].includes(a.animo) ? 260 : 1300; easing.type: Easing.InOutSine }
     }
 
     component Capsula: Rectangle {
@@ -83,7 +85,7 @@ Item {
 
         // Anilla de la que cuelga
         Rectangle {
-            visible: a.cuelga
+            visible: a.anilla
             x: 60 * a.u - width / 2; y: 0
             width: 11 * a.u; height: 11 * a.u; radius: width / 2
             color: "transparent"
@@ -175,7 +177,7 @@ Item {
                 Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                 readonly property string forma: a.parpadea ? "cerrado"
-                    : ({ feliz: "arco", festeja: "arco", dormido: "cerrado", cansado: "medio", enamorado: "corazon",
+                    : ({ feliz: "arco", comiendo: "arco", festeja: "arco", dormido: "cerrado", cansado: "medio", enamorado: "corazon",
                          mareado: "flecha", concentrado: "medio", enojado: "enojado", sorpresa: "grande" })[a.animo] ?? "abierto"
 
                 // ojo abierto (pixel / redondo / brillante)
@@ -283,7 +285,8 @@ Item {
             x: 60 * a.u; y: 58 * a.u
             readonly property string forma: ({ sorpresa: "o", festeja: "abierta", feliz: "abierta", enamorado: "sonrisa",
                                                dormido: "chica", cansado: "plana", concentrado: "plana", sudando: "ondulada",
-                                               mareado: "ondulada", enojado: "triste", escucha: "o", pensando: "chica" })[a.animo] ?? "sonrisa"
+                                               mareado: "ondulada", enojado: "triste", escucha: "o", pensando: "chica",
+                                               triste: "triste", comiendo: a.ondea > 0 ? "abierta" : "chica" })[a.animo] ?? "sonrisa"
             Shape {
                 visible: ["sonrisa", "plana", "ondulada", "triste", "chica"].includes(boca.forma)
                 preferredRendererType: Shape.CurveRenderer

@@ -32,6 +32,7 @@ object AxoDatos {
         app = ctx.applicationContext
         archivo = File(app.filesDir, "datos.json")
         datos = leer()
+        Cuidados.iniciar(app); Enlace.iniciar(app)
     }
 
     fun ahora() = System.currentTimeMillis() / 1000
@@ -138,11 +139,13 @@ object AxoDatos {
             val focos = if (f.etiqueta == "descanso") d.focos else d.focos + (hoy() to (d.focos[hoy()] ?: 0) + f.minutos)
             d.copy(foco = null, focos = focos)
         }
+        fin?.let { if (it.etiqueta != "descanso") Cuidados.premiar("foco", "f${it.inicio}", it.minutos) }
         return fin
     }
 
     // ---------- pendientes y recordatorios ----------
-    fun hecho(id: String) = cambiar { d ->
+    fun hecho(id: String) { datos.pendientes.find { it.id == id && !it.hecho }?.let { Cuidados.premiar("pendiente", "$id-${it.creado}") }; marcar(id) }
+    private fun marcar(id: String) = cambiar { d ->
         val ps = d.pendientes.map { if (it.id == id) it.copy(hecho = !it.hecho, cuandoHecho = if (!it.hecho) ahora() else null) else it }
             .filter { !it.hecho || ahora() - (it.cuandoHecho ?: ahora()) < 86400 }
         d.copy(pendientes = ps)
@@ -194,6 +197,7 @@ object AxoDatos {
                 n.copy(racha = r)
             })
         }
+        if (res.first) Cuidados.premiar("habito", "$id-${hoy()}")
         return res
     }
     fun marcarAvisado(id: String) = cambiar { d -> d.copy(habitos = d.habitos.map { if (it.id == id) it.copy(avisado = hoy()) else it }) }

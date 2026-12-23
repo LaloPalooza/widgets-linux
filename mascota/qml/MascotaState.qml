@@ -23,7 +23,7 @@ Singleton {
     // ---------- ajustes ----------
     readonly property var defecto: ({
         personaje: "arana", nombre: "Axo", nombreArana: "Teji", ojosArana: "kawaii", variedad: "tema", cuerpo: "#f7b6cf", branquias: "#e8608f", ojos: "brillantes", contorno: true,
-        tamano: 1.15, hilo: 70, tipoHilo: "cadena", abrirAlPasar: true, columpio: true, seguirMouse: true, chisme: "normal",
+        tamano: 1.15, hilo: 70, tipoHilo: "cadena", abrirAlPasar: true, columpio: true, seguirMouse: true, chisme: "normal", sincronizar: false,
         musica: true, sistema: true, avisos: true, festividades: true, dormir: true, carpeta: ""
     })
     property var guardados: ({})
@@ -148,6 +148,82 @@ Singleton {
         } else if (args[0] === "disparar" && r.texto) {
             decirGlobo("Te recuerdo: " + r.texto, 15000)
             sentir("sorpresa", 4000)
+        } else if (args[0] === "vida") alVivir(r, args)
+        if (args[0] !== "vida" && r.premio?.length) { decirGlobo("Ganaste: " + r.premio.join(" y "), 4500); archivoVida.reload() }
+        if (r.nuevos?.length) { nuevoAdorno.cual = r.nuevos[0]; nuevoAdorno.restart() }
+    }
+
+    // ---------- vida: hambre, energía, cariño, despensa, casa y personalidad (vida.json, lo escribe mascota_vida.py) ----------
+    property var vida: ({})
+    property var catalogo: ({ comidas: [], adornos: [], chile: [] })
+    readonly property var despensa: vida.resumen?.despensa ?? ({})
+    readonly property var desbloqueados: vida.resumen?.desbloqueados ?? ["alga"]
+    readonly property string personalidad: vida.resumen?.personalidad ?? "tranquilo"
+    readonly property string textoPersonalidad: ({ dormilon: "Dormilón", chismoso: "Chismoso", jugueton: "Juguetón", grunon: "Gruñón" })[personalidad] ?? "Tranquilo"
+    FileView {
+        id: archivoVida
+        path: root.datosDir + "/vida.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.vida = JSON.parse(text()) } catch (e) {} }
+    }
+    FileView {
+        path: root.base + "/lalo-widgets/mascota-catalogo.json"
+        onLoaded: { try { root.catalogo = JSON.parse(text()) } catch (e) {} }
+    }
+    function nivel(k) {                  // igual que nivel() en mascota_vida.py
+        const b = vida.barras?.[k]
+        if (!b) return k === "carino" ? 60 : 70
+        if (!b.t) return b.v
+        const ritmo = k === "energia" && vida.luz?.v === false ? 25 : -({ comida: 1.5, energia: 1.2, carino: 1 })[k]
+        return Math.max(10, Math.min(100, b.v + ritmo * Math.max(0, ahora - b.t) / 3600))
+    }
+    readonly property bool dormida: vida.luz?.v === false && nivel("energia") < 100
+    readonly property string falta: ["comida", "energia", "carino"].filter(k => nivel(k) < 25).sort((x, y) => nivel(x) - nivel(y))[0] ?? ""
+    function llevas(k) { return (k === "atrapar" || k === "columpio" ? vida.record?.[k] : vida.resumen?.cuentas?.[k]) ?? 0 }
+    function adorno(lugar) { const id = vida.casa ? vida.casa[lugar]?.id : lugar === "izq" ? "alga" : ""; return catalogo.adornos.find(x => x.id === id)?.capas ?? [] }
+    function vivir(...args) { ejecutar(["vida", ...args.map(String)]) }
+    property real ultimaCaricia: 0
+    function acariciar() { if (Date.now() - ultimaCaricia > 5000) { ultimaCaricia = Date.now(); vivir("caricia") } }
+    Timer { id: nuevoAdorno; property string cual; interval: 3000; onTriggered: root.decirGlobo("¡Adorno nuevo para su casa: " + cual + "!", 6000) }
+    function alVivir(r, args) {
+        archivoVida.reload()
+        if (args[1] === "dar" && r.texto) { sentir(r.animo, 2400); decirGlobo(r.texto, 3000) }
+        else if (args[1] === "dia" && r.premio?.length) decirGlobo("Regalo de hoy: " + r.premio.join(" y "), 5000)
+        else if (args[1] === "luz" && args[2] === "off" && nivel("energia") >= 100) decirGlobo("¡Pero si no tengo sueño!", 3000)
+    }
+    Component.onCompleted: vivir("dia")
+    readonly property string fecha: Qt.formatDate(reloj, "yyyy-MM-dd")
+    onFechaChanged: vivir("dia")
+
+    // Repite lo que dices con su voz. El micrófono se abre solo con el botón y nada se guarda.
+    property string eco: ""
+    function repetir() { if (loro.running) { loro.running = false; eco = "" } else { loro.running = true; vivir("rasgo", "chismoso") } }
+    Process {
+        id: loro
+        command: ["python3", root.script, "vida", "eco"]
+        stdout: SplitParser {
+            onRead: l => {
+                let e = ""
+                try { e = JSON.parse(l).eco } catch (x) { return }
+                root.eco = e === "oyendo" || e === "hablando" ? e : ""
+                if (e === "silencio") root.decirGlobo("No te oí…", 2500)
+                else if (e === "sinmicro") root.decirGlobo("No pude usar el micrófono", 3000)
+            }
+        }
+        onExited: root.eco = ""
+    }
+    // La misma mascota en el celular: atiende a la Capa en la wifi, solo si se activa en Estilo
+    property string codigoEnlace: ""
+    property bool puertoOcupado: false
+    property real ultimoEnlace: 0
+    Process {
+        id: enlace
+        command: ["python3", root.script, "vida", "servir"]
+        running: root.ajustes.sincronizar === true
+        stdout: SplitParser {
+            onRead: l => { try { const m = JSON.parse(l); if (m.codigo) { root.codigoEnlace = m.codigo; root.puertoOcupado = false } if (m.ocupado) root.puertoOcupado = true; if (m.enlace) { root.ultimoEnlace = m.enlace; archivoVida.reload() } } catch (e) {} }
         }
     }
 
@@ -226,16 +302,18 @@ Singleton {
     property date reloj: new Date()
     Timer { interval: 60000; running: true; repeat: true; onTriggered: root.reloj = new Date() }
     readonly property int horaDia: reloj.getHours()
-    readonly property bool deNoche: ajustes.dormir && (horaDia >= 1 && horaDia < 6)
+    readonly property bool deNoche: ajustes.dormir && (personalidad === "dormilon" ? horaDia < 8 || horaDia === 23 : horaDia >= 1 && horaDia < 6)
     readonly property bool bateriaBaja: ajustes.sistema && Battery.available && Battery.isLowAndNotCharging
     readonly property bool caliente: ajustes.sistema && temperatura >= 88
 
     readonly property string animo: pasajero !== "" ? pasajero
         : foco && !foco.pausado && !descanso ? "concentrado"
+        : dormida ? "dormido"
         : caliente ? "sudando"
         : bateriaBaja ? "cansado"
         : deNoche ? "dormido"
         : musicaSonando ? "musica"
+        : falta !== "" ? "triste"
         : "normal"
 
     // Festividades y antojos (México)
@@ -255,9 +333,11 @@ Singleton {
     readonly property string leyenda: ({
         concentrado: "Foco" + (foco?.etiqueta ? ": " + foco.etiqueta : ""), sudando: "¡Qué calor! " + Math.round(temperatura) + " °C",
         cansado: "Batería baja…", dormido: "Zzz…", musica: "¡Buena rola!", festeja: "¡Bien!", sorpresa: "¡Ey!",
-        enamorado: "♥", pensando: "A ver…", escucha: "Te escucho", mareado: "Todo da vueltas…", enojado: "¡Oye!"
+        enamorado: "♥", pensando: "A ver…", escucha: "Te escucho", mareado: "Todo da vueltas…", enojado: "¡Oye!", comiendo: "¡Ñam, ñam!",
+        triste: ({ comida: "Tengo hambrita…", energia: "Me falta dormir…" })[falta] ?? "¿Un cariñito?"
     })[animo] ?? ({ cafe: "Un cafecito de olla", taco: "Hora del taco", chela: "Viernes de chelas", calavera: "Día de Muertos",
-                     sombrero: "¡Viva México!", gorro: "¡Felices fiestas!" })[accesorio] ?? "Todo listo"
+                     sombrero: "¡Viva México!", gorro: "¡Felices fiestas!" })[accesorio]
+        ?? ({ dormilon: "Cinco minutitos más…", chismoso: "¿Ya supiste?", jugueton: "¿Jugamos?", grunon: "Hmm…" })[personalidad] ?? "Todo listo"
 
     // Reacciona a las notificaciones (incluye las del celular de PozolPhone)
     Connections {

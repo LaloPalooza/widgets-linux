@@ -85,6 +85,9 @@ object Ajustes {
     var dormir by Sw("axo.dormir", true)
     /** Cada cuánto se asoma a chismosear: nunca, poco, normal, mucho. */
     var chisme by Txt("mascota.chisme", "normal")
+    /** Código que muestra la laptop para tener la misma mascota en los dos (Enlace); vacío = sin enlazar. */
+    var codigoEnlace by Txt("mascota.codigo", "")
+    var ipEnlace by Txt("mascota.ip", "")
     var chismeFuera by Sw("mascota.chismeFuera", true)
     var chismeRespeta by Sw("mascota.chismeRespeta", false)
     var mostrarAxo by Sw("axo.mostrar", true)

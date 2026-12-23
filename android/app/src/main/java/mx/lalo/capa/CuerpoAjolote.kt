@@ -57,7 +57,7 @@ fun DrawScope.cuerpoAjolote(u: Float, animo: String, col: Axo.Colores, linea: Co
     if (entero) patita(u, Offset(42f, 84f), if (fiesta) 218f + ondea * 14 else 152f + ondea * 3 + mece * 12 + cae * 22, 11f, col.cuerpo, linea)
     if (entero) patita(u, Offset(78f, 84f), if (fiesta) -38f - ondea * 14 else if (sostiene) -12f else 28f - ondea * 3 + mece * 12 - cae * 22, 11f, col.cuerpo, linea)
     // Tres branquias por lado, hacia arriba y hacia afuera
-    val sube = if (animo == "sorpresa" || fiesta) -6f else if (animo == "cansado" || animo == "dormido") 9f else 0f
+    val sube = if (animo == "sorpresa" || fiesta) -6f else if (animo == "cansado" || animo == "dormido" || animo == "triste") 9f else 0f
     val aire = sube - cae * 11      // al caer se levantan; al frenar se doblan hacia abajo
     for (lado in listOf(-1f, 1f)) for (n in 2 downTo 0) {
         val v = ondea * (2.2f + n) * (if (n == 1) -1 else 1)
