@@ -183,6 +183,32 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
         foto(n, 2)
         pide(op="atajo", nombre=at)
         time.sleep(0.5)
+    # panel de Ajustes con el ratón: atajos y tipo de ventanas; no debe cerrarse al pulsar dentro
+    def raton(x, y, clic=True, rueda=0):
+        u32.SetCursorPos(x, y)
+        time.sleep(0.6)
+        for _ in range(rueda):
+            u32.mouse_event(0x800, 0, 0, -120 & 0xFFFFFFFF, 0)
+            time.sleep(0.05)
+        if clic:
+            u32.mouse_event(2, 0, 0, 0, 0)
+            time.sleep(0.12)
+            u32.mouse_event(4, 0, 0, 0, 0)
+            time.sleep(1.5)
+    raton(1840, 20)
+    raton(1700, 900, clic=False, rueda=25)
+    time.sleep(1)
+    raton(1770, 752)
+    raton(1715, 687)
+    foto("22-ajustes", 1)
+    d = CASA / "config/lalo-widgets"
+    v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
+    di(v == ["linux", "mosaico"], "botones de atajos y ventanas", v)
+    raton(1600, 752)
+    raton(1605, 687)
+    v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
+    di(v[0] == "windows" and v[1] in ("normales", "clasicas"), "y regresan sin cerrarse el panel", v)
+    raton(1000, 700)
     pide(op="orden", cmd=["qs", "-p", str(INTERFAZ / "qs/settings.qml")])
     foto("16-ajustes-end4", 4)
     (CASA / "config/lalo-widgets/fondo-animado.json").write_text('{"tipo":"shader","ruta":"aurora","titulo":"Aurora"}')
