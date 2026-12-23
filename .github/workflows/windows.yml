@@ -1,0 +1,26 @@
+name: Windows
+on:
+  push:
+    branches: [lalo/ligera]
+    paths: ['windows/**', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows
+  cancel-in-progress: true
+jobs:
+  probar:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Probar
+        shell: pwsh
+        run: |
+          pip install --quiet PySide6==6.12.1 psutil
+          python windows/pruebas/equipo.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: salida, path: salida, if-no-files-found: ignore }
