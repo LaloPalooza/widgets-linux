@@ -897,3 +897,13 @@ juegos (premio, récord y pantalla final en Atrapar), casa del ajolote y de la a
 - **Sin probar**: el Honor y la laptop; que el celular encuentre solo a la laptop en una wifi real (en el emulador hubo que escribir la IP); «Repíteme» en Android con voz
   (sin audio en el emulador) y con un micrófono de verdad en Linux; Hyprland; que cambie de personalidad con días de uso.
 - Evidencias: `pruebas-nube/casa/`.
+
+## Versión de Windows (23 dic 2026)
+**Windows Server 2025 (máquina de GitHub Actions), 20 de 20.** Instalar con PowerShell 5 sin administrador, abrir, barra de Windows oculta y área de trabajo
+reservada, ventanas normales/mosaico/columnas, atajos (Win+→, Win+D), los botones de Ajustes pulsados con el ratón, paneles de end-4 y de la colección, Fondos
+(MotionBGs), shader detrás de los iconos, Música (búsqueda real y audio de YouTube abierto, con letra), sistema, tareas, terminal; cerrar y desinstalar deja la
+barra, el fondo y el tema como estaban.
+- Corregido en el camino: bloqueo al abrir Ajustes, vidrio sin fondo, CPU/RAM en 100 %, fondo animado que tapaba los iconos.
+- **Sin probar**: los equipos de Lalo; Windows 10 y 11 de escritorio; sonido real y volumen, reproductores de otras apps, Bluetooth, brillo, batería, ecualizador,
+  varias pantallas, escala distinta de 100 %, cuenta de Spotify, gasto de CPU y batería, antivirus/SmartScreen.
+- Evidencias: `pruebas-nube/windows/`.
