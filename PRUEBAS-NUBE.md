@@ -865,3 +865,13 @@ desde ahí, «dividir» (calculadora arriba, WebView abajo) con la pareja guarda
 **Linux (contenedor con sway).** Lengua «Ventanas» del dock: lista de tres terminales, cambiar con clic, reordenarse por uso y cerrar con
 la cruz. **Sin probar**: Hyprland y la laptop, clic de en medio y «Ver todas» (la vista general de end-4 necesita Hyprland).
 - Evidencias: `pruebas-nube/multitarea/`.
+
+## La mascota se asoma a chismosear (23 dic 2026)
+**Android 0.8 (emulador Android 9).** Ejecutado con el ajolote: en el inicio (detrás del dock y por la izquierda, luego vuelve a colgarse), sola sobre
+Ajustes de Android en «Normal» y «Mucho», botón «Que se asome ahora», y tocarla (desaparece). **Sin probar**: el Honor, «No molestar», girar o bloquear
+con la mascota afuera, y si alguna app (bancos) se queja de algo encima.
+
+**Linux (contenedor con sway).** Ajolote por las tres orillas, encima de una terminal; arañita por abajo; clic (sorpresa y se esconde); la frecuencia se guarda.
+- Corregido: de lado se le veía la cola y una manita le tapaba un ojo.
+- **Sin probar**: Hyprland y la laptop; que se quite con pantalla completa; la espera automática (se llamó por IPC).
+- Evidencias: `pruebas-nube/chismosa/`.

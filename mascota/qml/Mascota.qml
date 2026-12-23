@@ -30,7 +30,7 @@ PanelWindow {
     onOpenChanged: {
         MascotaState.panelAbierto = open
         if (!open) { fijo = false; bajar.restart() }
-        else { trepar.stop(); subir.restart(); panelTocado = false; gracia.restart() }
+        else { dejarChisme(); trepar.stop(); subir.restart(); panelTocado = false; gracia.restart() }
     }
 
     readonly property bool covered: GlobalStates.screenLocked
@@ -101,6 +101,38 @@ PanelWindow {
         Secciones.agregar({ id: "mascota", titulo: "Mascota (arañita o ajolote)", simbolo: "pets",
                             url: Qt.resolvedUrl("MascotaAjustes.qml"), orden: 28 })
     }
+
+    // ---------- a veces, en vez de colgar, se sube y se asoma por las orillas a chismosear ----------
+    readonly property bool puedeChismear: visible && !open && !arrastrando && !toque.containsMouse && MascotaState.globo === ""
+                                          && !["dormido", "concentrado"].includes(MascotaState.animo)
+    property int asomadas: 0
+    property string ultimoBorde: ""
+    function chismear() { if (asomadas > 0 || !puedeChismear) return; asomadas = 1 + Math.floor(Math.random() * 3); bajar.stop(); trepar.stop(); subir.restart(); otra.interval = 500; otra.restart() }
+    function asomarOtra() {
+        const b = ["izquierda", "derecha", "abajo"].filter(x => x !== ultimoBorde && !(x === "abajo" && Config.options.bar.bottom))
+        ultimoBorde = b[Math.floor(Math.random() * b.length)]
+        // lejos de la barra; a la derecha, arriba del dock; abajo, a los lados del centro
+        const r = Math.random()
+        asomo.asomar(ultimoBorde, ultimoBorde === "derecha" ? 0.1 + r * 0.1 : ultimoBorde === "izquierda" ? 0.15 + r * 0.55 : r < 0.5 ? 0.12 + r * 0.4 : 0.48 + r * 0.4)
+    }
+    function dejarChisme() { if (asomadas === 0) return; asomadas = 0; otra.stop(); asomo.quitar(); if (!open) bajar.restart() }
+    Timer { id: otra; onTriggered: win.asomarOtra() }
+    Timer {
+        readonly property var lapso: ({ poco: [15, 30], normal: [5, 12], mucho: [1, 3] })[win.a.chisme] ?? null      // minutos
+        function sortear() { if (lapso) interval = (lapso[0] + Math.random() * (lapso[1] - lapso[0])) * 60000 }
+        onLapsoChanged: sortear()
+        Component.onCompleted: sortear()
+        interval: 300000
+        running: lapso !== null
+        repeat: true
+        onTriggered: { sortear(); win.chismear() }
+    }
+    MascotaAsomo {
+        id: asomo
+        ancho: win.anchoAxo * 1.1
+        onTermino: { if (--win.asomadas > 0) { otra.interval = 500 + Math.random() * 1300; otra.restart() } else bajar.restart() }
+    }
+    onCoveredChanged: if (covered) dejarChisme()       // pantalla completa o bloqueada: no molesta
 
     // saltos al festejar
     SequentialAnimation {
@@ -372,5 +404,6 @@ PanelWindow {
         function toggle(): void { win.fijo = !win.open; win.open = !win.open }
         function abrir(): void { win.fijo = true; win.open = true }
         function cerrar(): void { win.open = false }
+        function asomar(): void { win.chismear() }
     }
 }

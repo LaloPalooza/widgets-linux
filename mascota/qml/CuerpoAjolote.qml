@@ -43,6 +43,7 @@ Item {
         property color tinta: c.a.cuerpo
         readonly property string brazo: "M0 0L" + largo + " 0"
         readonly property string dedos: "M" + largo + " 0l4.6 -4.2M" + largo + " 0l6.2 0M" + largo + " 0l4.6 4.2"
+        visible: c.a.cuelga
         x: px * c.u; y: py * c.u
         transformOrigin: Item.TopLeft
         Shape {
@@ -57,6 +58,7 @@ Item {
 
     // Cola larga con su aleta
     Item {
+        visible: c.a.cuelga           // asomada solo se ve la cabeza
         x: 60 * c.u; y: 90 * c.u
         rotation: c.a.ondea * 5 + c.a.mece * 17 - c.a.cae * 10
         transformOrigin: Item.TopLeft

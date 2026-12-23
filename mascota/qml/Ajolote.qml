@@ -23,6 +23,7 @@ Item {
     property point mirada: Qt.point(0, 0)        // -1..1 hacia dónde ve
     property string ojos: "pixel"                // pixel, redondos, brillantes, kawaii
     property bool contorno: true
+    property bool cuelga: true                   // con su anilla; asomada no la lleva
     property bool animado: true                  // branquias y respiración (apagado en modo optimizado)
     property color cuerpo: "#f7b6cf"
     property color branquias: "#e8608f"
@@ -82,6 +83,7 @@ Item {
 
         // Anilla de la que cuelga
         Rectangle {
+            visible: a.cuelga
             x: 60 * a.u - width / 2; y: 0
             width: 11 * a.u; height: 11 * a.u; radius: width / 2
             color: "transparent"

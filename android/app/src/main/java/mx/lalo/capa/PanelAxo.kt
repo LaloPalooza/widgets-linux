@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Home
@@ -412,6 +413,12 @@ fun EstiloAxo() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     Deslizador("Largo", Ajustes.hilo, 16f..140f, "${Ajustes.hilo.toInt()} dp") { Ajustes.hilo = it }
     Etiqueta("Comportamiento")
     Interruptor("Mostrar a ${Ajustes.nombre} en la isla", Ajustes.mostrarAxo) { Ajustes.mostrarAxo = it }
+    Etiqueta("Se asoma a chismosear")
+    Opciones(listOf("nunca" to "Nunca", "poco" to "Poco", "normal" to "Normal", "mucho" to "Mucho"), Ajustes.chisme) { Ajustes.chisme = it; Atajos.vivo?.orilla?.programarChisme() }
+    if (Ajustes.chisme != "nunca") {
+        Interruptor("También sobre otras apps", Ajustes.chismeFuera, if (Atajos.vivo == null) "Falta activar «Atajos» en Ajustes → Permisos" else "Solo la cabecita, unos segundos. No sale en foco, dormida, acostado el celular ni con «No molestar»") { Ajustes.chismeFuera = it }
+        Boton(if (Axo.pedido) "Ya va: vuelve al inicio o abre otra app" else "Que se asome ahora", Icons.Rounded.Visibility) { Axo.pedido = true }
+    }
     Interruptor("Se columpia solo", Ajustes.columpio) { Ajustes.columpio = it }
     Interruptor("Se mueve con la inclinación", Ajustes.inclinar, "Usa el sensor de movimiento, solo con el inicio a la vista") { Ajustes.inclinar = it }
     Interruptor("Mira hacia tu dedo", Ajustes.seguirDedo) { Ajustes.seguirDedo = it }

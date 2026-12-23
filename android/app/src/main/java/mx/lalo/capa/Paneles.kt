@@ -184,7 +184,7 @@ fun PanelFondos() {
 val COMPATIBILIDAD = listOf(
     Triple("Apariencia y Ajustes", "sí", "Colores del fondo (Material You) o rosa, misma transparencia, vidrio difuminado, modos normal/optimizado"),
     Triple("Menú de apps (Windows 11)", "sí", "Buscador, ancladas, todas de la A a la Z; mantener presionado para anclar"),
-    Triple("Mascota", "sí", "Arañita o ajolote, igual que en Linux; misma física (hilo elástico); la inclinación solo está en Android. Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
+    Triple("Mascota", "sí", "Arañita o ajolote, igual que en Linux; misma física (hilo elástico); la inclinación solo está en Android. Se asoma a chismosear, también sobre otras apps (con «Atajos» activo). Todo: foco, pendientes, recordatorios, rachas, orden de Descargas, estilo; dictado por voz"),
     Triple("Multimedia y letras", "sí", "Controla cualquier app de música; letra sincronizada de lrclib"),
     Triple("Sistema", "parcial", "Página a la izquierda de inicio: CPU, GPU, RAM, batería, salida, red, espacio y apps. Android no deja ver el uso de CPU ni los procesos internos"),
     Triple("Dock de la derecha", "sí", "Anillos y herramientas que eliges y ordenas. Solo se ve en el inicio, no encima de las apps"),

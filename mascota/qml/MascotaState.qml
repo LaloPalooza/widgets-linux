@@ -23,7 +23,7 @@ Singleton {
     // ---------- ajustes ----------
     readonly property var defecto: ({
         personaje: "arana", nombre: "Axo", nombreArana: "Teji", ojosArana: "kawaii", variedad: "tema", cuerpo: "#f7b6cf", branquias: "#e8608f", ojos: "brillantes", contorno: true,
-        tamano: 1.15, hilo: 70, tipoHilo: "cadena", abrirAlPasar: true, columpio: true, seguirMouse: true,
+        tamano: 1.15, hilo: 70, tipoHilo: "cadena", abrirAlPasar: true, columpio: true, seguirMouse: true, chisme: "normal",
         musica: true, sistema: true, avisos: true, festividades: true, dormir: true, carpeta: ""
     })
     property var guardados: ({})

@@ -281,6 +281,10 @@ ColumnLayout {
     Titulo { text: "Comportamiento" }
     Interruptor { texto: "Abrir su panel al pasar el mouse (si no, con clic)"; clave: "abrirAlPasar" }
     Interruptor { texto: "Columpiarse"; clave: "columpio" }
+    RowLayout {
+        StyledText { Layout.fillWidth: true; text: "Asomarse a chismosear"; color: Appearance.colors.colOnLayer1; font.pixelSize: Appearance.font.pixelSize.small }
+        Opciones { opciones: [["nunca", "Nunca"], ["poco", "Poco"], ["normal", "Normal"], ["mucho", "Mucho"]]; valor: root.a.chisme; onElegido: v => root.st.ajustar("chisme", v) }
+    }
     Interruptor { texto: "Seguir el mouse con la mirada"; clave: "seguirMouse" }
     Interruptor { texto: "Bailar con la música"; clave: "musica" }
     Interruptor { texto: "Sudar si la laptop se calienta y cansarse con poca batería"; clave: "sistema" }

@@ -83,6 +83,9 @@ object Ajustes {
     var avisos by Sw("axo.avisos", true)
     var festividades by Sw("axo.festividades", true)
     var dormir by Sw("axo.dormir", true)
+    /** Cada cuánto se asoma a chismosear: nunca, poco, normal, mucho. */
+    var chisme by Txt("mascota.chisme", "normal")
+    var chismeFuera by Sw("mascota.chismeFuera", true)
     var mostrarAxo by Sw("axo.mostrar", true)
 
     // ---------- dock de la derecha y multitarea ----------

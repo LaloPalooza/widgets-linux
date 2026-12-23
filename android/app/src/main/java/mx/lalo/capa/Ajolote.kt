@@ -55,6 +55,7 @@ fun Mascota(
     personaje: String = Ajustes.mascota,
     mece: () -> Float = { 0f },
     cae: () -> Float = { 0f },
+    cuelga: Boolean = true,
 ) {
     val primario = MaterialTheme.colorScheme.primary
     val rapido = animo == "musica"
@@ -80,7 +81,7 @@ fun Mascota(
         val ondea = if (animado) onda(if (animo == "festeja" || rapido) 0.26f else 1.3f) else 0f
         val fase = (reloj.floatValue / 1.8f) % 1f
         val u = size.width / 120f
-        dibujar(u, animo, accesorio, mirada, colores, ojos, contorno, respira, ondea, parpadea, primario, personaje == "arana", mece(), cae())
+        dibujar(u, animo, accesorio, mirada, colores, ojos, contorno, respira, ondea, parpadea, primario, personaje == "arana", mece(), cae(), cuelga)
         // detalles que flotan (zzz, notas, corazones, destellos, «…»)
         val n = mapOf("dormido" to 3, "musica" to 2, "enamorado" to 3, "festeja" to 5, "pensando" to 3)[animo] ?: 0
         val sim = mapOf("dormido" to "z", "musica" to "♪", "enamorado" to "♥", "festeja" to "✦", "pensando" to "•")[animo] ?: ""
@@ -112,7 +113,7 @@ private fun DrawScope.capsula(x: Float, y: Float, w: Float, h: Float, color: Col
 
 private fun DrawScope.dibujar(
     u: Float, animo: String, accesorio: String, mirada: Offset, col: Axo.Colores, ojos: String, contorno: Boolean,
-    respira: Float, ondea: Float, parpadea: Boolean, primario: Color, arana: Boolean, mece: Float, cae: Float,
+    respira: Float, ondea: Float, parpadea: Boolean, primario: Color, arana: Boolean, mece: Float, cae: Float, cuelga: Boolean,
 ) {
     val cuerpo = col.cuerpo; val branquias = col.branquias; val oj = col.ojos
     val linea = if (contorno) oj.copy(alpha = 0.28f) else null
@@ -124,9 +125,9 @@ private fun DrawScope.dibujar(
         scale(1 - (if (musica) 0.015f else 0.006f) * respira, 1 + (if (musica) 0.03f else 0.012f) * respira, Offset(60 * u, 104 * u))
     }) {
         // Anilla de la que cuelga
-        drawCircle(branquias.oscuro(1.2f), 5.5f * u - 1.2f * u, Offset(60 * u, 5.5f * u), style = Stroke(2.4f * u))
+        if (cuelga) drawCircle(branquias.oscuro(1.2f), 5.5f * u - 1.2f * u, Offset(60 * u, 5.5f * u), style = Stroke(2.4f * u))
         val sostiene = accesorio in listOf("cafe", "taco", "chela")
-        if (arana) cuerpoArana(u, animo, col, linea, ondea, mece, sostiene, cae) else cuerpoAjolote(u, animo, col, linea, ondea, mece, sostiene, cae)
+        if (arana) cuerpoArana(u, animo, col, linea, ondea, mece, sostiene, cae) else cuerpoAjolote(u, animo, col, linea, ondea, mece, sostiene, cae, cuelga)
         if (arana) {
         // Cabeza con degradado y brillo
         drawRoundRect(Brush.verticalGradient(listOf(cuerpo.claro(1.07f), cuerpo), 10 * u, 76 * u), Offset(18 * u, 10 * u),

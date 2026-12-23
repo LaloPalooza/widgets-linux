@@ -21,6 +21,11 @@ object Axo {
     var panelAbierto by mutableStateOf(false)
     /** Se sube (sin abrir su panel) mientras el menú de apps está encima. */
     var escondido by mutableStateOf(false)
+    /** De chismosa: se subió y anda asomándose por las orillas del inicio (asomo = por dónde, en este momento). */
+    var deChisme by mutableStateOf(false)
+    var asomo by mutableStateOf<Borde?>(null)
+    /** Se pidió desde Estilo: se asoma en cuanto se pueda, en el inicio o en la app que abras. */
+    var pedido by mutableStateOf(false)
     private val quitarPasajero = Runnable { pasajero = "" }
     private val quitarGlobo = Runnable { globo = "" }
 

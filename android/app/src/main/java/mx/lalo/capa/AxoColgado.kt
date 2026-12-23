@@ -89,8 +89,8 @@ fun AxoColgado(dedo: Offset?, alAbrir: () -> Unit) {
     var ultimoToque by remember { mutableLongStateOf(0L) }
 
     // Se deja caer al iniciar (rebota en su hilo) y se sube cuando su panel está abierto
-    LaunchedEffect(Axo.panelAbierto || Axo.escondido) {
-        if (Axo.panelAbierto || Axo.escondido) bajada.animateTo(0f, tween(240))
+    LaunchedEffect(Axo.panelAbierto || Axo.escondido || Axo.deChisme) {
+        if (Axo.panelAbierto || Axo.escondido || Axo.deChisme) bajada.animateTo(0f, tween(240))
         else { delay(150); f.soltarDesde(if (Random.nextBoolean()) 5f else -5f, 2f); f.vGiro = Random.nextFloat() * 3 - 1.5f; bajada.snapTo(1f) }
     }
     LaunchedEffect(Unit) {

@@ -42,6 +42,10 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), por si lueg
   guardadas y botones de inicio, ventanas, captura y bloquear. El botón de cada fila la pone junto a la app en la que estás y guarda
   la pareja. Arrástrala hacia arriba o abajo para moverla. No sale en el inicio, con el celular bloqueado ni acostado. Se apaga en
   Ajustes → «Dock de la derecha». Necesita el servicio de accesibilidad.
+- **La mascota se asoma a chismosear** (`Asomo.kt`): a veces, en vez de colgar, asoma solo la cabeza por la orilla o detrás del dock,
+  hasta tres veces seguidas, y vuelve a colgarse. Sobre otras apps sale una vez, por la izquierda o la derecha. Si la tocas se asusta y se esconde.
+  Frecuencia en Estilo: Nunca, Poco (15-30 min), Normal (5-12, de fábrica) o Mucho (1-3); «Que se asome ahora» para verla. No sale en
+  foco, dormida, con «No molestar», bloqueado ni acostado (video y juegos). Sobre otras apps necesita el servicio de accesibilidad.
 - **Recientes:** botón abajo a la derecha, o deslizar hacia arriba y sostener. Son tarjetas: a los lados cambias, hacia arriba quitas
   una, el candado la conserva al «Limpiar» (solo limpia la lista: no cierra las apps). Cada una tiene «dividir» (eliges la otra) e
   información; las parejas quedan guardadas arriba y se abren juntas con un toque. «Ventanas abiertas» llama a los de MagicOS.

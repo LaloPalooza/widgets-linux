@@ -430,6 +430,9 @@ Lalo pidió solo fondos animados o interactivos (nada de imágenes fijas), de to
   su panel gotea desde la barra (`comun/LiquidPopup.qml`) y el ajolote se sube a él. Doble clic: se enamora; muchos
   clics seguidos: se enoja; columpiarlo fuerte: se marea. Se oculta con ventanas a pantalla completa y con la pantalla
   bloqueada.
+- **Se asoma a chismosear** (`MascotaAsomo.qml`): a veces, en vez de colgar, se sube y asoma solo la cabeza por la izquierda, la derecha o abajo,
+  encima de las ventanas, de una a tres veces, y vuelve a colgarse. Con un clic se asusta. Estilo → «Asomarse a chismosear»: Nunca, Poco (15-30 min),
+  Normal (5-12) o Mucho (1-3). No sale en foco, dormida ni con ventanas a pantalla completa. Verla ya: `qs -c ii ipc call mascotapanel asomar`.
 - Pestañas: **Hoy** (foco rápido y resumen), **Foco** (25/40/50/90 min, descansos, pausa y cortar; el tiempo se ve bajo
   el ajolote), **Pendientes** (y recordatorios), **Rachas** (hábitos con meta diaria, hora de aviso, racha y semana),
   **Orden** (acomoda los archivos sueltos de Descargas en «Ordenado por Axo/tipo»; nunca borra, «Deshacer» los

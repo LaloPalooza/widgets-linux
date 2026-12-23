@@ -11,6 +11,8 @@ import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -50,7 +52,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import kotlinx.coroutines.delay
+import kotlin.random.Random
 
 /**
  * Multitarea desde cualquier app: una pestaña delgada en la orilla derecha; al jalarla o tocarla sale el panel con tus apps
@@ -75,18 +77,41 @@ class Orilla(private val s: AccessibilityService) : SavedStateRegistryOwner {
         override fun onReceive(c: Context, i: Intent) { despierto = i.action != Intent.ACTION_SCREEN_OFF; if (!despierto) cerrar(); acomodar() }
     }
 
+    // ---------- la mascota se asoma sobre otras apps ----------
+    private val mano = Handler(Looper.getMainLooper())
+    private var asomo: ComposeView? = null
+    private val tocaChisme = Runnable { if (Chisme.permitido(s)) asomar(); programarChisme() }
+    private val aPedido = Runnable { if (Axo.pedido && asomar()) Axo.pedido = false }
+    fun programarChisme() { mano.removeCallbacks(tocaChisme); Chisme.espera()?.let { mano.postDelayed(tocaChisme, it) } }
+    private fun asomar(): Boolean {
+        if (!Ajustes.chismeFuera || !despierto || acostado || inicioAlFrente || panel != null || asomo != null) return false
+        val dm = s.resources.displayMetrics
+        var b = if (Random.nextBoolean()) Borde.IZQ else Borde.DER
+        val t = Chisme.tam(b); val w = (t.width.value * densidad).toInt(); val h = (t.height.value * densidad).toInt()
+        val y = (dm.heightPixels * (0.16f + Random.nextFloat() * 0.34f)).toInt()       // arriba del teclado
+        val asaY = (dm.heightPixels * Ajustes.orillaAltura).toInt()
+        if (b == Borde.DER && asa != null && y < asaY + 120 * densidad && y + h > asaY) b = Borde.IZQ
+        val p = capa(w, h, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+        p.gravity = Gravity.TOP or if (b == Borde.IZQ) Gravity.START else Gravity.END; p.y = y
+        val v = vista { Asomado(b) { quitarAsomo() } }
+        return try { wm.addView(v, p); asomo = v; true } catch (_: Exception) { false }
+    }
+    private fun quitarAsomo() { asomo?.let { try { wm.removeView(it) } catch (_: Exception) { } }; asomo = null }
+
     fun iniciar() {
         guardado.performRestore(Bundle()); ciclo.currentState = Lifecycle.State.RESUMED
         acostado = s.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         despierto = !s.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
         s.registerReceiver(pantalla, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_USER_PRESENT) })
-        acomodar()
+        acomodar(); programarChisme()
     }
-    fun terminar() { cerrar(); quitarAsa(); try { s.unregisterReceiver(pantalla) } catch (_: Exception) { }; ciclo.currentState = Lifecycle.State.DESTROYED }
-    fun giro(c: Configuration) { acostado = c.orientation == Configuration.ORIENTATION_LANDSCAPE; cerrar(); quitarAsa(); acomodar() }
+    fun terminar() { mano.removeCallbacksAndMessages(null); quitarAsomo(); cerrar(); quitarAsa(); try { s.unregisterReceiver(pantalla) } catch (_: Exception) { }; ciclo.currentState = Lifecycle.State.DESTROYED }
+    fun giro(c: Configuration) { acostado = c.orientation == Configuration.ORIENTATION_LANDSCAPE; quitarAsomo(); cerrar(); quitarAsa(); acomodar() }
 
     /** Pone o quita la pestaña según dónde estás. */
     fun acomodar() {
+        if (inicioAlFrente || !despierto) quitarAsomo()
+        else if (Axo.pedido) { mano.removeCallbacks(aPedido); mano.postDelayed(aPedido, 3000) }
         val toca = Ajustes.orilla && despierto && !acostado && !inicioAlFrente && panel == null
         if (toca && asa == null) ponerAsa() else if (!toca) quitarAsa()
     }
@@ -110,7 +135,7 @@ class Orilla(private val s: AccessibilityService) : SavedStateRegistryOwner {
 
     fun abrir() {
         if (panel != null) return
-        quitarAsa()
+        quitarAsa(); quitarAsomo()
         val v = @SuppressLint("ViewConstructor") object : FrameLayout(s) {
             override fun dispatchKeyEvent(e: KeyEvent): Boolean { if (e.keyCode == KeyEvent.KEYCODE_BACK) { if (e.action == KeyEvent.ACTION_UP) cerrar(); return true }; return super.dispatchKeyEvent(e) }
         }

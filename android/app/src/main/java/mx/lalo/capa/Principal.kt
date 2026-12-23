@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -74,6 +75,11 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.random.Random
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 
 class Principal : ComponentActivity() {
@@ -215,6 +221,22 @@ class Principal : ComponentActivity() {
         LaunchedEffect(pager.currentPage) { paginaActual = pager.currentPage - 1 }
         val enSistema = pager.currentPage == 0
         LaunchedEffect(enSistema, abierto) { Axo.escondido = enSistema || abierto !in listOf(null, "axo", "isla", "editar") }
+        // a veces, en vez de colgar, se sube y se asoma por las orillas
+        val libre = abierto == null && !enSistema && !st.acomodar && st.arrastre == null && st.menuDe == null
+        val libreAhora by rememberUpdatedState(libre)
+        suspend fun chismear() { if (!libreAhora) return; try { Axo.deChisme = true; delay(450)
+            var antes: Borde? = null
+            for (n in 0 until Random.nextInt(1, 4)) { if (!libreAhora || !Axo.deChisme) break
+                val b = (if (Ajustes.lateralVer) listOf(Borde.IZQ, Borde.ABAJO) else Borde.entries).filter { it != antes }.random(); antes = b
+                Axo.asomo = b; snapshotFlow { Axo.asomo }.first { it == null }; delay(500L + Random.nextLong(1300)) }
+        } finally { Axo.asomo = null; Axo.deChisme = false } }
+        LaunchedEffect(libre) { if (!libre) { Axo.asomo = null; Axo.deChisme = false } }
+        LaunchedEffect(Ajustes.chisme) { if (Ajustes.chisme != "nunca") repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            // al llegar al inicio, a veces ya anda de chismosa
+            var ms = if (Random.nextFloat() < 0.15f) 1500L else Chisme.espera() ?: return@repeatOnLifecycle
+            while (true) { withTimeoutOrNull(ms) { snapshotFlow { Axo.pedido && libreAhora }.first { it } }
+                if (Axo.pedido || Chisme.permitido(this@Principal)) { if (libreAhora) Axo.pedido = false; chismear() }
+                ms = Chisme.espera() ?: break } } }
         // atrás: cierra lo abierto o vuelve a la primera página (inicio nunca se cierra)
         BackHandler { when { st.menuDe != null -> st.menuDe = null; st.acomodar -> st.acomodar = false; abierto != null -> abierto = null; else -> irPagina = 1 } }
 
@@ -271,9 +293,15 @@ class Principal : ComponentActivity() {
                     Redondo(Icons.Rounded.Search, "Buscar apps", Modifier.align(Alignment.CenterStart)) { abierto = "menu" }
                     Redondo(Icons.Rounded.ViewCarousel, "Recientes", Modifier.align(Alignment.CenterEnd)) { abierto = "recientes" }
                 }
+                // detrás del dock: no ocupa lugar, sale hacia arriba
+                Box(Modifier.align(Alignment.CenterHorizontally).height(0.dp).wrapContentHeight(Alignment.Bottom, unbounded = true)) {
+                    if (Axo.asomo == Borde.ABAJO) { val x = remember { (Random.nextInt(-70, 71)).dp }; Box(Modifier.offset(x)) { Asomado(Borde.ABAJO) { Axo.asomo = null } } } }
                 Dock(st, ::abrirCarpeta, ::abrir)
                 Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars))
             }
+
+            Axo.asomo?.let { b -> if (b != Borde.ABAJO) { val y = remember(b) { (Random.nextInt(-160, 120)).dp }
+                Box(Modifier.align(if (b == Borde.IZQ) Alignment.CenterStart else Alignment.CenterEnd).offset(y = y)) { Asomado(b) { Axo.asomo = null } } } }
 
             // ---------- dock de la derecha ----------
             if (Lateral.abierta.isNotEmpty() && !Lateral.fija && abierto == null) Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { Lateral.abierta = "" })
