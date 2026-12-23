@@ -118,6 +118,7 @@ class Alarma : BroadcastReceiver() {
 
 class AlArrancar : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) try { Novedades.lista(ctx) } catch (e: Exception) {}
         Ajustes.iniciar(ctx); AxoDatos.iniciar(ctx)
         Alarmas.programar(ctx, AxoDatos.datos)
     }

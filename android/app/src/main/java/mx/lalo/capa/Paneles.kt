@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -200,7 +201,8 @@ val COMPATIBILIDAD = listOf(
     Triple("Terminal", "no", "Usa Termux"),
     Triple("Ventanas y botones de ventana", "no", "En Android las apps van a pantalla completa"),
     Triple("Tareas (administrador)", "parcial", "Apps usadas hoy en la página Sistema; al tocar una se abre su pantalla para detenerla"),
-    Triple("Actualizador e instalador", "no", "Android no deja tocar el sistema sin root"),
+    Triple("Actualizaciones de la colección", "sí", "Igual que en Linux y Windows. No se puede volver a una versión anterior (Android no lo permite) y la marca puede pedir que confirmes"),
+    Triple("Actualizador del sistema", "no", "Android no deja tocar el sistema sin root"),
     Triple("PozolPhone", "no", "Es para controlar el celular desde la laptop"),
     Triple("Luna (asistente)", "no", "Corre en la ZBook; lo que la mascota no entiende se anota como pendiente"),
 )
@@ -234,6 +236,7 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
             Interruptor("Multitarea desde cualquier app", Ajustes.orilla, if (Atajos.vivo == null) "Falta activar «Atajos» en Permisos" else "Jala la pestaña de la orilla derecha; hacia arriba o abajo la mueves") { Ajustes.orilla = it; Atajos.vivo?.orilla?.acomodar() }
             Interruptor("Mostrar el dock", Ajustes.lateralVer, "Se cambia y ordena con su botón de ajustes") { Ajustes.lateralVer = it }
         }
+        Seccion("Actualizaciones", Icons.Rounded.SystemUpdate) { AjustesNovedades() }
         Seccion("Permisos", Icons.Rounded.Security) {
             @Suppress("UNUSED_VARIABLE") val r = refresco
             val notis = Build.VERSION.SDK_INT < 33 || ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -283,3 +286,31 @@ fun esInicio(ctx: android.content.Context): Boolean {
 }
 
 @Suppress("unused") private val sinUsar: ImageVector = Icons.Rounded.Pets
+
+/** Actualizaciones de la Capa: automáticas, solo avisar o apagadas; buscar e instalar (Novedades.kt). */
+@Composable
+private fun AjustesNovedades() {
+    val ctx = LocalContext.current
+    var e by remember { mutableStateOf(Novedades.estado(ctx)) }
+    var modo by remember { mutableStateOf(Novedades.modo(ctx)) }
+    var permiso by remember { mutableStateOf(ctx.packageManager.canRequestPackageInstalls()) }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); e = Novedades.estado(ctx); permiso = ctx.packageManager.canRequestPackageInstalls() } }
+    val hay = Novedades.hay(ctx, e)
+    val gris = MaterialTheme.colorScheme.onSurfaceVariant
+    Opciones(listOf("auto" to "Automáticas", "avisar" to "Solo avisar", "apagado" to "Apagadas"), modo) { modo = it; Novedades.ponerModo(ctx, it) }
+    Permiso("Permitir que la Capa se actualice", permiso) {
+        ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    val revisado = e.optLong("revisado")
+    Text(if (hay) "Hay una versión nueva: ${e.optString("version")}" else if (revisado > 0) "Estás al día (${Novedades.instalada(ctx).second})" else "Todavía no se ha buscado",
+        fontWeight = FontWeight.Medium, color = if (hay) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+    if (revisado > 0) Text("Revisado: " + java.text.SimpleDateFormat("d MMM, HH:mm", java.util.Locale("es", "MX")).format(java.util.Date(revisado)), fontSize = 12.sp, color = gris)
+    e.optString("situacion").takeIf { it.isNotEmpty() }?.let { Text(it, fontSize = 13.sp) }
+    val notas = e.optJSONArray("notas")
+    if (notas != null && notas.length() > 0) Text((if (hay) "" else "Lo último que cambió:\n") + (0 until notas.length()).joinToString("\n") { "• " + notas.getString(it) }, fontSize = 12.sp, color = gris)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (hay && permiso) Boton("Instalar", activo = true) { Novedades.pedir(ctx, "aplicar") }
+        Boton("Buscar ahora") { Novedades.pedir(ctx, "buscar") }
+    }
+    Text("Se bajan solo con wifi y se instalan con la pantalla apagada. Tus ajustes y la mascota se conservan.", fontSize = 12.sp, color = gris)
+}

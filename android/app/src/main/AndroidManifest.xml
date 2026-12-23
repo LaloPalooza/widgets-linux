@@ -11,6 +11,9 @@
     <!-- Solo para que la mascota repita lo que dices (botón «Repíteme»); no se guarda nada -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Actualizarse sola: solo instala APK publicados y firmados por Lalo (Novedades.kt) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Android 16: el foco puede salir en la isla del celular -->
@@ -35,6 +38,7 @@
         android:roundIcon="@drawable/ic_axo"
         android:supportsRtl="true"
         android:theme="@style/Tema.Capa"
+        android:usesCleartextTraffic="${pruebaLocal}"
         android:enableOnBackInvokedCallback="true"
         android:requestLegacyExternalStorage="true">
 
@@ -80,6 +84,10 @@
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/atajos" />
         </service>
 
+        <!-- En su propio proceso: sigue vivo aunque una versión del inicio saliera mal -->
+        <service android:name=".NovedadesServicio" android:exported="false" android:process=":novedades"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".NovedadInstalada" android:exported="false" android:process=":novedades" />
         <receiver android:name=".Alarma" android:exported="false" />
         <receiver android:name=".AlArrancar" android:exported="true">
             <intent-filter>

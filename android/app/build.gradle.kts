@@ -20,6 +20,10 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = (System.getenv("CAPA_VERSION_CODE") ?: "1").toInt()
+        // CAPA_NOVEDADES solo se pone al compilar un APK de prueba contra una lista local (nunca el de dist/)
+        val lista = System.getenv("CAPA_NOVEDADES")
+        buildConfigField("String", "NOVEDADES", "\"${lista ?: "https://raw.githubusercontent.com/LaloPalooza/widgets-linux/lalo/ligera/dist/novedades.json"}\"")
+        manifestPlaceholders["pruebaLocal"] = (lista != null).toString()
         versionName = System.getenv("CAPA_VERSION") ?: "0.1"
     }
     signingConfigs {
@@ -43,7 +47,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // Comida y adornos de la mascota: el mismo archivo que usa Linux
     sourceSets["main"].assets.srcDir("../../mascota/compartido")
 }

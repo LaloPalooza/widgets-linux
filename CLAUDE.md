@@ -37,6 +37,11 @@ end-4 / illogical-impulse (Quickshell, `~/.config/quickshell/ii`), interfaz en e
   con end-4 `21733c3` **y su submódulo**). Si `armar.py` se detiene, un texto de `CAMBIOS` cambió. Guion nuevo de Python: ver si necesita versión en
   `windows/guiones/`. Subir `dist/lalo-widgets-windows.{ps1,zip}` junto con el instalador y el APK, y revisar la corrida «Windows» de GitHub Actions
   (instala, usa, captura y desinstala en un Windows real). Lo que Windows no permita se avisa y se anota en `windows/LEEME.md`.
+- **Actualizaciones automáticas (`novedades/`, `publicar.py`):** subir a `dist/` NO llega a los equipos. Solo cuando Lalo diga que un cambio
+  quedó bien: empaquetar los tres, commit, push, corrida «Windows» en verde y `python3 publicar.py "Nota corta para Lalo"…`; luego commit y push de
+  `dist/novedades.json` (ese push publica). Necesita `android/firma.properties` y la llave (repositorio privado `lalo-capa-firma`; nunca en este).
+  Antes de publicar, probar que carga de verdad (contenedor, Windows de GitHub, emulador): en Android no hay vuelta atrás. No cambiar la llave pública
+  de `novedades.py`/`Novedades.kt`, ni borrar o reescribir commits publicados: la lista apunta a un commit exacto.
 - No escribir contraseñas ni ejecutar `sudo`: darle el comando y él lo ejecuta.
 - Los comandos que se le entreguen deben funcionar en fish (sin bloques `<<EOF`).
 - El SSD de 512 GB con Windows no se toca. `/mnt/compartido` es un disco NTFS compartido.
