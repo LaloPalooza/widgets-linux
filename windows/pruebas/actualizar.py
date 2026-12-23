@@ -131,7 +131,7 @@ di(antes, "abre", version())
 
 publica("trampa", 10, trampa=True)
 orden("aplicar")
-r = espera(lambda: lee(LW / "novedades-estado.json").get("error"), 15)
+r = espera(lambda: "firma" in (x := lee(LW / "novedades-estado.json").get("error", "")) and x, 20)
 di("firma" in (r or "") and version() == original, "firma cambiada: rechazada", r)
 
 buena = publica("buena", 20)
@@ -144,17 +144,19 @@ orden("buscar")
 e = espera(lambda: (x := lee(LW / "novedades-estado.json")).get("instalada") == buena and x, 20) or lee(LW / "novedades-estado.json")
 di(e.get("instalada") == buena and not e.get("hay") and e.get("volver"), "estado al día", e)
 
+orden("volver")
+di(espera(lambda: version() == original and viva(), 90), "volver a la anterior", version())
+time.sleep(3)
+
 mala = publica("rota", 30, ("interfaz/qs/shell.qml", lambda d: d + b"\nesto no es QML {\n"))
 orden("aplicar")
 di(espera(lambda: version() == mala, 60), "versión rota: se prueba")
-di(espera(lambda: version() == buena and viva(), 150), "versión rota: regresó sola y abrió", version())
+di(espera(lambda: version() == original and viva(), 150), "versión rota: regresó sola y abrió", version())
 time.sleep(5)
 orden("buscar")
 e = espera(lambda: "regresó" in (x := lee(LW / "novedades-estado.json")).get("situacion", "") and x, 20) or lee(LW / "novedades-estado.json")
 di("regresó" in e.get("situacion", ""), "y lo dice", e.get("situacion"))
 
-orden("volver")
-di(espera(lambda: version() == original and viva(), 90) is None or version() == original, "volver", version())
 di((LW / "notas-mias.txt").read_text() == "no me borres", "los ajustes siguen")
 di(sorted(p.name for p in DIR.iterdir() if p.name.startswith("programa")) in (["programa"], ["programa", "programa.anterior"]), "sin restos",
    [p.name for p in DIR.iterdir()])
