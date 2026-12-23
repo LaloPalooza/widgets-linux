@@ -169,6 +169,9 @@ class Escritorio(Obj):
         if not WIN:
             return 1, 1
         try:
+            import platform
+            if self._vd is None and not platform.release().isdigit():     # Windows Server se llama «2025Server»
+                platform.release = lambda: "11"
             import pyvda
             self._vd = pyvda
             return pyvda.VirtualDesktop.current().number, len(pyvda.get_virtual_desktops())
