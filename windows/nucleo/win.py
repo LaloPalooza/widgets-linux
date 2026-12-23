@@ -1,0 +1,259 @@
+"""Win32 a mano (ctypes): lista de ventanas, iconos, miniaturas, barra de tareas y zonas reservadas."""
+import ctypes
+import os
+import re
+from ctypes import wintypes as w
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QImage
+
+u32 = ctypes.WinDLL("user32", use_last_error=True)
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+g32 = ctypes.WinDLL("gdi32")
+dwm = ctypes.WinDLL("dwmapi")
+s32 = ctypes.WinDLL("shell32")
+ole = ctypes.WinDLL("ole32")
+PROC = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+for f, a, r in ((u32.GetWindowLongPtrW, [w.HWND, ctypes.c_int], ctypes.c_ssize_t), (u32.GetWindow, [w.HWND, w.UINT], w.HWND),
+                (u32.GetForegroundWindow, [], w.HWND), (u32.SetForegroundWindow, [w.HWND], w.BOOL), (u32.IsIconic, [w.HWND], w.BOOL),
+                (u32.IsZoomed, [w.HWND], w.BOOL), (u32.ShowWindow, [w.HWND, ctypes.c_int], w.BOOL), (u32.IsWindowVisible, [w.HWND], w.BOOL),
+                (u32.PostMessageW, [w.HWND, w.UINT, w.WPARAM, w.LPARAM], w.BOOL), (u32.GetWindowRect, [w.HWND, ctypes.POINTER(w.RECT)], w.BOOL),
+                (u32.GetWindowTextW, [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int), (u32.GetClassNameW, [w.HWND, w.LPWSTR, ctypes.c_int], ctypes.c_int),
+                (u32.FindWindowW, [w.LPCWSTR, w.LPCWSTR], w.HWND), (u32.FindWindowExW, [w.HWND, w.HWND, w.LPCWSTR, w.LPCWSTR], w.HWND),
+                (u32.GetWindowThreadProcessId, [w.HWND, ctypes.POINTER(w.DWORD)], w.DWORD), (u32.PrintWindow, [w.HWND, w.HDC, w.UINT], w.BOOL),
+                (u32.GetWindowDC, [w.HWND], w.HDC), (u32.ReleaseDC, [w.HWND, w.HDC], ctypes.c_int), (g32.CreateCompatibleDC, [w.HDC], w.HDC),
+                (g32.CreateCompatibleBitmap, [w.HDC, ctypes.c_int, ctypes.c_int], w.HBITMAP), (g32.SelectObject, [w.HDC, w.HGDIOBJ], w.HGDIOBJ),
+                (g32.DeleteObject, [w.HGDIOBJ], w.BOOL), (g32.DeleteDC, [w.HDC], w.BOOL), (u32.MonitorFromWindow, [w.HWND, w.DWORD], w.HMONITOR),
+                (dwm.DwmGetWindowAttribute, [w.HWND, w.DWORD, ctypes.c_void_p, w.DWORD], ctypes.c_long),
+                (k32.OpenProcess, [w.DWORD, w.BOOL, w.DWORD], w.HANDLE), (k32.CloseHandle, [w.HANDLE], w.BOOL),
+                (k32.QueryFullProcessImageNameW, [w.HANDLE, w.DWORD, w.LPWSTR, ctypes.POINTER(w.DWORD)], w.BOOL)):
+    f.argtypes, f.restype = a, r
+OCULTAS = {"Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Windows.UI.Core.CoreWindow", "XamlExplorerHostIslandWindow"}
+_exe = {}
+
+
+def texto(h):
+    b = ctypes.create_unicode_buffer(512)
+    u32.GetWindowTextW(h, b, 512)
+    return b.value
+
+
+def clase(h):
+    b = ctypes.create_unicode_buffer(256)
+    u32.GetClassNameW(h, b, 256)
+    return b.value
+
+
+def pid(h):
+    d = w.DWORD()
+    u32.GetWindowThreadProcessId(h, ctypes.byref(d))
+    return d.value
+
+
+def exe(p):
+    if p not in _exe:
+        r, h = "", k32.OpenProcess(0x1000, False, p)
+        if h:
+            n = w.DWORD(1024)
+            b = ctypes.create_unicode_buffer(1024)
+            if k32.QueryFullProcessImageNameW(h, 0, b, ctypes.byref(n)):
+                r = b.value
+            k32.CloseHandle(h)
+        _exe[p] = r
+        if len(_exe) > 400:
+            _exe.pop(next(iter(_exe)))
+    return _exe[p]
+
+
+def marco(h):
+    """Rectángulo visible (sin el borde invisible de Windows)."""
+    r = w.RECT()
+    if dwm.DwmGetWindowAttribute(h, 9, ctypes.byref(r), ctypes.sizeof(r)) != 0:
+        u32.GetWindowRect(h, ctypes.byref(r))
+    return r.left, r.top, r.right - r.left, r.bottom - r.top
+
+
+def cubierta(h):
+    """1 si DWM la oculta (otro escritorio virtual o app suspendida)."""
+    v = w.DWORD()
+    dwm.DwmGetWindowAttribute(h, 14, ctypes.byref(v), 4)
+    return v.value
+
+
+def es_app(h, propio):
+    if not u32.IsWindowVisible(h) or not texto(h) or clase(h) in OCULTAS or pid(h) == propio:
+        return False
+    e = u32.GetWindowLongPtrW(h, -20)
+    if e & 0x80 and not e & 0x40000:                            # herramienta
+        return False
+    if u32.GetWindow(h, 4) and not e & 0x40000:                 # tiene dueña (diálogo)
+        return False
+    return cubierta(h) in (0, 2)                                # 2 = en otro escritorio virtual
+
+
+def ventanas(propio=None):
+    propio = os.getpid() if propio is None else propio
+    lista = []
+
+    def f(h, _):
+        if es_app(h, propio):
+            p = pid(h)
+            x = exe(p)
+            nombre = os.path.basename(x)[:-4].lower() if x.lower().endswith(".exe") else os.path.basename(x).lower()
+            if nombre == "applicationframehost":                # app de la Store: el proceso real está dentro
+                hijo = u32.FindWindowExW(h, None, "Windows.UI.Core.CoreWindow", None)
+                if hijo:
+                    p = pid(hijo)
+                    x = exe(p)
+                    nombre = os.path.basename(x)[:-4].lower()
+            lista.append({"h": h, "titulo": texto(h), "clase": nombre, "exe": x, "pid": p, "marco": marco(h),
+                          "min": bool(u32.IsIconic(h)), "max": bool(u32.IsZoomed(h)), "aqui": cubierta(h) == 0})
+        return True
+    u32.EnumWindows(PROC(f), 0)
+    return lista
+
+
+def activar(h):
+    if u32.IsIconic(h):
+        u32.ShowWindow(h, 9)
+    u32.keybd_event(0xE8, 0, 0, 0)
+    u32.keybd_event(0xE8, 0, 2, 0)
+    u32.SetForegroundWindow(h)
+
+
+def cerrar(h):
+    u32.PostMessageW(h, 0x10, 0, 0)
+
+
+def minimizar(h, si=True):
+    u32.ShowWindow(h, 6 if si else 9)
+
+
+def foto_ventana(h):
+    if u32.IsIconic(h):
+        return None
+    r = w.RECT()
+    u32.GetWindowRect(h, ctypes.byref(r))
+    an, al = r.right - r.left, r.bottom - r.top
+    if an <= 0 or al <= 0:
+        return None
+    dc = u32.GetWindowDC(h)
+    m = g32.CreateCompatibleDC(dc)
+    b = g32.CreateCompatibleBitmap(dc, an, al)
+    antes = g32.SelectObject(m, b)
+    u32.PrintWindow(h, m, 2)
+    g32.SelectObject(m, antes)
+    img = QImage.fromHBITMAP(int(b)) if hasattr(QImage, "fromHBITMAP") else None
+    g32.DeleteObject(b)
+    g32.DeleteDC(m)
+    u32.ReleaseDC(h, dc)
+    return img.scaled(800, 600, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation) if img else None
+
+
+# ---------- iconos ----------
+class SIZE(ctypes.Structure):
+    _fields_ = [("cx", ctypes.c_long), ("cy", ctypes.c_long)]
+
+
+class GUID(ctypes.Structure):
+    _fields_ = [("a", w.DWORD), ("b", w.WORD), ("c", w.WORD), ("d", ctypes.c_ubyte * 8)]
+
+    def __init__(self, t):
+        super().__init__()
+        ole.CLSIDFromString(ctypes.c_wchar_p(t), ctypes.byref(self))
+
+
+class DIB(ctypes.Structure):
+    _fields_ = [("t", w.LONG), ("an", w.LONG), ("al", w.LONG), ("fila", w.LONG), ("pl", w.WORD), ("bpp", w.WORD), ("bits", ctypes.c_void_p)]
+
+
+def icono(nombre, lado=96):
+    """Icono de un .exe, un archivo o una app («shell:AppsFolder\\AUMID»)."""
+    f = s32.SHCreateItemFromParsingName
+    f.argtypes = [w.LPCWSTR, ctypes.c_void_p, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p)]
+    p = ctypes.c_void_p()
+    if f(nombre, None, ctypes.byref(GUID("{BCC18B79-BA16-442F-80C4-8A59C30C463B}")), ctypes.byref(p)) != 0 or not p:
+        return None
+    tabla = ctypes.cast(ctypes.cast(p, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    get = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, SIZE, ctypes.c_int, ctypes.POINTER(w.HBITMAP))(tabla[3])
+    suelta = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(tabla[2])
+    b = w.HBITMAP()
+    r = get(p, SIZE(lado, lado), 0x4, ctypes.byref(b))           # SIIGBF_ICONONLY
+    suelta(p)
+    if r != 0 or not b:
+        return None
+    d = DIB()
+    g32.GetObjectW(b, ctypes.sizeof(d), ctypes.byref(d))
+    img = None
+    if d.bits and d.bpp == 32:
+        crudo = ctypes.string_at(d.bits, d.fila * abs(d.al))
+        img = QImage(crudo, d.an, abs(d.al), d.fila, QImage.Format.Format_ARGB32_Premultiplied).copy()
+        if d.al > 0:
+            img = img.flipped(Qt.Orientation.Vertical) if hasattr(img, "flipped") else img.mirrored(False, True)
+        arriba = QImage(img)
+        img = arriba
+    g32.DeleteObject(b)
+    return img
+
+
+# ---------- barra de tareas y zonas ----------
+class APPBAR(ctypes.Structure):
+    _fields_ = [("cb", w.DWORD), ("h", w.HWND), ("msg", w.UINT), ("lado", w.UINT), ("r", w.RECT), ("l", w.LPARAM)]
+
+
+s32.SHAppBarMessage.argtypes, s32.SHAppBarMessage.restype = [w.DWORD, ctypes.POINTER(APPBAR)], ctypes.c_size_t
+
+
+def barras():
+    lista, h = [u32.FindWindowW("Shell_TrayWnd", None)], None
+    while True:
+        h = u32.FindWindowExW(None, h, "Shell_SecondaryTrayWnd", None)
+        if not h:
+            return [x for x in lista if x]
+        lista.append(h)
+
+
+def barra_auto(si):
+    """Pone (o quita) «ocultar automáticamente» en la barra de tareas. Devuelve cómo estaba."""
+    d = APPBAR(cb=ctypes.sizeof(APPBAR), h=u32.FindWindowW("Shell_TrayWnd", None))
+    antes = s32.SHAppBarMessage(4, ctypes.byref(d))
+    d.l = (antes | 1) if si else (antes & ~1)
+    s32.SHAppBarMessage(10, ctypes.byref(d))
+    return bool(antes & 1)
+
+
+def barra_ver(si):
+    for h in barras():
+        u32.ShowWindow(h, 5 if si else 0)
+
+
+def zonas(por_monitor):
+    """Área de trabajo de cada monitor. por_monitor: {(x, y, an, al): (izq, arriba, der, abajo)}"""
+    for (x, y, an, al), (iz, ar, de, ab) in por_monitor.items():
+        r = w.RECT(x + iz, y + ar, x + an - de, y + al - ab)
+        u32.SystemParametersInfoW(0x2F, 0, ctypes.byref(r), 2)            # SPI_SETWORKAREA, avisando
+
+
+def fondo_actual():
+    b = ctypes.create_unicode_buffer(520)
+    u32.SystemParametersInfoW(0x73, 520, b, 0)
+    return b.value
+
+
+def rampa(kelvin, gamma=1.0):
+    """Luz nocturna: tabla de color del monitor (Windows no acepta tonos muy fuertes)."""
+    import math
+    t = max(1000, min(10000, kelvin)) / 100
+    r = 255 if t <= 66 else 329.7 * (t - 60) ** -0.1332
+    g = 99.47 * math.log(t) - 161.12 if t <= 66 else 288.12 * (t - 60) ** -0.0755
+    b = 255 if t >= 66 else 0 if t <= 19 else 138.52 * math.log(t - 10) - 305.04
+    c = [max(0, min(255, v)) / 255 * gamma for v in (r, g, b)]
+    tabla = (w.WORD * 768)(*[min(65535, int(i * 257 * k)) for k in c for i in range(256)])
+    dc = u32.GetDC(None)
+    ok = g32.SetDeviceGammaRamp(w.HDC(dc), ctypes.byref(tabla))
+    u32.ReleaseDC(None, dc)
+    return bool(ok)
+
+
+def nombre_limpio(t):
+    return re.sub(r"[^a-z0-9]+", "", t.lower())

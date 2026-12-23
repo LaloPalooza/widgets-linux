@@ -1,0 +1,285 @@
+"""Arranque: registra los módulos de Quickshell hechos aquí y carga shell.qml de end-4 con la colección.
+
+  python -m nucleo.principal INTERFAZ [--config CARPETA] [--fotos CARPETA GUION]
+INTERFAZ es la carpeta que hizo armar.py (con qs/ dentro)."""
+import json
+import os
+import re
+import sys
+import threading
+from pathlib import Path
+
+os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+os.environ.setdefault("QT_QUICK_FLICKABLE_WHEEL_DECELERATION", "10000")
+os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
+from PySide6.QtCore import QObject, QTimer, QUrl, Slot, qInstallMessageHandler  # noqa: E402
+from PySide6.QtGui import QFontDatabase  # noqa: E402
+from PySide6.QtNetwork import QLocalServer, QLocalSocket  # noqa: E402
+from PySide6.QtQml import (QQmlAbstractUrlInterceptor, QQmlComponent, QQmlEngine, qmlRegisterSingletonInstance,  # noqa: E402
+                           qmlRegisterSingletonType, qmlRegisterType, qmlRegisterUncreatableType)
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+from . import ordenes, servicios as s, tipos as t  # noqa: E402
+from .ventana import Capas  # noqa: E402
+
+WIN = sys.platform == "win32"
+AQUI = Path(__file__).resolve().parent.parent
+TUBO = "lalo-widgets-" + re.sub(r"\W", "", os.environ.get("USERNAME") or os.environ.get("USER") or "x")
+
+
+class Rutas(QQmlAbstractUrlInterceptor):
+    """«file://» + C:\\… hecho a mano en el QML queda como una dirección válida, y /tmp va a la carpeta temporal."""
+    def intercept(self, url, tipo):
+        if url.scheme() != "file":
+            return url
+        h = url.host()
+        if len(h) == 1:
+            return QUrl.fromLocalFile(f"{h.upper()}:{url.path()}")
+        if url.path().startswith("/tmp/quickshell/"):
+            return QUrl.fromLocalFile(ordenes.ruta(url.path()))
+        return url
+
+
+def registrar(q):
+    base = AQUI / "qml" / "base"
+
+    def de_qml(uri, *nombres, **otros):
+        for n, f in [(n, n) for n in nombres] + list(otros.items()):
+            qmlRegisterType(QUrl.fromLocalFile(str(base / f"{f}.qml")), uri, 1, 0, n)
+
+    def tipo(uri, **k):
+        for n, c in k.items():
+            qmlRegisterType(c, uri, 1, 0, n)
+
+    def enum(uri, *cs):
+        for c in cs:
+            qmlRegisterUncreatableType(c, uri, 1, 0, c.__name__, "Solo valores")
+
+    def unico(uri, nombre, o):
+        qmlRegisterSingletonInstance(type(o), uri, 1, 0, nombre, o)
+    n = "LaloNucleo"
+    unico(n, "Capas", q["capas"])
+    unico(n, "Avisos", q["avisos"])
+    u = "Quickshell"
+    de_qml(u, "Scope", "Singleton", "ShellRoot", "LazyLoader", "Variants", "Region", "PanelWindow", "FloatingWindow", "PopupWindow",
+           "SystemClock", "QsMenuOpener", "QsMenuEntry", QsMenuAnchor="Inerte", PersistentProperties="Scope", Retainable="Inerte", RetainableLock="Inerte",
+           BoundComponent="Inerte", QsMenuHandle="Inerte", Lados="Lados", Orillas="Orillas", Ancla="Ancla")
+    tipo(u, ScriptModel=t.ScriptModel, ColorQuantizer=t.ColorQuantizer, QsWindow=t.QsWindow, ObjectModel=t.ObjectModel)
+    enum(u, t.ExclusionMode, t.Edges, t.PopupAdjustment, t.Intersection, QsMenuButtonType, s.ShellScreen, s.DesktopEntry)
+    unico(u, "Quickshell", q["global"])
+    unico(u, "DesktopEntries", q["apps"])
+    u = "Quickshell.Io"
+    tipo(u, Process=t.Process, SplitParser=t.SplitParser, StdioCollector=t.StdioCollector, FileView=t.FileView, JsonAdapter=t.JsonAdapter,
+         JsonObject=t.JsonObject, IpcHandler=t.IpcHandler, DataStreamParser=t.DataStreamParser)
+    de_qml(u, "Socket", SocketServer="Inerte")
+    enum(u, t.FileViewError)
+    u = "Quickshell.Wayland"
+    tipo(u, WlrLayershell=t.WlrLayershell)
+    enum(u, t.WlrLayer, t.WlrKeyboardFocus, s.Toplevel)
+    de_qml(u, "ScreencopyView", "WlSessionLock", "WlSessionLockSurface", IdleInhibitor="Inerte", IdleMonitor="Inerte", BackgroundEffect="Inerte")
+    unico(u, "ToplevelManager", q["tops"])
+    u = "Quickshell.Hyprland"
+    tipo(u, GlobalShortcut=t.GlobalShortcut, HyprlandToplevel=s.HyprlandToplevelQml)
+    enum(u, s.HyprlandMonitor, s.HyprlandWorkspace, s.HyprlandEvent)
+    de_qml(u, "HyprlandFocusGrab", HyprlandWindow="Inerte")
+    unico(u, "Hyprland", q["hypr"])
+    u = "Quickshell.Widgets"
+    de_qml(u, "IconImage", "ClippingRectangle", "ClippingWrapperRectangle", "WrapperRectangle", "WrapperItem", "WrapperMouseArea")
+    u = "Quickshell.Services.Mpris"
+    enum(u, s.MprisPlayer, s.MprisPlaybackState, s.MprisLoopState)
+    unico(u, "Mpris", q["medios"])
+    u = "Quickshell.Services.Pipewire"
+    enum(u, s.PwNode, s.PwAudio, PwNodeType)
+    de_qml(u, PwObjectTracker="Inerte", PwNodeLinkTracker="Inerte", PwNodePeakMonitor="Inerte")
+    unico(u, "Pipewire", q["pw"])
+    u = "Quickshell.Services.UPower"
+    enum(u, s.UPowerDevice, s.UPowerDeviceState, s.PowerProfile, PerformanceDegradationReason)
+    unico(u, "UPower", q["upower"])
+    unico(u, "PowerProfiles", q["perfiles"])
+    u = "Quickshell.Services.Notifications"
+    enum(u, s.Notification, s.NotificationUrgency)
+    de_qml(u, "NotificationServer", NotificationAction="Inerte")
+    u = "Quickshell.Services.SystemTray"
+    unico(u, "SystemTray", q["bandeja"])
+    enum(u, SystemTrayItem, SystemTrayStatus)
+    u = "Quickshell.Bluetooth"
+    enum(u, s.BluetoothDevice, s.BluetoothAdapter, BluetoothDeviceState)
+    unico(u, "Bluetooth", q["bt"])
+    de_qml("Quickshell.Services.Pam", "PamContext")
+    enum("Quickshell.Services.Pam", PamResult)
+    de_qml("Quickshell.Services.Polkit", "PolkitAgent")
+    de_qml("org.kde.kirigami", "Icon")
+    de_qml("org.kde.syntaxhighlighting", "SyntaxHighlighter")
+    qmlRegisterSingletonType(QUrl.fromLocalFile(str(base / "Repositorio.qml")), "org.kde.syntaxhighlighting", 1, 0, "Repository")
+
+
+from enum import IntEnum  # noqa: E402
+from PySide6.QtCore import QEnum  # noqa: E402
+
+
+def _enum(nombre, **v):
+    return type(nombre, (QObject,), {"__module__": __name__, "E": QEnum(IntEnum("E", v))})
+
+
+QsMenuButtonType = _enum("QsMenuButtonType", **{"None": 0, "CheckBox": 1, "RadioButton": 2})
+PwNodeType = _enum("PwNodeType", Untracked=0, Audio=1, Video=2, Stream=4, Source=8, Sink=16, AudioSource=9, AudioSink=17, VideoSource=10,
+                   AudioOutStream=5, AudioInStream=13)
+PerformanceDegradationReason = _enum("PerformanceDegradationReason", **{"None": 0, "LapDetected": 1, "HighTemperature": 2})
+SystemTrayStatus = _enum("SystemTrayStatus", Passive=0, Active=1, NeedsAttention=2)
+BluetoothDeviceState = _enum("BluetoothDeviceState", Disconnected=0, Connected=1, Disconnecting=2, Connecting=3)
+PamResult = _enum("PamResult", Success=0, Failed=1, Error=2, MaxTries=3)
+
+
+class SystemTrayItem(QObject):
+    pass
+
+
+class Mando(QObject):
+    """Tubo con nombre: «qs ipc call» desde fuera (atajos, pruebas). Un renglón JSON por pedido."""
+    def __init__(self, puente, parent=None):
+        super().__init__(parent)
+        self.p = puente
+        QLocalServer.removeServer(TUBO)
+        self.sv = QLocalServer(self)
+        self.sv.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+        self.sv.newConnection.connect(self._nuevo)
+        self.sv.listen(TUBO)
+
+    def _nuevo(self):
+        c = self.sv.nextPendingConnection()
+        c.readyRead.connect(lambda: self._lee(c))
+        c.disconnected.connect(c.deleteLater)
+
+    def _lee(self, c):
+        while c.canReadLine():
+            try:
+                d = json.loads(bytes(c.readLine()))
+                if d.get("op") == "atajo":
+                    g = t.GlobalShortcut.TODOS.get(d["nombre"])
+                    r = "sin atajo" if g is None else ""
+                    if g:
+                        (g.pressed if d.get("abajo", True) else g.released).emit()
+                elif d.get("op") == "salir":
+                    r = "ok"
+                    QTimer.singleShot(50, QApplication.quit)
+                else:
+                    r = self.p.ipc(d["destino"], d["funcion"], d.get("args", []))
+                    r = "sin función" if r is None else r
+            except (ValueError, KeyError) as e:
+                r = f"error: {e}"
+            c.write((json.dumps(r) + "\n").encode())
+            c.flush()
+
+
+def mandar(d, espera=4000):
+    c = QLocalSocket()
+    c.connectToServer(TUBO)
+    if not c.waitForConnected(1000):
+        return None
+    c.write((json.dumps(d) + "\n").encode())
+    c.waitForBytesWritten(1000)
+    c.waitForReadyRead(espera)
+    r = bytes(c.readAll()).decode()
+    return json.loads(r) if r else ""
+
+
+def primera(interfaz, casa):
+    """Primera vez: configuración inicial, el fondo que ya tenía Windows y sus colores."""
+    cfg = casa / "config" / "illogical-impulse" / "config.json"
+    if cfg.exists():
+        return
+    fondo = ""
+    if WIN:
+        from . import win
+        fondo = win.fondo_actual()
+    if not fondo or not Path(fondo).is_file():
+        fondo = str(interfaz / "qs/assets/images/default_wallpaper.png")
+    copia = casa / "datos" / ("fondo-inicial" + (Path(fondo).suffix or ".jpg"))      # el de Windows puede cambiar o borrarse
+    copia.write_bytes(Path(fondo).read_bytes())
+    cfg.parent.mkdir(parents=True, exist_ok=True)
+    cfg.write_text(json.dumps({"background": {"wallpaperPath": str(copia).replace("\\", "/")}, "sidebar": {"cornerOpen": {"bottom": False}}}))
+    estado = casa / "estado/quickshell/user"
+    estado.mkdir(parents=True, exist_ok=True)
+    (estado / "first_run.txt").write_text("Windows\n")
+    import subprocess
+    subprocess.run([sys.executable, str(AQUI / "guiones/colores.py"), "--noswitch"], env={**os.environ, **ordenes.ENTORNO}, **ordenes.SIN_VENTANA)
+
+
+def main():
+    args = sys.argv[1:]
+    interfaz = Path(args[0]).resolve()
+    casa = Path(args[args.index("--config") + 1] if "--config" in args else interfaz.parent / "datos").resolve()
+    limpia = lambda p: str(p).replace("\\", "/")  # noqa: E731
+    env = {"HOME": limpia(Path.home()), "XDG_CONFIG_HOME": limpia(casa / "config"), "XDG_STATE_HOME": limpia(casa / "estado"),
+           "XDG_CACHE_HOME": limpia(casa / "cache"), "XDG_DATA_HOME": limpia(casa / "datos"), "XDG_RUNTIME_DIR": limpia(casa / "tmp"),
+           "LALO_TMP": limpia(casa / "tmp"), "PYTHONUTF8": "1", "HYPRLAND_INSTANCE_SIGNATURE": "windows", "PYTHONIOENCODING": "utf-8", "LALO_INTERFAZ": limpia(interfaz),
+           "PYTHONPATH": os.pathsep.join([str(AQUI / "guiones" / "apoyo"), str(AQUI)])}
+    for v in env.values():
+        if v.startswith(limpia(casa)):
+            Path(v).mkdir(parents=True, exist_ok=True)
+    ordenes.ENTORNO.update(env)
+    ordenes.TEMPORAL = env["LALO_TMP"]
+    os.environ.update({k: v for k, v in env.items() if k != "PYTHONPATH"})
+    primera(interfaz, casa)
+    app = QApplication(sys.argv[:1])
+    app.setApplicationName("quickshell")
+    app.setQuitOnLastWindowClosed(False)
+    if "--otra" not in args and mandar({"destino": "", "funcion": ""}) is not None:
+        print("Ya está abierta")
+        return 0
+    for f in sorted((interfaz / "fuentes").glob("*.[to]tf")):
+        QFontDatabase.addApplicationFont(str(f))
+
+    def mensaje(tipo, ctx, texto):
+        print(texto, file=sys.stderr, flush=True)
+    qInstallMessageHandler(mensaje)
+
+    q = {"global": s.QuickshellGlobal(interfaz / "qs")}
+    q["escritorio"] = s.Escritorio(lambda: q["global"]._s)
+    q["capas"] = Capas(lambda: q["global"]._s)
+    q.update(hypr=s.Hyprland(q["escritorio"]), tops=s.ToplevelManager(q["escritorio"]), pw=s.Pipewire(), avisos=s.Avisos(),
+             medios=s.Medios(casa / "cache" / "tapas"), upower=s.UPower(), perfiles=s.PowerProfiles(), bandeja=s.SystemTray(),
+             bt=s.Bluetooth(), apps=s.DesktopEntries())
+    p = ordenes.PUENTE = s.Puente(q["escritorio"], q["pw"])
+    p.clip = s.Portapapeles(casa / "estado" / "portapapeles")
+    p.avisar.connect(q["avisos"].avisar)
+    registrar(q)
+    # Después de registrar: un motor creado antes no reconoce bien los tipos hechos en Python
+    motor = QQmlEngine()
+    motor.quit.connect(app.quit)
+    rutas = Rutas()
+    motor.addUrlInterceptor(rutas)
+    t.FileView.MOTOR = motor
+    p.motor = motor
+    motor.addImageProvider("icono", s.Iconos(interfaz))
+    motor.addImageProvider("foto", q["capas"].fotos)
+    motor.addImportPath(str(interfaz))
+    otras = []
+
+    def abrir(archivo):
+        c = QQmlComponent(motor, QUrl.fromLocalFile(archivo))
+        o = c.create()
+        if o is None:
+            print("\n".join(e.toString() for e in c.errors()), file=sys.stderr, flush=True)
+        otras.append((c, o))
+        return o
+    p.abrir_qml.connect(abrir)
+    if WIN:
+        from . import escritorio
+        q["win"] = escritorio.Arreglos(q["capas"], q["global"], casa)
+        app.aboutToQuit.connect(q["win"].deshacer)
+    if abrir(str(interfaz / "qs" / "shell.qml")) is None:
+        return 1
+    q["mando"] = Mando(p)
+    print("LISTA", flush=True)
+    r = app.exec()
+    for _, o in otras:
+        if o is not None:
+            o.deleteLater()
+    app.processEvents()
+    sys.stdout.flush()
+    os._exit(r)                                            # los hilos de audio y medios no deben retener la salida
+
+
+if __name__ == "__main__":
+    sys.exit(main())
