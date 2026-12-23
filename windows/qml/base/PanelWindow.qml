@@ -6,7 +6,8 @@ import LaloNucleo
 // Ventana de capa (barra, paneles): se coloca sola según anchors, margins y las zonas reservadas (ventana.py)
 Window {
     id: raiz
-    property var screen: null
+    property var screen: Quickshell.screens[0] ?? null
+    transientParent: null                       // si no, Qt esconde las que crea un Loader (su padre no tiene ventana)
     property real implicitWidth: 100
     property real implicitHeight: 100
     property Lados anchors: Lados {}

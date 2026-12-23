@@ -76,7 +76,7 @@ def main():
     fondo, pal = d.setdefault("background", {}), d.setdefault("appearance", {}).setdefault("palette", {})
     cambio = False
     if o.get("image") and not o["noswitch"]:
-        fondo["wallpaperPath"] = str(o["image"]).replace("\\", "/")
+        fondo["wallpaperPath"] = re.sub(r"^(?=[A-Za-z]:)", "/", str(o["image"]).replace("\\", "/"))      # «/C:/…»: así Qt lo entiende como dirección
         cambio = True
     if "color" in o:
         pal["accentColor"] = "" if o["color"] in ("", "clear") else "#" + o["color"].lstrip("#")

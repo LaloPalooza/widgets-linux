@@ -24,6 +24,14 @@ CAMBIOS = [
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.StateLocation)[0]", '"file://" + Quickshell.env("XDG_STATE_HOME") + "/quickshell"'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.CacheLocation)[0]", '"file://" + Quickshell.env("XDG_CACHE_HOME") + "/quickshell"'),
     ("modules/common/Directories.qml", "StandardPaths.standardLocations(StandardPaths.GenericCacheLocation)[0]", '"file://" + Quickshell.env("XDG_CACHE_HOME")'),
+    ("services/SystemInfo.qml", 'default: distroIcon = "linux-symbolic"', 'default: distroIcon = "microsoft-symbolic"'),
+    # Direcciones bien formadas con C:
+    ("modules/ii/lalo/Desenfoque.qml", '"file://" + d.ruta', '"file:///" + d.ruta'),
+    ("modules/ii/fotos/FotosState.qml", '"file://" + ruta.split', '"file:///" + ruta.split'),
+    ("modules/common/Directories.qml", 'tempImages: "/tmp', 'tempImages: Quickshell.env("LALO_TMP") + "'),
+    ("modules/common/Directories.qml", 'screenshotTemp: "/tmp', 'screenshotTemp: Quickshell.env("LALO_TMP") + "'),
+    ("modules/common/Directories.qml", "trimFileProtocol(`/tmp/", "trimFileProtocol(`${Quickshell.env(\"LALO_TMP\")}/"),
+    ("services/Brightness.qml", 'screenshotDir: "/tmp', 'screenshotDir: Quickshell.env("LALO_TMP") + "'),
     # El fondo lo pinta Windows (así siguen los iconos del escritorio y su clic derecho); aquí solo quedan los widgets
     ("modules/ii/background/Background.qml", "source: bgRoot.wallpaperSafetyTriggered ? \"\" : bgRoot.wallpaperPath", 'source: ""'),
     ("modules/ii/background/Background.qml", "        exclusionMode: ExclusionMode.Ignore\n",

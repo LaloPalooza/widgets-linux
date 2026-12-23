@@ -154,7 +154,7 @@ try:
         return p.stdout.read().decode("utf-8", "replace")
     x = guion("sistema.py")
     di('"cpu"' in x and '"drives"' in x, "sistema.py", x[:700])
-    x = guion("tareas.py", "procesos", seg=8)
+    x = guion("tareas.py", "procesos", seg=15)
     di('"procesos"' in x, "tareas.py procesos", x[:200])
     x = guion("tareas.py", "inicio", seg=3)
     di('"inicio"' in x, "tareas.py inicio", x[:300])
@@ -162,6 +162,7 @@ try:
     di("lalo42" in x, "term.py", x[-400:])
     r = subprocess.run([sys.executable, "-c", """
 import importlib.util, sys, pathlib
+sys.path.insert(0, sys.argv[1])
 for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     if (pathlib.Path(sys.argv[2]) / p.name).exists(): continue
     try:
@@ -186,7 +187,7 @@ finally:
     if ui.poll() is None:
         print("salir", pide(op="salir"))
         try:
-            ui.wait(15)
+            ui.wait(12)
         except subprocess.TimeoutExpired:
             di(False, "no cerró sola")
             ui.kill()

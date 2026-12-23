@@ -33,7 +33,8 @@ def main(a):
     f = sorted(p for p in dir_.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".avif"))
     for i, p in enumerate(f, 1):
         r = str(p).replace("\\", "/")
-        n = hashlib.md5(("file://" + "/".join(quote(x, safe="!*'()~") for x in ("/" + r if r[1:2] == ":" else r).split("/"))).encode()).hexdigest()
+        u = r[0].lower() + r[1:] if r[1:2] == ":" else r    # Qt.resolvedUrl("C:/…") devuelve «c:/…»
+        n = hashlib.md5(("file://" + "/".join(quote(x, safe="!*'()~") for x in u.split("/"))).encode()).hexdigest()
         try:
             hacer(p, f"{os.environ['XDG_CACHE_HOME']}/thumbnails/{tam}/{n}.png", LADO[tam])
         except (OSError, ValueError):

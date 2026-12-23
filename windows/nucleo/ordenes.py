@@ -67,7 +67,7 @@ def _rm(a, sale, alto):
     propias = [os.path.normcase(os.path.realpath(p)) for p in (TEMPORAL, ENTORNO.get("XDG_CACHE_HOME"), ENTORNO.get("XDG_STATE_HOME"),
                                                                ENTORNO.get("XDG_CONFIG_HOME")) if p]
     for x in _sin_opciones(a):
-        r = os.path.normcase(os.path.realpath(x))
+        r = os.path.normcase(os.path.realpath(ruta(x)))
         if not any(r.startswith(p + os.sep) for p in propias):       # solo lo que es de la interfaz
             print("rm fuera de las carpetas de la interfaz, no se hace:", x, file=sys.stderr)
             return 1
@@ -362,6 +362,7 @@ def _varias(pares):
 
 
 BASH = [
+    (r'echo "\$\(pidof kded6\)', lambda m, s, x: s(";\n") or 0),
     (r"magick '(?P<o>[^']+)' -resize (?P<n>\d+)x\d+ '(?P<d>[^']+)'", lambda m, s, x: _hijo(
         [PYTHON, str(GUIONES / "miniaturas.py"), "una", ruta(m["o"]), ruta(m["d"]), m["n"]], s, x)),
     (r"thumbgen-venv\.sh (?P<a>--size \S+ --machine_progress -d (?P<d>.+?)) \|\|", lambda m, s, x: _hijo(

@@ -9,7 +9,7 @@ import time
 from enum import IntEnum
 from pathlib import Path
 
-from PySide6.QtCore import Property, QEnum, QObject, Qt, QThread, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import QLocale, Property, QEnum, QObject, Qt, QThread, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import QCursor, QGuiApplication, QImage
 from PySide6.QtQml import QmlAttached
 from PySide6.QtQuick import QQuickImageProvider
@@ -276,7 +276,7 @@ class Escritorio(Obj):
                               "height": m.height, "scale": 1.0, "transform": 0, "focused": m.focused, "reserved": [0, 0, 0, 0],
                               "activeWorkspace": {"id": self.actual, "name": str(self.actual)},
                               "specialWorkspace": {"id": 0, "name": ""}} for m in self.monitores._v],
-                "devices": {"keyboards": [], "mice": []}, "cursorpos": {"x": QCursor.pos().x(), "y": QCursor.pos().y()},
+                "devices": {"keyboards": [{"main": True, "layout": QLocale.system().name()[:2], "active_keymap": QLocale.system().nativeLanguageName()}], "mice": []}, "cursorpos": {"x": QCursor.pos().x(), "y": QCursor.pos().y()},
                 "activewindow": next((c for c in self.clientes if c["focusHistoryID"] == 0), {})}.get(que)
 
     def ir_a(self, n):
@@ -462,7 +462,8 @@ class Pipewire(Obj):
             for nodo in self._nodes._v:
                 nodo.audio.lee()
         except Exception as e:                             # noqa: BLE001  se desconectó un dispositivo: volver a listar
-            if self.n % 40 == 0:
+            if str(e) != getattr(self, "aviso", ""):        # sin salida de audio se repetiría siempre
+                self.aviso = str(e)
                 print("[audio]", type(e).__name__, e, file=sys.stderr)
             self.n = -1
         self.n += 1

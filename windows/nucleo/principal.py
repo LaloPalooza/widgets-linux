@@ -12,10 +12,10 @@ from pathlib import Path
 os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
 os.environ.setdefault("QT_QUICK_FLICKABLE_WHEEL_DECELERATION", "10000")
 os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "1")
-from PySide6.QtCore import QObject, QTimer, QUrl, Slot, qInstallMessageHandler  # noqa: E402
+from PySide6.QtCore import Q_ARG, Q_RETURN_ARG, QLocale, QMetaObject, QObject, Qt, QTimer, QUrl, Slot, qInstallMessageHandler  # noqa: E402
 from PySide6.QtGui import QFontDatabase  # noqa: E402
 from PySide6.QtNetwork import QLocalServer, QLocalSocket  # noqa: E402
-from PySide6.QtQml import (QQmlAbstractUrlInterceptor, QQmlComponent, QQmlEngine, qmlRegisterSingletonInstance,  # noqa: E402
+from PySide6.QtQml import (QQmlComponent, QQmlEngine, qmlRegisterSingletonInstance,  # noqa: E402
                            qmlRegisterSingletonType, qmlRegisterType, qmlRegisterUncreatableType)
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
@@ -27,19 +27,17 @@ AQUI = Path(__file__).resolve().parent.parent
 TUBO = "lalo-widgets-" + re.sub(r"\W", "", os.environ.get("USERNAME") or os.environ.get("USER") or "x")
 
 
-class Rutas(QQmlAbstractUrlInterceptor):
-    """«file://» + C:\\… hecho a mano en el QML queda como una dirección válida, y /tmp va a la carpeta temporal."""
-    def intercept(self, url, tipo):
-        if len(url.scheme()) == 1:                          # «C:/…» sin file://
-            return QUrl.fromLocalFile(f"{url.scheme().upper()}:{url.path()}")
-        if url.scheme() != "file":
-            return url
-        h = url.host()
-        if len(h) == 1:
-            return QUrl.fromLocalFile(f"{h.upper()}:{url.path()}")
-        if url.path().startswith("/tmp/quickshell/"):
-            return QUrl.fromLocalFile(ordenes.ruta(url.path()))
-        return url
+ABRIDOR = b"""import QtQml
+QtObject {
+    property var vivos: []                       // si nadie los guarda, QML los borra
+    function abre(u) {
+        const c = Qt.createComponent(u)
+        const o = c.status === Component.Ready ? c.createObject(null) : null
+        if (!o) console.error("No se pudo abrir", u, c.errorString())
+        vivos.push(o)
+        return o
+    }
+}"""
 
 
 def registrar(q):
@@ -222,7 +220,7 @@ def primera(interfaz, casa):
     copia = casa / "datos" / ("fondo-inicial" + (Path(fondo).suffix or ".jpg"))      # el de Windows puede cambiar o borrarse
     copia.write_bytes(Path(fondo).read_bytes())
     cfg.parent.mkdir(parents=True, exist_ok=True)
-    cfg.write_text(json.dumps({"background": {"wallpaperPath": str(copia).replace("\\", "/"), "parallax": {"workspaceZoom": 1, "enableWorkspace": False, "enableSidebar": False}}, "sidebar": {"cornerOpen": {"bottom": False}},
+    cfg.write_text(json.dumps({"background": {"wallpaperPath": ("/" if WIN else "") + str(copia).replace("\\", "/"), "parallax": {"workspaceZoom": 1, "enableWorkspace": False, "enableSidebar": False}}, "sidebar": {"cornerOpen": {"bottom": False}},
                                 "language": {"ui": "es_MX"}}))
     estado = casa / "estado/quickshell/user"
     estado.mkdir(parents=True, exist_ok=True)
@@ -277,23 +275,24 @@ def main():
     p.avisar.connect(q["avisos"].avisar)
     registrar(q)
     # Después de registrar: un motor creado antes no reconoce bien los tipos hechos en Python
+    QLocale.setDefault(QLocale(QLocale.Language.Spanish, QLocale.Country.Mexico))        # fechas y días como en Linux
     motor = QQmlEngine()
     motor.quit.connect(app.quit)
-    rutas = Rutas()
-    motor.addUrlInterceptor(rutas)
     t.FileView.MOTOR = motor
     p.motor = motor
     motor.addImageProvider("icono", s.Iconos(interfaz))
     motor.addImageProvider("foto", q["capas"].fotos)
     motor.addImportPath(str(interfaz))
-    otras = []
 
+    c = QQmlComponent(motor)
+    c.setData(ABRIDOR, QUrl())
+    q["abridor"] = abridor = c.create()
+
+    # Desde QML y no con QQmlComponent.create(): esa llamada retiene a Python, y si el archivo carga otro (Loader) y el hilo
+    # que lee QML también lo necesita, se quedan esperándose para siempre.
     def abrir(archivo):
-        c = QQmlComponent(motor, QUrl.fromLocalFile(archivo))
-        o = c.create()
-        if o is None:
-            print("\n".join(e.toString() for e in c.errors()), file=sys.stderr, flush=True)
-        otras.append((c, o))
+        o = QMetaObject.invokeMethod(abridor, "abre", Qt.ConnectionType.DirectConnection, Q_RETURN_ARG("QVariant"),
+                                     Q_ARG("QVariant", QUrl.fromLocalFile(archivo)))
         return o
     p.abrir_qml.connect(abrir)
     if WIN:
