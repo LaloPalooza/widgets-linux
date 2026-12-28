@@ -69,7 +69,10 @@ def publica(v, trampa=False, **mas):
 
 
 def ciclo():
-    return sh(f"cmd jobscheduler run -f {P} 71")
+    r = sh(f"cmd jobscheduler run -f {P} 71 2>&1")
+    if "Running" not in r:
+        print("tarea:", r, flush=True)
+    return r
 
 
 def pantalla(si):
@@ -100,7 +103,7 @@ di(espera(lambda: sh(f"pidof {P}"), 40) and version() == 900, "abre la 900 como 
 time.sleep(12)
 di(f"{P}/.NovedadesServicio" not in sh(f"dumpsys jobscheduler {P} | grep 'u0a.*NovedadesServicio'"), "de fábrica no hay nada programado")
 F = f"/data/data/{P}/files"                             # lo demás se prueba en modo automático
-sh(f"echo auto > {F}/novedades-modo; chown $(stat -c %u:%g {F}) {F}/novedades-modo; restorecon {F}/novedades-modo; am force-stop {P}; input keyevent KEYCODE_HOME")
+sh(f"echo auto > {F}/novedades-modo; chown $(stat -c %u:%g {F}) {F}/novedades-modo; restorecon {F}/novedades-modo; kill $(pidof {P}); sleep 2; input keyevent KEYCODE_HOME")
 time.sleep(12)
 sh(f"echo mio > /data/data/{P}/files/marca")
 
