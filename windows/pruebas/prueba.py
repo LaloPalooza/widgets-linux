@@ -108,6 +108,12 @@ try:
     fijas = json.loads((CASA / "config/illogical-impulse/config.json").read_text(encoding="utf-8"))["dock"]
     print("dock", fijas)
     di(fijas["enable"] and "explorer" in fijas["pinnedApps"], "dock encendido con apps de Windows")
+    # lectura de accesos directos: igual que lo que dice Windows
+    acc = SALIDA / "prueba ñ.lnk"
+    subprocess.run(["powershell", "-NoProfile", "-Command", f"$l=(New-Object -ComObject WScript.Shell).CreateShortcut('{acc}'); $l.TargetPath='C:\\Windows\\System32\\notepad.exe'; $l.Save()"])
+    x = subprocess.run([sys.executable, "-c", "import sys, pathlib; from nucleo.principal import destino, ancladas; print(destino(pathlib.Path(sys.argv[1]).read_bytes())); print(ancladas())", str(acc)],
+                       cwd=AQUI, capture_output=True, text=True)
+    di(x.stdout.lower().startswith("c:\\windows\\system32\\notepad.exe"), "lee los accesos anclados", x.stdout.split("\n")[:2] + [x.stderr[-300:]])
     n = len(set(fijas["pinnedApps"]) | {v["clase"] for v in win.ventanas(ui.pid)})
     explorador = next((v["h"] for v in win.ventanas(ui.pid) if v["clase"] == "explorer"), 0)
     win.minimizar(explorador)
@@ -241,6 +247,18 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     raton(1605, 601)
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v[0] == "windows" and v[1] in ("normales", "clasicas"), "y regresan sin cerrarse el panel", v)
+    # dock de abajo: ocultarlo suelta su franja y queda guardado; luego se vuelve a fijar
+    def en_disco():
+        x = json.loads((CASA / "config/illogical-impulse/config.json").read_text(encoding="utf-8"))["dock"]
+        return x["enable"], x["pinnedOnStartup"], area()[3] < u32.GetSystemMetrics(1) - 40
+    raton(1600, 756)
+    raton(1825, 800)
+    v = en_disco()
+    foto("23-dock-oculto", 0.5)
+    raton(1605, 800)
+    v2 = en_disco()
+    di(not v[0] and not v[2] and v2 == (True, True, True), "dock: ocultar y fijar, y queda guardado", (v, v2))
+    raton(1600, 756)
     raton(1000, 700)
     pide(op="orden", cmd=["qs", "-p", str(INTERFAZ / "qs/settings.qml")])
     foto("16-ajustes-end4", 4)

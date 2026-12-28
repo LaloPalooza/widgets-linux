@@ -234,18 +234,36 @@ def primera(interfaz, casa):
     subprocess.run([sys.executable, str(AQUI / "guiones/colores.py"), "--noswitch"], env={**os.environ, **ordenes.ENTORNO}, **ordenes.SIN_VENTANA)
 
 
+def destino(b):
+    """Programa al que apunta un acceso directo (.lnk), leído del archivo; "" si no lo dice."""
+    import struct
+    if len(b) < 78 or b[:4] != b"L\0\0\0":
+        return ""
+    banderas, i = struct.unpack_from("<I", b, 20)[0], 76
+    if banderas & 1:                                       # lista de identificadores: se salta
+        i += 2 + struct.unpack_from("<H", b, i)[0]
+    if not banderas & 2 or len(b) < i + 28:
+        return ""
+    cabeza, tipo, _, local = struct.unpack_from("<4I", b, i + 4)
+    if not tipo & 1:
+        return ""
+    if cabeza >= 36:
+        t = b[i + struct.unpack_from("<I", b, i + 28)[0]:].decode("utf-16-le", "ignore")
+        return t.split("\0")[0]
+    return b[i + local:].split(b"\0")[0].decode("mbcs" if WIN else "cp1252", "replace")
+
+
 def ancladas():
     """Apps ancladas en la barra de Windows, por el nombre de su .exe."""
-    import subprocess
-    guion = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $s=New-Object -ComObject WScript.Shell; "
-             "Get-ChildItem \"$env:APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\*.lnk\" -EA 0 | "
-             "ForEach-Object { $s.CreateShortcut($_.FullName).TargetPath }")
-    try:
-        t = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", guion], capture_output=True, timeout=15, **ordenes.SIN_VENTANA).stdout
-    except (OSError, subprocess.SubprocessError):
-        return []
-    n = [x.strip().replace("\\", "/").rsplit("/", 1)[-1].lower() for x in t.decode("utf-8", "replace").splitlines()]
-    return [x[:-4] for x in n if x.endswith(".exe") and not x.endswith("_proxy.exe") and x not in ("explorer.exe", "update.exe")]
+    n = []
+    for f in sorted((Path(os.environ["APPDATA"]) / "Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar").glob("*.lnk"), key=lambda x: x.stat().st_mtime):
+        try:
+            x = destino(f.read_bytes()).replace("\\", "/").rsplit("/", 1)[-1].lower()
+        except (OSError, ValueError, IndexError):
+            continue
+        if x.endswith(".exe") and not x.endswith("_proxy.exe") and x not in ("explorer.exe", "update.exe"):
+            n.append(x[:-4])
+    return n
 
 
 def dock(casa):
@@ -265,7 +283,7 @@ def dock(casa):
         os.replace(nuevo, cfg)
         marca.parent.mkdir(parents=True, exist_ok=True)
         marca.touch()
-    except (OSError, ValueError, AttributeError) as e:
+    except (OSError, ValueError, AttributeError, KeyError) as e:
         print("[dock]", type(e).__name__, e, file=sys.stderr)
 
 

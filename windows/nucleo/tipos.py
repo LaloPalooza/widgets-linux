@@ -417,6 +417,7 @@ class JsonObject(QObject):
             m, js = self.metaObject(), FileView.MOTOR.toScriptValue(self)
             fuera = {"objectName"}
             self._nombres = []
+            avisa = lambda *_: self._avisa()  # noqa: E731  con el método a secas, PySide no entrega la señal en objetos hechos en QML
             for i in range(QObject.staticMetaObject.propertyCount(), m.propertyCount()):
                 p = m.property(i)
                 if p.name() in fuera:
@@ -427,9 +428,9 @@ class JsonObject(QObject):
                 self._nombres.append((p.name(), hijo))
                 if hijo is not None:
                     hijo.nombres()
-                    hijo.cambio.connect(self._avisa)
+                    hijo.cambio.connect(avisa)
                 elif p.hasNotifySignal():
-                    QObject.connect(self, SIGNAL(bytes(p.notifySignal().methodSignature()).decode()), self._avisa)
+                    QObject.connect(self, SIGNAL(bytes(p.notifySignal().methodSignature()).decode()), avisa)
         return self._nombres
 
     def _avisa(self, *_):
@@ -516,7 +517,7 @@ class FileView(QObject):
         if self._ad is not None and not getattr(self._ad, "_atado", False):
             self._ad._atado = True
             self._ad.nombres()
-            self._ad.cambio.connect(self._cambio_ad)
+            self._ad.cambio.connect(lambda: self._cambio_ad())
 
     def _cambio_ad(self):
         self.adapterUpdated.emit()

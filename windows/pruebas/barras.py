@@ -49,6 +49,7 @@ def abre(**mas):
 
 def resumen(t):
     v = [x[:200] for x in dict.fromkeys(t().splitlines()) if x.startswith(("[barra]", "Equipo", "Traceback", "No se pudo")) or "dapter" in x or "Creating" in x or "rror" in x]
+    v.sort(key=lambda x: not x.startswith(("[", "Equipo", "Trace")))
     print("   ", "\n    ".join(v[:12]), flush=True)
 
 
