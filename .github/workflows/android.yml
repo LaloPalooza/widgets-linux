@@ -39,9 +39,11 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | sdkmanager "$I" emulator platform-tools > /dev/null
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n p -k "$I" -d pixel_6 > /dev/null
-          nohup emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
-          timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          nohup emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 -no-metrics > emu.log 2>&1 &
+          sleep 20; tail -5 emu.log; ls -la /dev/kvm; adb devices
+          timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { cat emu.log | tail -40; df -h /; exit 1; }
           sleep 15
           python3 android/pruebas/novedades.py apk capturas
       - uses: actions/upload-artifact@v5
