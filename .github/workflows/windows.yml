@@ -27,7 +27,7 @@ jobs:
         shell: powershell
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          $s = Start-Process python -ArgumentList '-m http.server 8123 -d paquete' -PassThru -WindowStyle Hidden
+          $s = Start-Process python -ArgumentList '-m http.server 8123 -b 127.0.0.1 -d paquete' -PassThru -WindowStyle Hidden
           Start-Sleep 2
           $env:LALO_BASE = 'http://127.0.0.1:8123'; $env:LALO_ACCION = 'instalar'
           $t = Get-Date
@@ -76,8 +76,12 @@ jobs:
       - name: Instalar y probar
         shell: powershell
         run: |
+          # la bienvenida de Windows 11 tapa todo el escritorio de la máquina de prueba
+          Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Name, MainWindowTitle | Format-Table | Out-String
+          New-Item -Force 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' | Set-ItemProperty -Name DisablePrivacyExperience -Value 1 -Type DWord
+          Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost*, msoobe -ErrorAction SilentlyContinue | ForEach-Object { "se cierra $($_.Name)"; Stop-Process $_ -Force }
           $env:LOCALAPPDATA = "C:\Peque$([char]241)a Mu$([char]241)oz"; New-Item -ItemType Directory $env:LOCALAPPDATA | Out-Null
-          $s = Start-Process python -ArgumentList '-m http.server 8123 -d paquete' -PassThru -WindowStyle Hidden
+          $s = Start-Process python -ArgumentList '-m http.server 8123 -b 127.0.0.1 -d paquete' -PassThru -WindowStyle Hidden
           Start-Sleep 2
           $env:LALO_BASE = 'http://127.0.0.1:8123'; $env:LALO_ACCION = 'instalar'
           irm http://127.0.0.1:8123/lalo-widgets-windows.ps1 | iex

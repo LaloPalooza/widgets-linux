@@ -256,8 +256,13 @@ def main():
             k.WaitForSingleObject(ctypes.c_void_p(h), 20000)
         import time
         time.sleep(1)
-    if (casa / "dibujo").exists():                         # en este equipo la tarjeta de video no mostró la barra
+    if "LALO_DIBUJO" not in os.environ and (casa / "dibujo").exists():      # la forma que sí mostró la barra en este equipo (escritorio.py)
+        os.environ["LALO_DIBUJO"] = (casa / "dibujo").read_text().strip()
+    dibujo = os.environ.get("LALO_DIBUJO", "")
+    if dibujo == "software":
         os.environ["QSG_RHI_PREFER_SOFTWARE_RENDERER"] = "1"
+    elif dibujo == "opengl":
+        os.environ["QSG_RHI_BACKEND"] = "opengl"
     os.environ.setdefault("QSG_INFO", "1")                 # el registro dice con qué se dibuja
     limpia = lambda p: str(p).replace("\\", "/")  # noqa: E731
     env = {"HOME": limpia(Path.home()), "XDG_CONFIG_HOME": limpia(casa / "config"), "XDG_STATE_HOME": limpia(casa / "estado"),
@@ -286,7 +291,7 @@ def main():
     qInstallMessageHandler(mensaje)
     import platform
     print("Equipo:", platform.platform(), platform.machine(), "|", *[f"{x.name()} {x.geometry().width()}x{x.geometry().height()} a {x.devicePixelRatio():.2f}" for x in app.screens()],
-          "| software" if os.environ.get("QSG_RHI_PREFER_SOFTWARE_RENDERER") else "", flush=True)
+          "| dibujo:", dibujo or "tarjeta", flush=True)
 
     q = {"global": s.QuickshellGlobal(interfaz / "qs")}
     q["escritorio"] = s.Escritorio(lambda: q["global"]._s)

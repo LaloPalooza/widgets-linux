@@ -98,7 +98,8 @@ class Arreglos:
         from PySide6.QtCore import QTimer
         import os
         self.capas, self.casa, self.zonas, self.auto = capas, casa, {}, False
-        self.vista, self.revisiones, self.latido = False, 0, Path(casa) / "tmp" / "latido"
+        self.vista, self.revisiones, self.fallos, self.latido = False, 0, 0, Path(casa) / "tmp" / "latido"
+        self.dibujo = os.environ.get("LALO_DIBUJO", "")
         guardar_antes(casa)
         subprocess.Popen([sys.executable, "-m", "nucleo.escritorio", "guardia", str(os.getpid()), str(casa)],
                          cwd=str(Path(__file__).resolve().parent.parent), creationflags=0x08000008)
@@ -129,26 +130,35 @@ class Arreglos:
         if r is True:
             self.vista = True
             print(f"[barra] se ve ({self.revisiones * 0.7:.0f} s); se oculta la de Windows", flush=True)
+            if self.dibujo:                                 # la próxima vez, directo así
+                (Path(self.casa) / "dibujo").write_text(self.dibujo)
             self.capas.al_reservar = self.reservar
             self.reservar(self.capas.reserva)
-        elif self.revisiones % 10 == 0:
-            print("[barra] todavía no se ve:", r, flush=True)
-            if self.revisiones == 40 and r != "tapada":     # 28 s: esta tarjeta de video no la muestra
+        else:
+            if self.revisiones % 10 == 0:
+                print("[barra] todavía no se ve:", r, flush=True)
+            self.fallos += r not in ("tapada", "no ha cargado")
+            if self.fallos == 25:                           # unos 17 s ya cargada: esta forma de dibujar no la muestra
                 self.sin_barra(r)
 
     def sin_barra(self, motivo):
-        """Otra vez con dibujo por software; si tampoco, se quedan las dos barras y se dice."""
+        """Se reabre dibujando de otra forma (tarjeta, software, OpenGL). Si ninguna sirve, abierta y con la barra de Windows puesta."""
         import os
-        marca = Path(self.casa) / "dibujo"
-        if not os.environ.get("QSG_RHI_PREFER_SOFTWARE_RENDERER") and not os.environ.get("LALO_SIN_REINTENTO"):
-            print("[barra] se reabre con dibujo por software", flush=True)
-            marca.write_text("software")
-            subprocess.Popen([sys.executable, "-m", "nucleo.principal", *sys.argv[1:sys.argv.index("--espera") if "--espera" in sys.argv else None], "--espera", str(os.getpid())],
-                             cwd=str(Path(__file__).resolve().parent.parent), creationflags=0x08000008)
-            from PySide6.QtWidgets import QApplication
-            QApplication.quit()
-        else:
+        formas = ["", "software", "opengl"]
+        k = formas.index(self.dibujo) + 1 if self.dibujo in formas else 0
+        if os.environ.get("LALO_SIN_REINTENTO"):
             print("[barra] no se pudo mostrar; la de Windows se queda:", motivo, flush=True)
+            return
+        ultima = k == len(formas)
+        forma = "" if ultima else formas[k]
+        print("[barra] se reabre dibujando con", forma or "la tarjeta", flush=True)
+        (Path(self.casa) / "dibujo").unlink(missing_ok=True)
+        args = sys.argv[1:sys.argv.index("--espera") if "--espera" in sys.argv else None]
+        subprocess.Popen([sys.executable, "-m", "nucleo.principal", *args, "--espera", str(os.getpid())], cwd=str(Path(__file__).resolve().parent.parent),
+                         creationflags=0x08000008, env={**{x: v for x, v in os.environ.items() if not x.startswith("QSG_RHI")}, "LALO_DIBUJO": forma,
+                                                        **({"LALO_SIN_REINTENTO": "1"} if ultima else {})})
+        from PySide6.QtWidgets import QApplication
+        QApplication.quit()
 
     def reservar(self, reserva):
         from PySide6.QtGui import QGuiApplication

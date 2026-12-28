@@ -233,6 +233,16 @@ class Capas(QObject):
             h, g = int(v.winId()), v.geometry()
             if not u32.IsWindowVisible(w.HWND(h)):
                 return "Windows no la muestra"
+            from . import win
+            k = p.devicePixelRatio()
+            o, r, vueltas = u32.GetWindow(w.HWND(h), 3), w.RECT(), 0
+            while o and vueltas < 500:                      # ¿hay algo de otro programa encima? (bienvenida de Windows, bloqueo, UAC…)
+                if win.pid(o) != os.getpid() and u32.IsWindowVisible(w.HWND(o)) and not win.cubierta(o):
+                    u32.GetWindowRect(w.HWND(o), ctypes.byref(r))
+                    if r.right - r.left >= g.width() * k * 0.9 and r.top <= g.y() + 4 and r.bottom >= g.y() + d[10] * k:
+                        print("[barra] tapada por", win.clase(o), win.exe(win.pid(o)), flush=True)
+                        return "tapada"
+                o, vueltas = u32.GetWindow(w.HWND(o), 3), vueltas + 1
             suya = v.grabWindow()
             if suya.isNull():
                 return "sin dibujo"
