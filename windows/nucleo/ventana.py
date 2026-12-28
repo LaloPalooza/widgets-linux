@@ -240,7 +240,10 @@ class Capas(QObject):
                 if win.pid(o) != os.getpid() and u32.IsWindowVisible(w.HWND(o)) and not win.cubierta(o):
                     u32.GetWindowRect(w.HWND(o), ctypes.byref(r))
                     if r.right - r.left >= g.width() * k * 0.9 and r.top <= g.y() + 4 and r.bottom >= g.y() + d[10] * k:
-                        print("[barra] tapada por", win.clase(o), win.exe(win.pid(o)), flush=True)
+                        quien = f"{win.clase(o)} {win.exe(win.pid(o))}"
+                        if quien != getattr(self, "_tapa", ""):
+                            self._tapa = quien
+                            print("[barra] tapada por", quien, flush=True)
                         return "tapada"
                 o, vueltas = u32.GetWindow(w.HWND(o), 3), vueltas + 1
             suya = v.grabWindow()

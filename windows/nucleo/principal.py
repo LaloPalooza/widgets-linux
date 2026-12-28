@@ -247,6 +247,9 @@ def main():
     interfaz = Path(args[0]).resolve()
     casa = Path(args[args.index("--config") + 1] if "--config" in args else interfaz.parent / "datos").resolve()
     registro(casa)
+    import faulthandler
+    faulthandler.enable(sys.stderr)
+    faulthandler.dump_traceback_later(90, file=sys.stderr)
     if "--espera" in args and WIN:                         # se reabre sola: que termine la anterior
         import ctypes
         k = ctypes.WinDLL("kernel32")
@@ -280,9 +283,23 @@ def main():
     app = QApplication(sys.argv[:1])
     app.setApplicationName("quickshell")
     app.setQuitOnLastWindowClosed(False)
-    if "--otra" not in args and mandar({"destino": "", "funcion": ""}) is not None:
+    otra = None if "--otra" in args else mandar({"destino": "", "funcion": ""})
+    if otra:
         print("Ya está abierta")
         return 0
+    if otra == "" and WIN:                                 # está, pero trabada: se cierra y se abre esta
+        from . import win
+        try:
+            viejo = int((casa / "tmp/latido").read_text())
+        except (OSError, ValueError):
+            viejo = 0
+        if not viejo or os.path.dirname(win.exe(viejo)).lower() != os.path.dirname(sys.executable).lower():
+            print("Ya está abierta")
+            return 0
+        print("La anterior estaba trabada: se cierra", flush=True)
+        os.kill(viejo, 9)
+        import time
+        time.sleep(3)
     for f in sorted((interfaz / "fuentes").glob("*.[to]tf")):
         QFontDatabase.addApplicationFont(str(f))
 

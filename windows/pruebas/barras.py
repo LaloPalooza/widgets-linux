@@ -80,8 +80,11 @@ for nombre, pasos in (("100 %", 0), ("150 %", 2)):
         x = psutil.Process(p.pid)
         x.suspend()
         di(espera(barra, 30), "congelada: vuelve la de Windows")
-        x.resume()
-        di(espera(lambda: not barra(), 10), "reacciona: se oculta otra vez")
+        # abrirla de nuevo cierra la trabada, en vez de decir «ya está abierta»
+        p2, t2 = abre(LALO_SIN_REINTENTO="1")
+        di(espera(lambda: "[barra] se ve" in t2(), 60) and p.poll() is not None, "abrir otra vez con la anterior trabada")
+        p, t = p2, t2
+        di(espera(lambda: not barra(), 10), "y se oculta la de Windows")
         p.kill()
         di(espera(barra, 10), "cerrada a la fuerza: vuelve la de Windows")
         time.sleep(2)
@@ -89,6 +92,18 @@ for nombre, pasos in (("100 %", 0), ("150 %", 2)):
         cierra(p)
         di(barra(), "al salir vuelve la de Windows")
         escala(0)
+
+tardan = []
+for i in range(8):                                      # arranques seguidos: que ninguno se trabe
+    p, t = abre(LALO_SIN_REINTENTO="1")
+    t0 = time.time()
+    if not espera(lambda: "[barra] se ve" in t(), 45):
+        di(False, f"arranque {i + 1}", t()[-3000:])
+    tardan.append(round(time.time() - t0, 1))
+    p.kill()
+    espera(barra, 10)
+    time.sleep(1)
+di(max(tardan) < 45, "ocho arranques seguidos", tardan)
 
 p, t = abre(LALO_PRUEBA_SIN_BARRA="1")
 nunca = not espera(lambda: not barra(), 25)

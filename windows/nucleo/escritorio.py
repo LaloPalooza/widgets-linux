@@ -110,9 +110,12 @@ class Arreglos:
 
     def cuidar(self):
         """Oculta la barra de Windows, pero solo cuando la nuestra ya se ve en la pantalla."""
+        import faulthandler
+        import os
         from . import win
+        faulthandler.dump_traceback_later(20, file=sys.stderr)       # si se traba, el registro dice dónde
         try:
-            self.latido.write_text("")                      # la guardia devuelve la barra si esto deja de cambiar
+            self.latido.write_text(str(os.getpid()))        # la guardia devuelve la barra si esto deja de cambiar
         except OSError:
             pass
         if not self.vista:

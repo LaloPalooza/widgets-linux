@@ -78,7 +78,7 @@ jobs:
         run: |
           # la bienvenida de Windows 11 tapa todo el escritorio de la máquina de prueba
           Get-Process | Where-Object { $_.MainWindowTitle } | Select-Object Name, MainWindowTitle | Format-Table | Out-String
-          New-Item -Force 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' | Set-ItemProperty -Name DisablePrivacyExperience -Value 1 -Type DWord
+          reg add HKLM\SOFTWARE\Policies\Microsoft\Windows\OOBE /v DisablePrivacyExperience /t REG_DWORD /d 1 /f
           Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost*, msoobe -ErrorAction SilentlyContinue | ForEach-Object { "se cierra $($_.Name)"; Stop-Process $_ -Force }
           $env:LOCALAPPDATA = "C:\Peque$([char]241)a Mu$([char]241)oz"; New-Item -ItemType Directory $env:LOCALAPPDATA | Out-Null
           $s = Start-Process python -ArgumentList '-m http.server 8123 -b 127.0.0.1 -d paquete' -PassThru -WindowStyle Hidden
