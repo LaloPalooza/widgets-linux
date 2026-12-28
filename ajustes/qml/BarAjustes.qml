@@ -38,8 +38,12 @@ Item {
         width: 8; height: 8; radius: 4
         color: Appearance.colors.colTertiary ?? Appearance.m3colors.m3tertiary
     }
-    Component.onCompleted: Secciones.agregar({ id: "novedades", titulo: "Actualizaciones", simbolo: "update",
-                                               url: Qt.resolvedUrl("NovedadesSeccion.qml"), orden: 5 })
+    Component.onCompleted: {
+        Secciones.agregar({ id: "novedades", titulo: "Actualizaciones", simbolo: "update",
+                            url: Qt.resolvedUrl("NovedadesSeccion.qml"), orden: 5 })
+        Secciones.agregar({ id: "dock", titulo: "Dock de abajo", simbolo: "dock_to_bottom",
+                            url: Qt.resolvedUrl("DockSeccion.qml"), orden: 6 })
+    }
     MouseArea {
         id: trigger
         anchors.fill: parent

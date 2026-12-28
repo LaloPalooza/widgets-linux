@@ -19,6 +19,11 @@ La de Windows solo se oculta cuando la nuestra ya se ve en la pantalla (se compa
 dibujando de otra forma (tarjeta de video → software → OpenGL) y recuerdan la que sirvió (`datos\dibujo`); si ninguna sirve, se queda la barra de Windows. También
 vuelve si los widgets se traban (16 s) o se cierran a la fuerza. Para ver la causa: instalador, opción **4 Diagnóstico** (copia el registro).
 
+## Dock de abajo
+Es el dock de end-4 (`dock` en su `config.json`), que de fábrica viene apagado; en Linux se queda como lo tenga Lalo. En Windows se enciende **una vez** (marca
+`config/lalo-widgets/dock-abajo`), fijo y con el Explorador y las apps ancladas en la barra de Windows. Ajustes → **Dock de abajo**: Fijo · Se asoma · Oculto.
+Clic derecho en una app: fijarla o quitarla; clic central: otra ventana. Las apps de la Store ancladas en Windows no se copian: se fijan a mano.
+
 ## Ajustes → Ventanas
 - **Ventanas:** Normales · Mosaico · Columnas (Win+Ctrl+Alt+V cambia entre las tres). Al volver a Normales o cerrar, cada
   ventana regresa a donde estaba. Las abiertas como administrador no se pueden mover.
