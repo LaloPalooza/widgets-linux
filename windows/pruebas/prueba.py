@@ -76,7 +76,7 @@ antes = {"barra": barra(), "area": area(), "fondo": win.fondo_actual()}
 print("antes", antes)
 reg = open(SALIDA / "interfaz.log", "w", encoding="utf-8", errors="replace")
 ui = subprocess.Popen([sys.executable, "-X", "faulthandler", "-m", "nucleo.principal", str(INTERFAZ), "--config", str(CASA)], cwd=AQUI, stdout=reg,
-                      stderr=subprocess.STDOUT, env={**os.environ, "LALO_PRUEBA": "1", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"})
+                      stderr=subprocess.STDOUT, env={**os.environ, "LALO_PRUEBA": "1", "LALO_SIN_REINTENTO": "1", "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"})
 for _ in range(90):
     time.sleep(0.5)
     if "LISTA" in (SALIDA / "interfaz.log").read_text(encoding="utf-8", errors="replace") or ui.poll() is not None:
@@ -85,6 +85,14 @@ di(ui.poll() is None, "arranca")
 mias = []
 try:
     foto("01-inicio", 8)
+    texto = lambda: (SALIDA / "interfaz.log").read_text(encoding="utf-8", errors="replace")  # noqa: E731
+    for _ in range(80):
+        if "[barra] se ve" in texto():
+            break
+        time.sleep(0.5)
+    print(*[x for x in texto().splitlines() if x.startswith(("[barra]", "Equipo", "Creating QRhi")) or "Adapter" in x or "adapter" in x][:8], sep="\n")
+    di("[barra] se ve" in texto(), "nuestra barra se ve en la pantalla")
+    foto("01-inicio", 1.5)
     di(not barra(), "barra de Windows oculta")
     di(area()[1] > 20 and area()[3] == u32.GetSystemMetrics(1), "área de trabajo", area())
     previas = {v["h"] for v in win.ventanas(ui.pid)}

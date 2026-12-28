@@ -10,6 +10,10 @@ Instalar, actualizar o quitar (PowerShell normal, **sin** administrador):
 Todo queda en `%LOCALAPPDATA%\LaloWidgets`. «Cerrar los widgets» (menú Inicio o Win+Ctrl+Alt+Q) devuelve la barra de Windows;
 «Quitar los widgets» además regresa el fondo y el tema que tenías (guardados en `datos\windows-antes.json`) y borra el programa.
 
+## Actualizaciones
+Ajustes → **Actualizaciones**: *Automáticas* (de fábrica), *Solo avisar* o *Apagadas*. Se instala sola sin pantalla completa, bloqueo ni música; si la versión
+nueva no contesta, regresa sola a la anterior, y hay botón para volver. Si cambian los paquetes de Python, espera a que pulses «Instalar». Ver `LEEME.md` §19.
+
 ## Ajustes → Ventanas
 - **Ventanas:** Normales · Mosaico · Columnas (Win+Ctrl+Alt+V cambia entre las tres). Al volver a Normales o cerrar, cada
   ventana regresa a donde estaba. Las abiertas como administrador no se pueden mover.
@@ -22,7 +26,7 @@ paneles de end-4, hoja de atajos, temas según el fondo y los dos modos (normal 
 
 - **Ecualizador:** la pantalla funciona, pero Windows necesita [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) para filtrar el sonido.
 - **No se puede o falta:** iconos de otras apps junto al reloj (abrir la barra de Windows cerrando los widgets), cambiar la pantalla de bloqueo, mostrar las
-  notificaciones de otras apps dentro del panel, PozolPhone, actualizador (Windows Update hace eso) y Luna.
+  notificaciones de otras apps dentro del panel, PozolPhone, actualizador del sistema (Windows Update hace eso) y Luna.
 - Los shaders interactivos no siguen al ratón cuando están detrás de los iconos.
 
 ## Desarrollo

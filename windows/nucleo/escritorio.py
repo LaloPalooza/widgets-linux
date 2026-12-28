@@ -98,23 +98,57 @@ class Arreglos:
         from PySide6.QtCore import QTimer
         import os
         self.capas, self.casa, self.zonas, self.auto = capas, casa, {}, False
+        self.vista, self.revisiones, self.latido = False, 0, Path(casa) / "tmp" / "latido"
         guardar_antes(casa)
         subprocess.Popen([sys.executable, "-m", "nucleo.escritorio", "guardia", str(os.getpid()), str(casa)],
                          cwd=str(Path(__file__).resolve().parent.parent), creationflags=0x08000008)
-        capas.al_reservar = self.reservar
         self.t = QTimer(interval=700)
         self.t.timeout.connect(self.cuidar)
         self.t.start()
         self.cuidar()
 
     def cuidar(self):
-        """El Explorador puede reiniciarse o volver a mostrar su barra."""
+        """Oculta la barra de Windows, pero solo cuando la nuestra ya se ve en la pantalla."""
         from . import win
+        try:
+            self.latido.write_text("")                      # la guardia devuelve la barra si esto deja de cambiar
+        except OSError:
+            pass
+        if not self.vista:
+            self.revisar()
+            return
         if not self.auto:
             self.auto = True
             win.barra_auto(True)                            # ya no reserva espacio
         if any(win.u32.IsWindowVisible(h) for h in win.barras()):
             win.barra_ver(False)
+
+    def revisar(self):
+        self.revisiones += 1
+        r = self.capas.barra_en_pantalla()
+        if r is True:
+            self.vista = True
+            print(f"[barra] se ve ({self.revisiones * 0.7:.0f} s); se oculta la de Windows", flush=True)
+            self.capas.al_reservar = self.reservar
+            self.reservar(self.capas.reserva)
+        elif self.revisiones % 10 == 0:
+            print("[barra] todavía no se ve:", r, flush=True)
+            if self.revisiones == 40 and r != "tapada":     # 28 s: esta tarjeta de video no la muestra
+                self.sin_barra(r)
+
+    def sin_barra(self, motivo):
+        """Otra vez con dibujo por software; si tampoco, se quedan las dos barras y se dice."""
+        import os
+        marca = Path(self.casa) / "dibujo"
+        if not os.environ.get("QSG_RHI_PREFER_SOFTWARE_RENDERER") and not os.environ.get("LALO_SIN_REINTENTO"):
+            print("[barra] se reabre con dibujo por software", flush=True)
+            marca.write_text("software")
+            subprocess.Popen([sys.executable, "-m", "nucleo.principal", *sys.argv[1:sys.argv.index("--espera") if "--espera" in sys.argv else None], "--espera", str(os.getpid())],
+                             cwd=str(Path(__file__).resolve().parent.parent), creationflags=0x08000008)
+            from PySide6.QtWidgets import QApplication
+            QApplication.quit()
+        else:
+            print("[barra] no se pudo mostrar; la de Windows se queda:", motivo, flush=True)
 
     def reservar(self, reserva):
         from PySide6.QtGui import QGuiApplication
@@ -142,7 +176,19 @@ if __name__ == "__main__":
         k.OpenProcess.restype = w.HANDLE
         h = k.OpenProcess(0x100000, False, int(sys.argv[2]))
         if h:
-            k.WaitForSingleObject(w.HANDLE(h), 0xFFFFFFFF)
+            import time
+            latido, quieto, antes = Path(sys.argv[3]) / "tmp" / "latido", 0, None
+            while k.WaitForSingleObject(w.HANDLE(h), 2000) == 0x102:        # sigue viva, ¿pero responde?
+                try:
+                    ahora = latido.stat().st_mtime
+                except OSError:
+                    ahora = None
+                quieto = quieto + 1 if ahora == antes else 0
+                antes = ahora
+                if quieto == 8:                                              # 16 s trabada: la barra de Windows vuelve
+                    from . import win
+                    win.barra_ver(True)
+            time.sleep(0.2)
         devolver_barra(sys.argv[3])
     elif sys.argv[1] == "restaurar":
         restaurar(sys.argv[2])

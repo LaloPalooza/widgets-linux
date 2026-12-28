@@ -171,6 +171,16 @@ function Actualiza {
     Abre
 }
 
+function Diagnostica {
+    $r = Join-Path $casa 'registro.txt'
+    $v = (Get-CimInstance Win32_VideoController | ForEach-Object { "$($_.Name) $($_.DriverVersion)" }) -join ' | '
+    $t = "Widgets de Lalo $VERSION`nWindows $([Environment]::OSVersion.Version)`nVideo: $v`nProcesos: $(@(Mios).Count)`n"
+    if (Test-Path $r) { $t += (Get-Content $r -Encoding UTF8 | Select-Object -First 60 | Out-String) + "…`n" + (Get-Content $r -Encoding UTF8 -Tail 60 | Out-String) } else { $t += 'No hay registro: nunca llegó a abrir.' }
+    $t = $t.Replace($env:USERPROFILE, '~').Replace($env:USERPROFILE.Replace('\', '/'), '~')
+    Set-Clipboard $t
+    Di 'Copiado: pégalo en el chat (Ctrl+V).' Green
+}
+
 function Quita {
     if (-not (Test-Path $prog)) { Di 'No está instalado.'; return }
     if (-not $solo -and -not (Pregunta '¿Quitar los widgets y dejar Windows como estaba?')) { return }
@@ -199,8 +209,8 @@ try {
     elseif ($env:LALO_QUITAR) { Quita; Read-Host '  Enter para cerrar' | Out-Null }
     else {
         Write-Host ''
-        Write-Host "  1  Instalar o actualizar`n  2  Quitar (deja Windows como estaba)`n  3  Solo cerrar y devolver la barra de Windows`n  0  Salir`n"
-        switch (Read-Host '  Opción') { '1' { Instala } '2' { Quita } '3' { Cierra; Restaura } default { Di 'No se cambió nada.' } }
+        Write-Host "  1  Instalar o actualizar`n  2  Quitar (deja Windows como estaba)`n  3  Solo cerrar y devolver la barra de Windows`n  4  Diagnóstico (copia el registro para mandárselo a Claude)`n  0  Salir`n"
+        switch (Read-Host '  Opción') { '1' { Instala } '2' { Quita } '3' { Cierra; Restaura } '4' { Diagnostica } default { Di 'No se cambió nada.' } }
     }
 } catch { Write-Host "  Error: $_" -ForegroundColor Red; if ($solo) { exit 1 } }
 }

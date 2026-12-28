@@ -169,6 +169,8 @@ class Capas(QObject):
         n = (e | HERRAMIENTA | CAPAS_WS) & ~NO_ACTIVAR if teclas else e | HERRAMIENTA | CAPAS_WS | NO_ACTIVAR
         if n != e:
             u32.SetWindowLongPtrW(h, EXSTYLE, n)
+            if not e & CAPAS_WS:                            # sin esto Windows puede no mostrar nunca una ventana «por capas»
+                u32.SetLayeredWindowAttributes(w.HWND(h), 0, 255, 2)
         abajo = capa <= int(WlrLayer.E.Bottom)
         clave = (capa, teclas)
         if v.property("_capaLalo") != str(clave):
@@ -201,7 +203,9 @@ class Capas(QObject):
         from . import win
         h = u32.GetForegroundWindow()
         llena = False
-        if h and win.pid(h) != os.getpid() and win.clase(h) not in ("Progman", "WorkerW", "Shell_TrayWnd", "XamlExplorerHostIslandWindow"):
+        # Las capas invisibles de Windows, de la tarjeta de video o de grabadores también miden toda la pantalla: no cuentan
+        if h and win.pid(h) != os.getpid() and win.clase(h) not in win.OCULTAS | {"ForegroundStaging", "MultitaskingViewFrame", "CEF-OSC-WIDGET"} \
+                and u32.IsWindowVisible(h) and not win.cubierta(h) and not u32.GetWindowLongPtrW(h, EXSTYLE) & (HERRAMIENTA | TRANSPARENTE | NO_ACTIVAR):
             r = win.w.RECT()
             u32.GetWindowRect(h, win.ctypes.byref(r))
             for s in QGuiApplication.screens():
@@ -212,6 +216,45 @@ class Capas(QObject):
             for v, clase, adj in list(self.v.values()):
                 if adj is not None and adj.property("layer") == int(WlrLayer.E.Top) and v.isVisible():
                     u32.SetWindowPos(int(v.winId()), FONDO if llena else TOPE, 0, 0, 0, 0, 0x13)
+
+    def barra_en_pantalla(self):
+        """True si la barra se ve de verdad: compara lo que dibujó con lo que hay en el monitor. Si no, el motivo."""
+        if os.environ.get("LALO_PRUEBA_SIN_BARRA"):
+            return "prueba"
+        p = QGuiApplication.primaryScreen()
+        for v, clase, _ in list(self.v.values()):
+            if clase != "panel" or not v.isVisible() or self._pantalla(v) is not p:
+                continue
+            d = llama(v, "_datos")
+            if d[10] <= 0:
+                continue
+            if self.llena:
+                return "tapada"
+            h, g = int(v.winId()), v.geometry()
+            if not u32.IsWindowVisible(w.HWND(h)):
+                return "Windows no la muestra"
+            suya = v.grabWindow()
+            if suya.isNull():
+                return "sin dibujo"
+            todo = p.grabWindow(0).toImage()
+            kx, ky = suya.width() / g.width(), todo.width() / p.geometry().width()
+            iguales = total = 0
+            for y in range(3, int(d[10]), 4):
+                for x in range(4, g.width(), 12):
+                    c = suya.pixelColor(min(suya.width() - 1, int(x * kx)), min(suya.height() - 1, int(y * kx)))
+                    if c.alpha() < 250:
+                        continue
+                    e = todo.pixelColor(min(todo.width() - 1, int((g.x() - p.geometry().x() + x) * ky)), min(todo.height() - 1, int((g.y() - p.geometry().y() + y) * ky)))
+                    total += 1
+                    iguales += abs(c.red() - e.red()) + abs(c.green() - e.green()) + abs(c.blue() - e.blue()) < 60
+            if total < 40:
+                return True if v.isExposed() and suya.width() > 1 and self._con_dibujo(suya) else "vacía"
+            return True if iguales > total * 0.6 else f"no coincide con el monitor ({iguales} de {total})"
+        return "no ha cargado"
+
+    @staticmethod
+    def _con_dibujo(img):
+        return any(img.pixelColor(x, y).alpha() > 40 for x in range(0, img.width(), 7) for y in range(0, min(40, img.height()), 5))
 
     def _mira(self):
         self.vuelta = (self.vuelta + 1) % 12
@@ -234,6 +277,8 @@ class Capas(QObject):
                     h = int(v.winId())
                     e = u32.GetWindowLongPtrW(h, EXSTYLE)
                     u32.SetWindowLongPtrW(h, EXSTYLE, e | TRANSPARENTE | CAPAS_WS if pasa else e & ~TRANSPARENTE)
+                    if pasa and not e & CAPAS_WS:
+                        u32.SetLayeredWindowAttributes(w.HWND(h), 0, 255, 2)
         abajo = self._botones()
         if abajo and not self.boton:
             self._clic(punto)

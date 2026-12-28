@@ -247,6 +247,18 @@ def main():
     interfaz = Path(args[0]).resolve()
     casa = Path(args[args.index("--config") + 1] if "--config" in args else interfaz.parent / "datos").resolve()
     registro(casa)
+    if "--espera" in args and WIN:                         # se reabre sola: que termine la anterior
+        import ctypes
+        k = ctypes.WinDLL("kernel32")
+        k.OpenProcess.restype = ctypes.c_void_p
+        h = k.OpenProcess(0x100000, False, int(args[args.index("--espera") + 1]))
+        if h:
+            k.WaitForSingleObject(ctypes.c_void_p(h), 20000)
+        import time
+        time.sleep(1)
+    if (casa / "dibujo").exists():                         # en este equipo la tarjeta de video no mostró la barra
+        os.environ["QSG_RHI_PREFER_SOFTWARE_RENDERER"] = "1"
+    os.environ.setdefault("QSG_INFO", "1")                 # el registro dice con qué se dibuja
     limpia = lambda p: str(p).replace("\\", "/")  # noqa: E731
     env = {"HOME": limpia(Path.home()), "XDG_CONFIG_HOME": limpia(casa / "config"), "XDG_STATE_HOME": limpia(casa / "estado"),
            "XDG_CACHE_HOME": limpia(casa / "cache"), "XDG_DATA_HOME": limpia(casa / "datos"), "XDG_RUNTIME_DIR": limpia(casa / "tmp"),
@@ -272,6 +284,9 @@ def main():
     def mensaje(tipo, ctx, texto):
         print(texto, file=sys.stderr, flush=True)
     qInstallMessageHandler(mensaje)
+    import platform
+    print("Equipo:", platform.platform(), platform.machine(), "|", *[f"{x.name()} {x.geometry().width()}x{x.geometry().height()} a {x.devicePixelRatio():.2f}" for x in app.screens()],
+          "| software" if os.environ.get("QSG_RHI_PREFER_SOFTWARE_RENDERER") else "", flush=True)
 
     q = {"global": s.QuickshellGlobal(interfaz / "qs")}
     q["escritorio"] = s.Escritorio(lambda: q["global"]._s)
@@ -309,7 +324,11 @@ def main():
         q["win"] = escritorio.Arreglos(q["capas"], q["global"], casa)
         app.aboutToQuit.connect(q["win"].deshacer)
     if abrir(str(interfaz / "qs" / "shell.qml")) is None:
-        return 1
+        print("No se pudo cargar la interfaz", flush=True)
+        if WIN:
+            q["win"].deshacer()
+        sys.stdout.flush()
+        os._exit(1)                                        # con «return», los hilos de audio dejaban el proceso vivo y a Windows sin barra
     q["mando"] = Mando(p)
     if WIN:
         import subprocess
