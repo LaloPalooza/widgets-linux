@@ -17,7 +17,14 @@ Kotlin + Jetpack Compose, sin dependencias fuera de AndroidX. Paquete `mx.lalo.c
 Si Play Protect lo bloquea («Se bloqueó la app para proteger tu dispositivo»), probablemente es por el servicio de accesibilidad en
 una app bajada del navegador: pausar Play Protect solo para instalar y **volver a activarlo** al terminar. Puede repetirse al actualizar.
 
-Actualizar: instalar el APK nuevo encima (los datos se conservan si está firmado con la misma llave; ver «Firma»).
+## Actualizaciones
+Ajustes de la capa → **Actualizaciones** → «Buscar ahora» e «Instalar» (de fábrica *A mano*; también *Avisar* y *Automáticas*, que instala con wifi y la pantalla
+apagada). La primera vez hay que dar «Permitir que la Capa se actualice» (Android: instalar apps desconocidas) y confirmar; después, en Android 12+ puede no
+volver a preguntar. No se puede volver a una versión
+anterior: un problema se arregla publicando otra, y por eso corre en un proceso aparte (`:novedades`) que sigue vivo aunque el inicio se cierre.
+Cómo se publica: `LEEME.md` de la raíz, §19. Prueba en Android de verdad: `pruebas/` y `.github/workflows/android.yml`.
+
+A mano: instalar el APK nuevo encima (los datos se conservan si está firmado con la misma llave; ver «Firma»).
 
 ## Qué hay (equivalencias con Linux)
 | Linux | Android | Archivo |
@@ -67,7 +74,7 @@ Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visua
 Ecualizador de todo el sistema, terminal (usar Termux), ventanas y botones de ventana, uso real de CPU y procesos
 internos de otras apps (SELinux lo niega aunque se dé `DUMP` por adb: probado en el emulador), isla propia encima de otras apps
 (fuera del inicio solo queda la notificación en vivo del foco),
-actualizador e instalador, parches del sistema, PozolPhone (es al revés: controla el celular desde la laptop),
+actualizador del sistema, volver a una versión anterior de la capa, parches del sistema, PozolPhone (es al revés: controla el celular desde la laptop),
 Luna (corre en la ZBook: lo que Axo no entiende se anota como pendiente).
 La misma lista está dentro de la app: Ajustes → «Qué hay de Linux en Android» (`COMPATIBILIDAD` en `Paneles.kt`).
 

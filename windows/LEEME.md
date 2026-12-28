@@ -11,8 +11,13 @@ Todo queda en `%LOCALAPPDATA%\LaloWidgets`. «Cerrar los widgets» (menú Inicio
 «Quitar los widgets» además regresa el fondo y el tema que tenías (guardados en `datos\windows-antes.json`) y borra el programa.
 
 ## Actualizaciones
-Ajustes → **Actualizaciones**: *Automáticas* (de fábrica), *Solo avisar* o *Apagadas*. Se instala sola sin pantalla completa, bloqueo ni música; si la versión
-nueva no contesta, regresa sola a la anterior, y hay botón para volver. Si cambian los paquetes de Python, espera a que pulses «Instalar». Ver `LEEME.md` §19.
+Ajustes → **Actualizaciones** → «Buscar ahora» e «Instalar» (de fábrica *A mano*; también *Avisar* y *Automáticas*). Si la versión nueva no contesta, regresa
+sola a la anterior, y hay botón para volver. Ver `LEEME.md` de la raíz, §19.
+
+## Si no aparece la barra
+La de Windows solo se oculta cuando la nuestra ya se ve en la pantalla (se compara lo dibujado con el monitor). Si no se ve en unos 17 s, los widgets se reabren
+dibujando de otra forma (tarjeta de video → software → OpenGL) y recuerdan la que sirvió (`datos\dibujo`); si ninguna sirve, se queda la barra de Windows. También
+vuelve si los widgets se traban (16 s) o se cierran a la fuerza. Para ver la causa: instalador, opción **4 Diagnóstico** (copia el registro).
 
 ## Ajustes → Ventanas
 - **Ventanas:** Normales · Mosaico · Columnas (Win+Ctrl+Alt+V cambia entre las tres). Al volver a Normales o cerrar, cada

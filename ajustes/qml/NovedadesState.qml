@@ -14,10 +14,10 @@ Singleton {
 
     readonly property string base: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/lalo-widgets"
     readonly property bool windows: Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") === "windows"
-    property string modo: windows ? "auto" : "avisar"
+    property string modo: "apagado"
     property var datos: ({})
     property bool ocupado: false
-    readonly property bool hay: datos.hay === true && modo !== "apagado"
+    readonly property bool hay: datos.hay === true
     readonly property real nacida: Date.now()
 
     function correr(que) {
@@ -32,7 +32,7 @@ Singleton {
 
     Timer { id: espera; interval: 90000; onTriggered: root.ocupado = false }
 
-    // Al iniciar y cada hora; novedades.py solo sale a internet cada 6 horas
+    // Al iniciar y cada hora. «A mano»: no sale a internet, solo repara una instalación que se haya cortado; en los otros, cada 6 horas
     Timer {
         interval: 45000
         running: true

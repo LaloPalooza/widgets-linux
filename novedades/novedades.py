@@ -79,7 +79,7 @@ def pon(**k):
 
 def modo():
     m = lee(MODO).get("modo")
-    return m if m in MODOS else "auto" if WIN else "avisar"
+    return m if m in MODOS else "apagado"             # de fábrica: solo cuando Lalo lo pide desde Ajustes
 
 
 def instalada():

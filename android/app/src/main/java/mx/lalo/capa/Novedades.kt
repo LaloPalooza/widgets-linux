@@ -76,7 +76,7 @@ object Novedades {
     fun estado(ctx: Context): JSONObject = try { JSONObject(archivo(ctx).readText()) } catch (e: Exception) { JSONObject() }
     private fun guarda(f: File, t: String) { val x = File(f.path + ".tmp" + android.os.Process.myPid()); x.writeText(t); x.renameTo(f) }
     fun pon(ctx: Context, vararg v: Pair<String, Any>) = synchronized(this) { guarda(archivo(ctx), estado(ctx).apply { v.forEach { put(it.first, it.second) } }.toString()) }
-    fun modo(ctx: Context) = try { archivoModo(ctx).readText().trim() } catch (e: Exception) { "auto" }
+    fun modo(ctx: Context) = try { archivoModo(ctx).readText().trim() } catch (e: Exception) { "apagado" }        // de fábrica: a mano
     fun ponerModo(ctx: Context, m: String) { guarda(archivoModo(ctx), m); programar(ctx) }
     fun instalada(ctx: Context) = ctx.packageManager.getPackageInfo(ctx.packageName, 0).let {
         @Suppress("DEPRECATION") (if (Build.VERSION.SDK_INT >= 28) it.longVersionCode.toInt() else it.versionCode) to (it.versionName ?: "") }

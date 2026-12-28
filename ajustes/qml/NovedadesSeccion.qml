@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 
-// Actualizaciones de la colección: automáticas, solo avisar o apagadas; buscar, instalar y regresar.
+// Actualizaciones de la colección: a mano (de fábrica), solo avisar o automáticas; buscar, instalar y regresar.
 ColumnLayout {
     id: root
 
@@ -56,7 +56,7 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
         Repeater {
-            model: [["auto", "Automáticas"], ["avisar", "Solo avisar"], ["apagado", "Apagadas"]]
+            model: [["apagado", "A mano"], ["avisar", "Avisar"], ["auto", "Automáticas"]]
             Boton {
                 required property var modelData
                 label: modelData[1]

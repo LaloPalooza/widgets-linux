@@ -111,13 +111,16 @@ di(nunca, "si la nuestra no se ve, la de Windows no se quita")
 di(espera(lambda: p.poll() is not None, 30), "y se reabre con dibujo por software")
 time.sleep(12)
 di(not (CASA / "dibujo").exists() and barra(), "sigue la de Windows")
-cierra()
+for x in psutil.process_iter(["cmdline"]):               # la que se reabrió puede estar todavía arrancando
+    if "nucleo.principal" in (x.info["cmdline"] or []):
+        x.kill()
+time.sleep(4)
 (CASA / "dibujo").write_text("software")                # lo que queda guardado cuando esa forma sí sirvió
 p, t = abre()
 di(espera(lambda: "[barra] se ve" in t(), 60) and "dibujo: software" in t(), "por software se ve")
 resumen(t)
 cierra(p)
-(CASA / "dibujo").unlink()
+(CASA / "dibujo").unlink(missing_ok=True)
 
 q = INTERFAZ / "qs/shell.qml"
 limpio = q.read_bytes()

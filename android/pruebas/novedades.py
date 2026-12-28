@@ -79,18 +79,6 @@ def pantalla(si):
     time.sleep(2)
 
 
-def toca(texto):
-    """Toca lo que diga ese texto (o su descripción)."""
-    sh("uiautomator dump /data/local/tmp/u.xml")
-    for n in re.findall(r"<node [^>]*>", sh("cat /data/local/tmp/u.xml")):
-        if f'text="{texto}"' in n or f'content-desc="{texto}"' in n:
-            a, b, c, d = map(int, re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n).groups())
-            sh(f"input tap {(a + c) // 2} {(b + d) // 2}")
-            time.sleep(2)
-            return True
-    return False
-
-
 class S(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a):
         super().__init__(*a, directory=str(W))
@@ -109,6 +97,10 @@ sh(f"appops set {P} REQUEST_INSTALL_PACKAGES allow; pm grant {P} android.permiss
 pantalla(True)
 sh("input keyevent KEYCODE_HOME")
 di(espera(lambda: sh(f"pidof {P}"), 40) and version() == 900, "abre la 900 como inicio")
+time.sleep(12)
+di(f"{P}/.NovedadesServicio" not in sh(f"dumpsys jobscheduler {P} | grep 'u0a.*NovedadesServicio'"), "de fábrica no hay nada programado")
+F = f"/data/data/{P}/files"                             # lo demás se prueba en modo automático
+sh(f"echo auto > {F}/novedades-modo; chown $(stat -c %u:%g {F}) {F}/novedades-modo; restorecon {F}/novedades-modo; am force-stop {P}; input keyevent KEYCODE_HOME")
 time.sleep(12)
 sh(f"echo mio > /data/data/{P}/files/marca")
 
@@ -135,8 +127,6 @@ di(espera(lambda: sh(f"pidof {P}"), 30) and "mio" in sh(f"cat /data/data/{P}/fil
 time.sleep(8)
 di("actualizada" in sh("dumpsys notification --noredact").lower(), "avisa que se actualizó")
 foto("2-inicio-901")
-print("ajustes:", [toca(x) for x in ("Ajustes", "Actualizaciones")])
-foto("3-ajustes")
 
 pantalla(False)
 publica(902)
@@ -148,6 +138,7 @@ sh("input keyevent KEYCODE_HOME")
 time.sleep(8)
 di(version() == 902 and "rota a prop" in sh("logcat -d -b crash"), "la 902 se cierra al abrir (a propósito)")
 foto("4-rota")
+time.sleep(45)                                          # Android no deja dos actualizaciones silenciosas en menos de medio minuto
 pantalla(False)
 publica(903)
 print(ciclo())

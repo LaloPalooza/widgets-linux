@@ -287,7 +287,7 @@ fun esInicio(ctx: android.content.Context): Boolean {
 
 @Suppress("unused") private val sinUsar: ImageVector = Icons.Rounded.Pets
 
-/** Actualizaciones de la Capa: automáticas, solo avisar o apagadas; buscar e instalar (Novedades.kt). */
+/** Actualizaciones de la Capa: a mano (de fábrica), avisar o automáticas; buscar e instalar (Novedades.kt). */
 @Composable
 private fun AjustesNovedades() {
     val ctx = LocalContext.current
@@ -297,7 +297,7 @@ private fun AjustesNovedades() {
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(1000); e = Novedades.estado(ctx); permiso = ctx.packageManager.canRequestPackageInstalls() } }
     val hay = Novedades.hay(ctx, e)
     val gris = MaterialTheme.colorScheme.onSurfaceVariant
-    Opciones(listOf("auto" to "Automáticas", "avisar" to "Solo avisar", "apagado" to "Apagadas"), modo) { modo = it; Novedades.ponerModo(ctx, it) }
+    Opciones(listOf("apagado" to "A mano", "avisar" to "Avisar", "auto" to "Automáticas"), modo) { modo = it; Novedades.ponerModo(ctx, it) }
     Permiso("Permitir que la Capa se actualice", permiso) {
         ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -312,5 +312,5 @@ private fun AjustesNovedades() {
         if (hay && permiso) Boton("Instalar", activo = true) { Novedades.pedir(ctx, "aplicar") }
         Boton("Buscar ahora") { Novedades.pedir(ctx, "buscar") }
     }
-    Text("Se bajan solo con wifi y se instalan con la pantalla apagada. Tus ajustes y la mascota se conservan.", fontSize = 12.sp, color = gris)
+    Text((if (modo == "auto") "Se bajan solo con wifi y se instalan con la pantalla apagada. " else "") + "Tus ajustes y la mascota se conservan.", fontSize = 12.sp, color = gris)
 }

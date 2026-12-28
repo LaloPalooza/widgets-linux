@@ -501,13 +501,13 @@ miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran minia
 `windows/`: los mismos QML de end-4 y la colección sobre una capa que imita a Quickshell (PySide6). Botones en Ajustes → Ventanas para el tipo de
 ventanas (normales, mosaico, columnas) y los atajos (Windows o Linux). Se instala y se quita sin administrador. Ver `windows/LEEME.md`.
 
-## 19. novedades: actualizaciones automáticas de la colección (Linux, Windows y Android)
-Ajustes → **Actualizaciones**: *Automáticas*, *Solo avisar* o *Apagadas*; «Buscar ahora», «Instalar» y «Volver a la versión anterior». De fábrica: automáticas
-en Windows y Android, solo avisar en Linux. Un punto en el icono de Ajustes de la barra dice que hay algo nuevo. Va con el módulo `apariencia`.
+## 19. novedades: actualizaciones de la colección (Linux, Windows y Android)
+Ajustes → **Actualizaciones**: «Buscar ahora», «Instalar» y «Volver a la versión anterior». De fábrica está en *A mano* (así lo pidió Lalo): no se conecta
+hasta que se pulsa. También hay *Avisar* y *Automáticas*. Va con el módulo `apariencia`.
 
 - **Qué llega:** solo lo que se publica con `publicar.py`, que arma `dist/novedades.json` (números de versión, direcciones fijadas a un commit, SHA-256 y notas)
   y lo firma con la llave del APK. Cada equipo comprueba firma, huella y que el número sea mayor.
-- **Cuándo:** revisa cada 6 horas. Sola, solo sin bloqueo, pantalla completa ni música (Linux y Windows); en Android, con wifi y la pantalla apagada.
+- **Cuándo:** a mano, al pulsar. En los otros dos modos revisa cada 6 horas; en *Automáticas* se instala solo sin bloqueo, pantalla completa ni música (Linux y Windows); en Android, con wifi y la pantalla apagada.
 - **Linux** (`novedades.py` + `instalar.py --actualizar`): solo pone al día los módulos ya instalados. No escribe nada si un parche no aplica, si cambiaste un archivo a
   mano o si un `.py` trae un error. Respalda, copia, pide a Quickshell recargar y busca errores: si no carga, restaura (y si la interfaz se cerró, la abre). Si se
   apaga a la mitad, restaura al volver. Los paquetes nuevos se muestran como comando `sudo`; nunca se ejecutan.
