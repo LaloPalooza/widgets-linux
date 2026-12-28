@@ -212,6 +212,8 @@ class Escritorio(Obj):
         self.por, self.clientes = {}, []
         for v in lista:
             h = v["h"]
+            if v["exe"]:                                    # programas sin acceso en el menú Inicio: el icono de su .exe
+                Iconos.de.setdefault(v["clase"], v["exe"])
             t, y = viejos.pop(h, None) or self._nueva(h)
             n = self.actual if v["aqui"] else (y.workspace.id if y.workspace and y.workspace.id != self.actual else self._de(h))
             ws = self.escritorios._v[min(n, self.total) - 1]
@@ -898,6 +900,9 @@ class DesktopEntry(Obj):
 class DesktopEntries(QObject):
     applicationsChanged = Signal()
     datos = Signal(str)
+    # Apps sin .exe a la vista: el nombre del proceso con que se ven abiertas
+    CLASES = {"microsoft.windows.explorer": "explorer", "microsoft.windowsterminal": "windowsterminal", "microsoft.windowsnotepad": "notepad",
+              "windows.immersivecontrolpanel": "systemsettings", "microsoft.windowscalculator": "calculatorapp", "microsoft.paint": "mspaint"}
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -933,6 +938,7 @@ class DesktopEntries(QObject):
             if re.search(r"\.(url|html?|chm|txt|pdf)$", a.get("d") or i, re.I) or i.startswith("http"):
                 continue
             clase = exe_[:-4].lower() if exe_.lower().endswith(".exe") else win.nombre_limpio(a["n"]) if WIN else ""
+            clase = self.CLASES.get(i.split("_")[0].lower(), clase)
             e = self.por.get(i) or DesktopEntry(self)
             nombre_icono = "app:" + i
             Iconos.de[nombre_icono.lower()] = f"shell:AppsFolder\\{i}"

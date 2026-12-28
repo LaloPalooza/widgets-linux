@@ -36,6 +36,9 @@ CAMBIOS = [
     ("services/Wallpapers.qml", "Qt.resolvedUrl(`${Directories.pictures}/Wallpapers`)", '"file:///C:/Windows/Web/Wallpaper"'),
     (FONDOS, 'source: "file://" + modelData', 'source: "file:///" + modelData.replace(/^\\//, "")'),
     (FONDOS, "saveToFile(archivo)", 'saveToFile(Qt.url("file://" + archivo))'),
+    # Dock de abajo: el icono aparece aunque la lista de apps llegue después, y la tachuela se recuerda
+    ("modules/ii/dock/DockAppButton.qml", "iconPath(AppSearch.guessIcon(appToplevel.appId)", "iconPath(root.desktopEntry?.icon || AppSearch.guessIcon(appToplevel.appId)"),
+    ("modules/ii/dock/Dock.qml", "onClicked: root.pinned = !root.pinned", "onClicked: Config.options.dock.pinnedOnStartup = !Config.options.dock.pinnedOnStartup"),
     # El fondo lo pinta Windows (así siguen los iconos del escritorio y su clic derecho); aquí solo quedan los widgets
     ("modules/ii/background/Background.qml", "source: bgRoot.wallpaperSafetyTriggered ? \"\" : bgRoot.wallpaperPath", 'source: ""'),
     ("modules/ii/background/Background.qml", "        exclusionMode: ExclusionMode.Ignore\n",

@@ -94,7 +94,7 @@ try:
     di("[barra] se ve" in texto(), "nuestra barra se ve en la pantalla")
     foto("01-inicio", 1.5)
     di(not barra(), "barra de Windows oculta")
-    di(area()[1] > 20 and area()[3] == u32.GetSystemMetrics(1), "área de trabajo", area())
+    di(area()[1] > 20 and area()[3] < u32.GetSystemMetrics(1) - 40, "área de trabajo, con lugar para la barra y el dock", area())
     previas = {v["h"] for v in win.ventanas(ui.pid)}
     for i in range(3):
         subprocess.Popen(["charmap.exe"] if i == 9 else ["mspaint.exe"] if i == 1 else ["notepad.exe"] if i == 0 else ["explorer.exe", "C:\\"])
@@ -104,6 +104,27 @@ try:
     di(len(mias) >= 2, "ventanas de prueba", len(mias))
     originales = marcos()
     foto("02-ventanas")
+    # dock de abajo: se ve, y su icono del Explorador trae la ventana minimizada
+    fijas = json.loads((CASA / "config/illogical-impulse/config.json").read_text(encoding="utf-8"))["dock"]
+    print("dock", fijas)
+    di(fijas["enable"] and "explorer" in fijas["pinnedApps"], "dock encendido con apps de Windows")
+    n = len(set(fijas["pinnedApps"]) | {v["clase"] for v in win.ventanas(ui.pid)})
+    explorador = next((v["h"] for v in win.ventanas(ui.pid) if v["clase"] == "explorer"), 0)
+    win.minimizar(explorador)
+    time.sleep(1.5)
+    x = round(960 - (108 + 53 * n) / 2 + 72)
+    u32.SetCursorPos(x, 1044)
+    time.sleep(1.5)
+    foto("02-dock", 0.5)
+    u32.mouse_event(2, 0, 0, 0, 0)
+    time.sleep(0.12)
+    u32.mouse_event(4, 0, 0, 0, 0)
+    time.sleep(1.5)
+    di(explorador and not u32.IsIconic(explorador) and u32.GetForegroundWindow() == explorador, "el icono del dock trae su ventana", (n, x))
+    win.minimizar(explorador, False)
+    u32.SetCursorPos(1000, 700)
+    time.sleep(1)
+    originales = marcos()
     # tipo de ventanas
     d = CASA / "config/lalo-widgets"
     pide(op="orden", cmd=["sh", "ventanas.sh", "mosaico"])
@@ -210,14 +231,14 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     raton(1840, 20)
     raton(1700, 900, clic=False, rueda=25)
     time.sleep(1)
-    raton(1770, 709)
-    raton(1715, 644)
+    raton(1770, 666)
+    raton(1715, 601)
     foto("22-ajustes", 1)
     d = CASA / "config/lalo-widgets"
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v == ["linux", "mosaico"], "botones de atajos y ventanas", v)
-    raton(1600, 709)
-    raton(1605, 644)
+    raton(1600, 666)
+    raton(1605, 601)
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v[0] == "windows" and v[1] in ("normales", "clasicas"), "y regresan sin cerrarse el panel", v)
     raton(1000, 700)

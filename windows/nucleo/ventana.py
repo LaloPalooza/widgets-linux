@@ -222,8 +222,8 @@ class Capas(QObject):
         if os.environ.get("LALO_PRUEBA_SIN_BARRA"):
             return "prueba"
         p = QGuiApplication.primaryScreen()
-        for v, clase, _ in list(self.v.values()):
-            if clase != "panel" or not v.isVisible() or self._pantalla(v) is not p:
+        for v, clase, adj in list(self.v.values()):
+            if clase != "panel" or not v.isVisible() or self._pantalla(v) is not p or adj is not None and adj.property("namespace") == "quickshell:dock":
                 continue
             d = llama(v, "_datos")
             if d[10] <= 0:

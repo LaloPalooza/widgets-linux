@@ -234,6 +234,41 @@ def primera(interfaz, casa):
     subprocess.run([sys.executable, str(AQUI / "guiones/colores.py"), "--noswitch"], env={**os.environ, **ordenes.ENTORNO}, **ordenes.SIN_VENTANA)
 
 
+def ancladas():
+    """Apps ancladas en la barra de Windows, por el nombre de su .exe."""
+    import subprocess
+    guion = ("[Console]::OutputEncoding=[Text.Encoding]::UTF8; $s=New-Object -ComObject WScript.Shell; "
+             "Get-ChildItem \"$env:APPDATA\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\*.lnk\" -EA 0 | "
+             "ForEach-Object { $s.CreateShortcut($_.FullName).TargetPath }")
+    try:
+        t = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", guion], capture_output=True, timeout=15, **ordenes.SIN_VENTANA).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    n = [x.strip().replace("\\", "/").rsplit("/", 1)[-1].lower() for x in t.decode("utf-8", "replace").splitlines()]
+    return [x[:-4] for x in n if x.endswith(".exe") and not x.endswith("_proxy.exe") and x not in ("explorer.exe", "update.exe")]
+
+
+def dock(casa):
+    """Una sola vez, también a quien ya tenía la configuración: end-4 trae apagado el dock de abajo y con apps de Linux.
+    Aquí hace de barra de tareas; después manda lo que se elija en Ajustes."""
+    marca, cfg = casa / "config/lalo-widgets/dock-abajo", casa / "config/illogical-impulse/config.json"
+    if marca.exists():
+        return
+    try:
+        c = json.loads(cfg.read_text(encoding="utf-8"))
+        d = c.setdefault("dock", {})
+        d.update(enable=True, pinnedOnStartup=True)
+        if set(d.get("pinnedApps", [])) <= {"org.kde.dolphin", "kitty"}:
+            d["pinnedApps"] = list(dict.fromkeys(["explorer", *((ancladas() if WIN else []) or ["msedge"])]))[:9]
+        nuevo = cfg.with_name("config.json.nuevo")
+        nuevo.write_text(json.dumps(c, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(nuevo, cfg)
+        marca.parent.mkdir(parents=True, exist_ok=True)
+        marca.touch()
+    except (OSError, ValueError, AttributeError) as e:
+        print("[dock]", type(e).__name__, e, file=sys.stderr)
+
+
 def main():
     args = sys.argv[1:]
     if "--salir" in args:
@@ -300,6 +335,7 @@ def main():
         os.kill(viejo, 9)
         import time
         time.sleep(3)
+    dock(casa)
     for f in sorted((interfaz / "fuentes").glob("*.[to]tf")):
         QFontDatabase.addApplicationFont(str(f))
 
