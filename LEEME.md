@@ -479,6 +479,11 @@ En el Abanico, la tarjeta del centro reproduce su video (sin sonido) al deteners
 miniatura se mueve con el ratón encima o al elegirla. Los shaders ya eran miniaturas vivas. Solo un video a la vez
 (dos con ratón y elegida en la clásica) para no cargar el decodificador.
 
+## 16b. Dock de abajo (end-4)
+Ajustes → «Dock de abajo»: **Fijo** · **Se asoma** · **Oculto** (`ajustes/qml/DockSeccion.qml`; solo cambia `dock` en el `config.json` de end-4, que en Linux
+sigue como esté). En Windows se enciende solo la primera vez, con las apps ancladas en su barra (`windows/LEEME.md`). Probado en end-4 real con sway y en
+Windows de GitHub; sin probar en Hyprland. En Android ya existe el dock del inicio: no aplica.
+
 ## 17. lateral: dock de herramientas en la orilla derecha (probado en la nube con sway; Hyprland y laptop SIN probar)
 - Archivos: `lateral/qml/` → `quickshell/ii/modules/ii/lateral/`. Parche: `PanelLoader { component: Lateral {} }` en
   `IllogicalImpulseFamily.qml`. Necesita Apariencia y Sistema. Sin paquetes nuevos ni sudo.

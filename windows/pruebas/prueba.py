@@ -129,8 +129,11 @@ try:
     di(explorador and not u32.IsIconic(explorador) and u32.GetForegroundWindow() == explorador, "el icono del dock trae su ventana", (n, x))
     win.minimizar(explorador, False)
     u32.SetCursorPos(1000, 700)
-    time.sleep(1)
-    originales = marcos()
+    for _ in range(40):                                 # el Explorador tarda en restaurarse mientras carga
+        time.sleep(0.5)
+        if marcos().get(explorador) == originales.get(explorador):
+            break
+    di(marcos() == originales, "y la deja donde estaba", (marcos(), originales))
     # tipo de ventanas
     d = CASA / "config/lalo-widgets"
     pide(op="orden", cmd=["sh", "ventanas.sh", "mosaico"])

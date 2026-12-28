@@ -169,7 +169,7 @@ class Mesa:
 
     def sirve(self, v):
         h = v["h"]
-        if h in self.sueltas or h in self.no or h in self.llenas or v["max"] or v["clase"] in ("textinputhost", "applicationframehost_vacia"):
+        if h in self.sueltas or h in self.no or h in self.llenas or v["max"] or v["marco"][0] <= -30000 or v["clase"] in ("textinputhost", "applicationframehost_vacia"):
             return False
         return bool(u32.GetWindowLongPtrW(w.HWND(h), -16) & 0x40000)          # solo las que cambian de tamaño
 

@@ -921,3 +921,9 @@ comprobada en el monitor; si no, se prueba con otras dos formas de dibujar, y vu
 probado). También: una copia trabada ya no impide abrir otra, y capas invisibles de pantalla completa ya no esconden la barra. Escala 125 %, carpeta con espacios y eñes.
 - **Sin probar**: una tarjeta de video real (las máquinas dibujan por software), dibujo con OpenGL, el equipo de Lalo, el Honor.
 - Evidencias: `pruebas-nube/novedades/`.
+
+## Dock de abajo en Windows y ajustes que no se guardaban (28 dic 2026)
+- **Falla de Lalo:** en Windows no salía el dock de abajo. Causa: end-4 lo trae apagado (`dock.enable: false`) y con apps de Linux; nadie lo encendía.
+- **Corregido:** se enciende una vez, también con la configuración ya creada; fijo, con el Explorador y las apps ancladas en Windows.
+- **Defecto encontrado:** en Windows ningún ajuste de end-4 se guardaba (PySide no entregaba la señal de cambio al objeto que la emite); se perdían al cerrar.
+- **Sin probar:** su equipo, varias pantallas y apps ancladas de la Store (no se copian solas).
