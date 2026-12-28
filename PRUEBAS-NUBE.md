@@ -907,3 +907,17 @@ barra, el fondo y el tema como estaban.
 - **Sin probar**: los equipos de Lalo; Windows 10 y 11 de escritorio; sonido real y volumen, reproductores de otras apps, Bluetooth, brillo, batería, ecualizador,
   varias pantallas, escala distinta de 100 %, cuenta de Spotify, gasto de CPU y batería, antivirus/SmartScreen.
 - Evidencias: `pruebas-nube/windows/`.
+
+## Actualizaciones desde Ajustes y barra de Windows (28 dic 2026)
+**Linux (contenedor con sway).** `novedades/prueba.py`: firma cambiada, huella distinta, versión más vieja y `.py` con error se rechazan; un archivo cambiado a mano se
+respeta; instala, vuelve idéntico y se repone de un corte. Con Quickshell real (23 dic): versiones rotas a propósito regresan solas y la interfaz se reabre si se cierra.
+
+**Android (GitHub Actions, Android 14 y 16).** En *Automáticas*: rechaza las falsas, espera a que se apague la pantalla, se instala sin preguntar y conserva los datos.
+En Android 9 (emulador local), con toques: Ajustes → Actualizaciones → «Buscar ahora» → «Instalar» → confirmar; pasó de 0.900 a 0.901.
+
+**Windows (GitHub Actions: Server 2022, Server 2025 y Windows 11).** Lalo reportó que no salía **ninguna** barra. La falla **no se pudo reproducir**: en las tres máquinas la barra
+sale. Sí se encontró el defecto que lo hacía posible: la de Windows se ocultaba antes de saber si la nuestra se veía. Corregido: se oculta solo cuando la nuestra está
+comprobada en el monitor; si no, se prueba con otras dos formas de dibujar, y vuelve si los widgets se traban, se cierran a la fuerza o no cargan (todo provocado y
+probado). También: una copia trabada ya no impide abrir otra, y capas invisibles de pantalla completa ya no esconden la barra. Escala 125 %, carpeta con espacios y eñes.
+- **Sin probar**: una tarjeta de video real (las máquinas dibujan por software), dibujo con OpenGL, el equipo de Lalo, el Honor.
+- Evidencias: `pruebas-nube/novedades/`.

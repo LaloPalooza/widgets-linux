@@ -125,8 +125,9 @@ pantalla(True)
 sh("input keyevent KEYCODE_HOME")
 di(espera(lambda: sh(f"pidof {P}"), 30) and "mio" in sh(f"cat /data/data/{P}/files/marca"), "abre y conserva los datos")
 time.sleep(8)
-di("actualizada" in sh("dumpsys notification --noredact").lower(), "avisa que se actualizó")
+di(espera(lambda: "capa actualizada" in sh("dumpsys notification --noredact").lower(), 40), "avisa que se actualizó")
 foto("2-inicio-901")
+time.sleep(45)                                          # Android no deja dos actualizaciones silenciosas en menos de medio minuto
 
 pantalla(False)
 publica(902)

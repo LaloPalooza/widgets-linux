@@ -206,14 +206,14 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     raton(1840, 20)
     raton(1700, 900, clic=False, rueda=25)
     time.sleep(1)
-    raton(1770, 752)
-    raton(1715, 687)
+    raton(1770, 709)
+    raton(1715, 644)
     foto("22-ajustes", 1)
     d = CASA / "config/lalo-widgets"
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v == ["linux", "mosaico"], "botones de atajos y ventanas", v)
-    raton(1600, 752)
-    raton(1605, 687)
+    raton(1600, 709)
+    raton(1605, 644)
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v[0] == "windows" and v[1] in ("normales", "clasicas"), "y regresan sin cerrarse el panel", v)
     raton(1000, 700)
@@ -266,3 +266,4 @@ t = (SALIDA / "interfaz.log").read_text(encoding="utf-8", errors="replace").spli
 print("---- registro ----")
 for x in dict.fromkeys(t):
     print(x[:260])
+sys.exit(bool(mal))

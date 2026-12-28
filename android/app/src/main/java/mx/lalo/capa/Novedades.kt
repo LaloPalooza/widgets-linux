@@ -144,13 +144,14 @@ object Novedades {
         val info = ctx.packageManager.getPackageArchiveInfo(f.path, 0)
         f.delete()
         if (info?.packageName != ctx.packageName) throw Falla("El APK no es el de la Capa: no se instala")
-        pon(ctx, "situacion" to "Instalando…", "antes" to antes)
+        pon(ctx, "situacion" to "Instalando…", "antes" to antes, "sesion" to -1)
         val inst = ctx.packageManager.packageInstaller
         inst.mySessions.forEach { try { inst.abandonSession(it.sessionId) } catch (e: Exception) {} }      // intentos viejos que nadie confirmó
         val id = inst.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(ctx.packageName); setSize(apk.size.toLong())
             if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         })
+        pon(ctx, "sesion" to id)
         inst.openSession(id).use { s ->
             s.openWrite("capa", 0, apk.size.toLong()).use { it.write(apk); s.fsync(it) }
             val pi = PendingIntent.getBroadcast(ctx, id, Intent(ctx, NovedadInstalada::class.java).putExtra("aMano", aMano).putExtra("numero", p.numero),
@@ -195,6 +196,8 @@ class NovedadesServicio : JobService() {
 /** Lo que contesta Android sobre la instalación. */
 class NovedadInstalada : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        // Lo que diga un intento viejo (ya abandonado) no cuenta
+        if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -2) != Novedades.estado(ctx).optInt("sesion", -1)) return
         when (val s = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -99)) {
             PackageInstaller.STATUS_SUCCESS -> {}
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
