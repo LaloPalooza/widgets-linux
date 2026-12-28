@@ -108,10 +108,14 @@ try:
     d = CASA / "config/lalo-widgets"
     pide(op="orden", cmd=["sh", "ventanas.sh", "mosaico"])
     foto("03-mosaico", 2)
-    m = marcos()
+    for _ in range(26):                                 # una ventana que sigue cargando (el Explorador) se acomoda en cuanto responde
+        m = marcos()
+        cajas = list(m.values())
+        pisan = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3] for i, a in enumerate(cajas) for b in cajas[i + 1:])
+        if m != originales and not pisan:
+            break
+        time.sleep(0.5)
     print("mosaico", m)
-    cajas = list(m.values())
-    pisan = any(a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3] for i, a in enumerate(cajas) for b in cajas[i + 1:])
     di(m != originales and not pisan, "mosaico sin encimarse")
     pide(op="orden", cmd=["sh", "ventanas.sh", "desplazables"])
     foto("04-desplazables", 2)
