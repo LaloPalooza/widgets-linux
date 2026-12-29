@@ -1,0 +1,88 @@
+# Herramientas de seguridad de verdad: instalar, usar y quitar unas cuantas, y comprobar que todos los nombres del catálogo existen.
+name: Seguridad
+on:
+  push:
+    branches: [lalo/ligera]
+    paths: ['seguridad/**', '.github/workflows/seguridad.yml']
+permissions:
+  contents: read
+concurrency:
+  group: seguridad
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 30
+    env: { TERM: xterm, PYTHONUTF8: 1 }
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python sudo gnupg >/dev/null; useradd -m lalo; echo 'lalo ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/lalo
+      - uses: actions/checkout@v5
+      - run: python3 seguridad/prueba.py
+      - name: Instalar (repositorio normal y BlackArch)
+        run: |
+          printf 's\ns\ns\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _instalar nmap,sqlmap,john,amass,dirb
+          runuser -u lalo -- python3 seguridad/seguridad.py estado | grep -o '"propias".*'
+          nmap --version | head -1; sqlmap --version; amass -version 2>&1 | head -2; pacman -Qi dirb amass | grep -E 'Name|Packager'; tail -4 /etc/pacman.conf
+      - name: Todos los nombres
+        run: |
+          cat > /tmp/v.py <<'X'
+          import json, sys, subprocess
+          sys.path.insert(0, "seguridad"); import seguridad as s
+          l = [h["linux"] for c in s.catalogo() for h in c["h"]]; ba = {h["linux"] for c in s.catalogo() for h in c["h"] if h.get("ba")}
+          hay = set(s.calla("pacman", "-Slq")[1].split()); no = [p for p in l if p not in hay]
+          print("NO EXISTEN", len(no), *no)
+          ok, rotas = s.por_partes([p for p in l if p in hay], lambda x: s.calla("pacman", "-Sp", *x)[0] == 0)
+          print("NO RESUELVEN", len(rotas)); [print(" ", p, subprocess.run(["pacman", "-Sp", p], capture_output=True, text=True).stderr.strip().replace("\n", " | ")[:300]) for p in rotas]
+          print("BIEN", len(ok), "de Arch", sum(p not in ba for p in ok), "TAMAÑO", s.tamano(ok))
+          for c in s.catalogo(): print(c["nombre"], s.tamano([h["linux"] for h in c["h"] if h["linux"] in ok]))
+          r = subprocess.run(["pacman", "-S", "--needed", "--noconfirm", "--downloadonly", "--print", *ok], capture_output=True, text=True); print(r.returncode, r.stderr[-1500:])
+          r = subprocess.run(["sh", "-c", "yes n | pacman -S --needed " + " ".join(ok)], capture_output=True, text=True, env=s.ENT); print("CHOCAN", [x for x in (r.stdout + r.stderr).splitlines() if "conflict" in x][:40])
+          X
+          python3 /tmp/v.py
+      - name: Quitar
+        run: |
+          printf 's\ny\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _quitar
+          ! pacman -Q nmap amass dirb
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env: { PYTHONUTF8: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - name: Instalar (winget y Scoop)
+        shell: bash
+        run: |
+          printf 's\ns\n\n' | python seguridad/seguridad.py _instalar nmap,ffuf,jadx,hashcat,subfinder
+          python seguridad/seguridad.py estado | tee e.json | grep -o '"propias".*'
+          ~/scoop/shims/hashcat --version
+      - name: Todos los nombres
+        shell: bash
+        run: |
+          python - <<'X'
+          import sys; sys.path.insert(0, "seguridad"); import seguridad as s
+          from concurrent.futures import ThreadPoolExecutor as T
+          hs = [h for c in s.catalogo() for h in c["h"]]
+          w = [h["winget"] for h in hs if "winget" in h]
+          v = lambda x: s.calla("winget.exe", "show", "--id", x, "-e", "--source", "winget", "--accept-source-agreements", "--disable-interactivity")[0]
+          r = dict(zip(w, map(v, w))); print("WINGET", len(w), "MAL", [x for x in w if r[x]])
+          b = s.carpeta_scoop() / "buckets"; k = [h["scoop"] for h in hs if "scoop" in h]
+          print("SCOOP", len(k), "MAL", [x for x in k if not (b / x.split("/")[0] / "bucket" / (x.split("/")[1] + ".json")).exists()])
+          X
+      - name: Quitar
+        shell: bash
+        run: |
+          printf 's\n\n' | python seguridad/seguridad.py _quitar
+          python seguridad/seguridad.py estado | grep -o '"propias".*'
+  termux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          P=$(python3 -c "import json;print(*[h['termux'] for c in json.load(open('seguridad/catalogo.json'))['categorias'] for h in c['h'] if 'termux' in h])")
+          docker run --rm -e P="$P" termux/termux-docker:x86_64 bash -c '
+            apt-get update >/dev/null 2>&1; for p in $P; do apt-cache show $p >/dev/null 2>&1 || echo "NO EXISTE $p"; done; echo revisadas $(echo $P | wc -w)
+            yes | pkg upgrade -y >/dev/null 2>&1; pkg install -y nmap dirb python-pip 2>&1 | tail -3; pip install sqlmap 2>&1 | tail -1; nmap --version | head -1; sqlmap --version'

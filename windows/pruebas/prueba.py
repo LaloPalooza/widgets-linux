@@ -72,9 +72,9 @@ def area():
     return list(r)
 
 
-KALI = CASA / "config/lalo-widgets/kali.json"
-KALI.parent.mkdir(parents=True, exist_ok=True)
-KALI.write_text('{"ofrecido": true}')           # que la oferta de Kali no tape las capturas; se prueba al final
+SEG = CASA / "config/lalo-widgets/seguridad.json"
+SEG.parent.mkdir(parents=True, exist_ok=True)
+SEG.write_text('{"ofrecido": true}')           # que la oferta de seguridad no tape las capturas; se prueba al final
 antes = {"barra": barra(), "area": area(), "fondo": win.fondo_actual()}
 print("antes", antes)
 reg = open(SALIDA / "interfaz.log", "w", encoding="utf-8", errors="replace")
@@ -292,14 +292,14 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     print("reproducir", guion("musica.py", "reproducir", "yt:dQw4w9WgXcQ", '{"titulo":"Prueba"}', seg=12)[:400])
     foto("21-musica-suena", 8)
     pide(destino="fondos", funcion="quitar")
-    KALI.unlink()
+    SEG.unlink()
     for _ in range(2):
-        pide(op="orden", cmd=["python3", str(KALI.with_name("kali.py")).replace("\\", "/"), "ofrecer"])
+        pide(op="orden", cmd=["python3", str(SEG.with_name("seguridad.py")).replace("\\", "/"), "ofrecer"])
         time.sleep(4)
     import psutil
-    k = [p for p in psutil.process_iter(["name", "cmdline"]) if "_instalar" in (p.info["cmdline"] or []) and any("kali.py" in x for x in p.info["cmdline"])]
-    di(len(k) == 1, "Kali: después de actualizar se ofrece una sola vez, en su consola", [p.info["name"] for p in k])
-    foto("22-kali", 1)
+    k = [p for p in psutil.process_iter(["name", "cmdline"]) if "_instalar" in (p.info["cmdline"] or []) and any("seguridad.py" in x for x in p.info["cmdline"])]
+    di(len(k) == 1, "Seguridad: después de actualizar se ofrece una sola vez, en su consola", [p.info["name"] for p in k])
+    foto("22-seguridad", 1)
     for p in k:
         p.kill()
     di(ui.poll() is None, "sigue viva")

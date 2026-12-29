@@ -107,7 +107,8 @@ COPIAS = {
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
     "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
                    ("comun/rendimiento.py", f"{LW}/rendimiento.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/"),
-                   ("novedades/novedades.py", f"{LW}/novedades.py"), ("kali/kali.py", f"{LW}/kali.py")],
+                   ("novedades/novedades.py", f"{LW}/novedades.py"), ("seguridad/seguridad.py", f"{LW}/seguridad.py"),
+                   ("seguridad/catalogo.json", f"{LW}/seguridad-catalogo.json")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
     "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),
@@ -151,10 +152,12 @@ COPIAS = {
                 ("spotify/abrir-musica.sh", f"{LW}/abrir-musica.sh"), ("multimedia/lyrics.py", f"{LW}/musica-letras.py")],
 }
 # Archivos que genera la colección al usarse (se ofrecen borrar al quitar el módulo)
+# Venían en versiones anteriores de la colección y ya no
+RETIRADOS = [f"{LW}/kali.py", f"{QS}/ajustes/KaliSeccion.qml"]
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
              "terminal": [f"{LW}/tmux.conf"],
              "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
-             "apariencia": [f"{LW}/cristal.json", f"{LW}/kali.json"],
+             "apariencia": [f"{LW}/cristal.json", f"{LW}/seguridad.json", f"{LW}/kali.json"],
              "ventanas": [f"{LW}/ventanas"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
              "ola": [f"{LW}/ola.json"],
@@ -421,6 +424,10 @@ def comprobar(modulos):
         for dst in copias_de([m]):
             if (CONFIG / dst).exists():
                 plan["borrar"].append(dst)
+    for dst in RETIRADOS:                                    # archivos que ya no van: solo si siguen como los dejamos
+        path = CONFIG / dst
+        if path.exists() and sha(path.read_bytes()) == estado["copias"].get(dst):
+            plan["borrar"].append(dst)
     return plan
 
 

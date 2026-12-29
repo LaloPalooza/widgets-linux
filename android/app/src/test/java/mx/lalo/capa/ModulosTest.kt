@@ -39,4 +39,11 @@ class ModulosTest {
     @Test fun losShadersDeLinuxSePasanEnteros() { Vivos.NOMBRES.forEach { (n, _) ->
         val s = Vivos.aEs(File("../../fondos-app/shaders/$n.frag").readText())
         assertTrue(s.startsWith("#version 300 es")); assertTrue("void main()" in s); assertFalse("layout" in s); assertFalse("qt_Matrix" in s) } }
+
+    @Test fun seguridad() {
+        val g = Seguridad.grupos(java.io.File("../../seguridad/catalogo.json").readText())
+        assertTrue(g.any { "nmap" in it.pkg } && g.any { "sqlmap" in it.pip } && g.sumOf { it.pkg.size } > 30)
+        assertTrue(Seguridad.comando(g).matches(Regex("pkg upgrade -y && pkg install -y [a-z0-9.+ -]+ && pip install sqlmap")))
+        assertFalse("pip" in Seguridad.comando(g.filter { it.pip.isEmpty() }))
+    }
 }

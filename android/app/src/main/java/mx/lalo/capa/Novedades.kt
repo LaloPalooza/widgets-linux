@@ -173,7 +173,7 @@ object Novedades {
 
     /** Ya corre la versión nueva (lo llama AlArrancar con MY_PACKAGE_REPLACED). */
     fun lista(ctx: Context) {
-        Kali.ofrecer(ctx)
+        Seguridad.ofrecer(ctx)
         programar(ctx)
         val e = estado(ctx)
         if (e.optString("situacion") != "Instalando…" && !e.has("antes")) return

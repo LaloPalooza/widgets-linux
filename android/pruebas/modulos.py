@@ -230,22 +230,22 @@ for v in ("fluido", "ondas", "estrellas", "aurora"):
     time.sleep(3)
     toca("Animados", 4)
 
-# ---------- Kali: la sección abre y los comandos se ven ----------
+# ---------- Seguridad: la sección abre y los comandos se ven ----------
 sh("am start -n mx.lalo.capa/.Principal --es abrir ajustes")
 time.sleep(3)
 for _ in range(8):
-    if ve("Kali", 1):
+    if ve("Seguridad", 1):
         break
     sh("input swipe 500 1500 500 900 400")
     time.sleep(1)
-toca("Kali", 3)
+toca("Seguridad", 3)
 for _ in range(5):
-    if ve("Copiar comando de herramientas", 1):
+    if ve("Copiar comando", 1):
         break
     sh("input swipe 500 1500 500 900 400")
     time.sleep(1)
-di(ve("Copiar comando de herramientas", 8), "Kali: los tres pasos en Ajustes")
-foto("kali")
+di(ve("Copiar comando", 8), "Seguridad: categorías y comando en Ajustes")
+foto("seguridad")
 
 di(not sh("logcat -d -b crash | grep mx.lalo.capa"), "sin cierres")
 editar("files/escritorio.json", lambda _: antes)
