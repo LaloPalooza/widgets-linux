@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -83,6 +84,10 @@ def scoop(*a):
 
 def carpeta_scoop():
     return Path(os.environ.get("SCOOP") or Path.home() / "scoop")
+
+
+def ruta_scoop():                              # recién instalado, Scoop aún no está en el PATH de este programa
+    os.environ["PATH"] = str(carpeta_scoop() / "shims") + os.pathsep + os.environ["PATH"]
 
 
 def ve_winget():
@@ -242,7 +247,7 @@ def preparar_scoop():
         print("\n  Algunas no están en winget y salen de Scoop, un instalador que las pone en tu carpeta, sin administrador.")
         if not pregunta("¿Instalar Scoop?") or not ps("$f = Join-Path $env:TEMP 'scoop.ps1'; irm get.scoop.sh -OutFile $f; & $f" + (" -RunAsAdmin" if __import__("ctypes").windll.shell32.IsUserAnAdmin() else "")):
             return False
-    os.environ["PATH"] = str(carpeta_scoop() / "shims") + os.pathsep + os.environ["PATH"]
+    ruta_scoop()
     if not (carpeta_scoop() / "buckets/extras").exists():
         ps("if (-not (Get-Command git -ErrorAction SilentlyContinue)) { scoop install git }; scoop bucket add extras")
     return (carpeta_scoop() / "buckets/extras").exists()
@@ -302,6 +307,7 @@ def quitar():
         print("  No se cambió nada.")
         return 0
     if WIN:
+        ruta_scoop()
         for x in l:
             if "/" in x:
                 corre(*scoop("uninstall", x.split("/")[1]))
@@ -310,6 +316,9 @@ def quitar():
     else:
         corre("sudo", "pacman", "-Rs", *l)
     quedan = set(l) & instaladas(fresco=WIN)
+    if WIN and quedan:                         # algunos desinstaladores (Nmap) siguen trabajando después de responder
+        time.sleep(15)
+        quedan &= instaladas(fresco=True)
     pon(propias=sorted(quedan))
     print(f"\n  Quitadas: {len(l) - len(quedan)}." + (f" Siguen: {', '.join(sorted(quedan))}" if quedan else ""))
     return 0

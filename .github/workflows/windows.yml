@@ -28,7 +28,7 @@ jobs:
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           $s = Start-Process python -ArgumentList '-m http.server 8123 -b 127.0.0.1 -d paquete' -PassThru -WindowStyle Hidden
-          Start-Sleep 2
+          foreach ($i in 1..30) { try { iwr http://127.0.0.1:8123/ -UseBasicParsing | Out-Null; break } catch { Start-Sleep 1 } }
           $env:LALO_BASE = 'http://127.0.0.1:8123'; $env:LALO_ACCION = 'instalar'
           $t = Get-Date
           irm http://127.0.0.1:8123/lalo-widgets-windows.ps1 | iex
@@ -82,7 +82,7 @@ jobs:
           Get-Process WWAHost, UserOOBEBroker, CloudExperienceHost*, msoobe -ErrorAction SilentlyContinue | ForEach-Object { "se cierra $($_.Name)"; Stop-Process $_ -Force }
           $env:LOCALAPPDATA = "C:\Peque$([char]241)a Mu$([char]241)oz"; New-Item -ItemType Directory $env:LOCALAPPDATA | Out-Null
           $s = Start-Process python -ArgumentList '-m http.server 8123 -b 127.0.0.1 -d paquete' -PassThru -WindowStyle Hidden
-          Start-Sleep 2
+          foreach ($i in 1..30) { try { iwr http://127.0.0.1:8123/ -UseBasicParsing | Out-Null; break } catch { Start-Sleep 1 } }
           $env:LALO_BASE = 'http://127.0.0.1:8123'; $env:LALO_ACCION = 'instalar'
           irm http://127.0.0.1:8123/lalo-widgets-windows.ps1 | iex
           Stop-Process $s.Id

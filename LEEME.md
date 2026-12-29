@@ -506,25 +506,22 @@ Windows de GitHub; sin probar en Hyprland. En Android ya existe el dock del inic
 `windows/`: los mismos QML de end-4 y la colección sobre una capa que imita a Quickshell (PySide6). Botones en Ajustes → Ventanas para el tipo de
 ventanas (normales, mosaico, columnas) y los atajos (Windows o Linux). Se instala y se quita sin administrador. Ver `windows/LEEME.md`.
 
-## 20. kali: las herramientas de seguridad de Kali, aparte del sistema (Linux, Windows y Android)
-Ajustes → **Kali (seguridad)**: Instalar, Abrir, Cambiar, Quitar. Va con `apariencia`, así llega a todos al actualizar; `kali/kali.py` sirve para Linux y Windows.
-Unos 2 minutos después de la primera actualización se abre **una sola vez** una terminal que muestra el espacio libre y pregunta; Enter = no.
+## 20. seguridad: las herramientas que trae Kali, instaladas directo en cada sistema
+Ajustes → **Seguridad**: nueve categorías; se eligen todas, una categoría o una por una. **Sin Kali, contenedor ni máquina virtual** (así lo pidió Lalo). Va con
+`apariencia`, así llega a todos al actualizar. Unos 2 minutos después de la primera actualización se abre **una sola vez** una terminal con el menú; Enter = no.
 
-| Opción | Paquete de Kali | Baja | Ocupa | Pide libres |
-|---|---|---|---|---|
-| Todas | `kali-linux-everything` | 14 GB | 42 GB | 60 GB |
-| Grande | `kali-linux-large` | 6 GB | 22 GB | 32 GB |
-| De fábrica | `kali-linux-default` | 3 GB | 12 GB | 18 GB |
-
-- **Linux:** contenedor `lalo-kali` de Distrobox con Podman sin root e imagen oficial `docker.io/kalilinux/kali-rolling`. No se mezcla con pacman. Si faltan programas
-  muestra `sudo pacman -S --needed podman distrobox` y pregunta; la contraseña la escribe Lalo. Su carpeta es `~/.local/share/lalo-widgets/kali`, pero **ve también tu
-  carpeta personal**: no es una caja fuerte.
-- **Windows:** Kali en WSL 2. Activar WSL pide administrador y casi siempre reiniciar; al volver continúa solo una vez. Si ya había un Kali, pregunta y nunca lo borra.
-- **Android:** no se puede instalar solo. Ajustes → Kali da los pasos y comandos para Termux (ver `android/LEEME.md`).
-- Si se corta, continúa donde iba. Quitar la colección **no** quita Kali: quitarlo antes desde Ajustes, o `distrobox rm --force lalo-kali`.
-- **Límites:** sin root no hay modo monitor del wifi, inyección ni captura directa de la red del equipo; en WSL además no se ve el wifi ni el USB.
+- **Catálogo** (`seguridad/catalogo.json`, el mismo para los tres): sale de cruzar la lista oficial de Kali (`kali-meta`) con lo que existe en cada sistema.
+  Los nombres son los de Kali. `sin_paquete` = las que no existen para Arch ni BlackArch (se dejaron fuera; se instalan a mano desde su página).
+- **Linux:** 486 con `pacman`: 113 de los repositorios normales y 373 de **BlackArch**, que se agrega solo con permiso, con su instalador oficial (fijado a una versión y con
+  huella comprobada; él comprueba la firma de su llavero). Antes actualiza el sistema (`pacman -Syu`), porque Arch no admite instalar sin estar al día. Muestra lo que
+  baja y ocupa, deja 5 GB libres y pregunta. Si una falla o choca con algo tuyo, la deja fuera y sigue. La contraseña la escribe Lalo.
+- **Windows:** 47 con winget o Scoop; las demás no tienen versión para Windows en esos catálogos. Sin WSL. Defender puede borrar varias; no se le ponen excepciones.
+- **Android:** 39 paquetes de Termux y `sqlmap`, sin root: se copia el comando (ver `android/LEEME.md`).
+- **Quitar:** solo las que se instalaron desde aquí. Quitar la colección no las quita: hacerlo antes desde Ajustes. BlackArch se queda en `/etc/pacman.conf`.
+- Quien instaló el Kali aparte de la versión 2026-12-29 (solo estuvo en el enlace directo) ve un botón para quitarlo; nunca se borra solo.
 - Usarlas solo en equipos y redes propios o con permiso.
-- Pruebas: `python3 kali/prueba.py` (programas simulados) y `.github/workflows/kali.yml` (Kali real en Linux y Windows con `nmap`, y tamaños del paquete completo).
+- Pruebas: `python3 seguridad/prueba.py` (programas simulados) y `.github/workflows/seguridad.yml` (Arch, Windows y Termux reales: instala, usa y quita unas cuantas y
+  comprueba todos los nombres).
 
 ## 19. novedades: actualizaciones de la colección (Linux, Windows y Android)
 Ajustes → **Actualizaciones**: «Buscar ahora», «Instalar» y «Volver a la versión anterior». De fábrica está en *A mano* (así lo pidió Lalo): no se conecta

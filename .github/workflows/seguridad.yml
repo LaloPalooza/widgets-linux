@@ -37,14 +37,37 @@ jobs:
           print("NO RESUELVEN", len(rotas)); [print(" ", p, subprocess.run(["pacman", "-Sp", p], capture_output=True, text=True).stderr.strip().replace("\n", " | ")[:300]) for p in rotas]
           print("BIEN", len(ok), "de Arch", sum(p not in ba for p in ok), "TAMAÑO", s.tamano(ok))
           for c in s.catalogo(): print(c["nombre"], s.tamano([h["linux"] for h in c["h"] if h["linux"] in ok]))
-          r = subprocess.run(["pacman", "-S", "--needed", "--noconfirm", "--downloadonly", "--print", *ok], capture_output=True, text=True); print(r.returncode, r.stderr[-1500:])
-          r = subprocess.run(["sh", "-c", "yes n | pacman -S --needed " + " ".join(ok)], capture_output=True, text=True, env=s.ENT); print("CHOCAN", [x for x in (r.stdout + r.stderr).splitlines() if "conflict" in x][:40])
+          import re
+          info, n = {}, None
+          for x in s.calla("pacman", "-Si", *ok)[1].splitlines():
+              if x.startswith("Name "): n = x.split(":", 1)[1].strip()
+              elif x.startswith("Conflicts With"): info.setdefault(n, [re.split("[<>=]", y)[0] for y in x.split(":", 1)[1].split()])
+          print("CHOCAN", [(a, b) for a, c in info.items() for b in c if b in ok and b != a])
           X
-          python3 /tmp/v.py
+          timeout 300 python3 /tmp/v.py
       - name: Quitar
         run: |
           printf 's\ny\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _quitar
           ! pacman -Q nmap amass dirb
+  # Cada categoría completa, instalada de verdad: qué paquetes vienen rotos o chocan
+  categoria:
+    runs-on: ubuntu-latest
+    container: { image: 'archlinux:latest', volumes: ['/mnt:/mnt'] }
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { c: [redes, vulnerabilidades, web, claves, wifi, trafico, explotacion, inversa, forense] }
+    env: { TERM: xterm, PYTHONUTF8: 1 }
+    steps:
+      - run: |
+          pacman -Syu --noconfirm --needed git python sudo gnupg >/dev/null; useradd -m lalo; echo 'lalo ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/lalo
+          df -h / /mnt; mkdir -p /mnt/pkg; rm -rf /var/cache/pacman/pkg; ln -s /mnt/pkg /var/cache/pacman/pkg
+      - uses: actions/checkout@v5
+      - run: |
+          L=$(python3 -c "import json;print(*[h['n'] for c in json.load(open('seguridad/catalogo.json'))['categorias'] if c['id']=='${{ matrix.c }}' for h in c['h'] if 'linux' in h],sep=',')")
+          printf 's\ns\ns\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _instalar $L > /tmp/r 2>&1 || true
+          grep -E 'baja .* ocupa|No cabe|Instaladas:|No se pudieron' /tmp/r; grep -E '^error:|conflict|exists in filesystem' /tmp/r | sort | uniq -c | sort -rn | head -40; df -h / | tail -1
+          grep -q 'Instaladas:' /tmp/r
   windows:
     runs-on: windows-2025
     timeout-minutes: 30
@@ -75,8 +98,8 @@ jobs:
       - name: Quitar
         shell: bash
         run: |
-          printf 's\n\n' | python seguridad/seguridad.py _quitar
-          python seguridad/seguridad.py estado | grep -o '"propias".*'
+          printf 's\n\n' | python seguridad/seguridad.py _quitar | tail -4
+          python seguridad/seguridad.py estado | grep '"propias": 0,' >/dev/null
   termux:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -84,6 +107,6 @@ jobs:
       - uses: actions/checkout@v5
       - run: |
           P=$(python3 -c "import json;print(*[h['termux'] for c in json.load(open('seguridad/catalogo.json'))['categorias'] for h in c['h'] if 'termux' in h])")
-          docker run --rm -e P="$P" termux/termux-docker:x86_64 bash -c '
-            apt-get update >/dev/null 2>&1; for p in $P; do apt-cache show $p >/dev/null 2>&1 || echo "NO EXISTE $p"; done; echo revisadas $(echo $P | wc -w)
+          docker run --rm termux/termux-docker:x86_64 bash -c '
+            apt-get update >/dev/null 2>&1; for p in '"$P"'; do apt-cache show $p >/dev/null 2>&1 || echo "NO EXISTE $p"; done; echo revisadas $(echo '"$P"' | wc -w)
             yes | pkg upgrade -y >/dev/null 2>&1; pkg install -y nmap dirb python-pip 2>&1 | tail -3; pip install sqlmap 2>&1 | tail -1; nmap --version | head -1; sqlmap --version'
