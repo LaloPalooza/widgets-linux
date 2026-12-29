@@ -944,3 +944,10 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Defecto encontrado y corregido:** `wsl.exe` se comía los `$` del guion; `apt` se detenía y aun así decía «Listo». Ahora el guion viaja en base64 y se comprueba
   que el paquete haya quedado instalado.
 - **Sin probar:** instalar el paquete completo; CachyOS y Hyprland de Lalo; Windows sin WSL (permiso de administrador, reinicio y continuar); Termux en el Honor.
+
+## Android 0.22: Noticias, Spotify, Fotos, Ola, fondos animados y Kali (29 dic 2026, emuladores 14 y 16)
+- **Probado:** noticias reales (5 de 7 fuentes, 80 notas con foto), elegir una foto con el selector de Android, Spotify **simulado** (permiso, fila, playlists, tocar),
+  los cuatro fondos animados puestos desde el panel, los pasos de Kali y las actualizaciones. Sin cierres.
+- **Una vez, en Android 14:** el aviso de app desinstalada tardó más de un minuto en quitarla del inicio (se corrigió sola al volver al inicio). No se repitió; la prueba
+  ahora guarda un diagnóstico si vuelve a pasar.
+- **Sin probar:** el Honor, una cuenta real de Spotify, la ola con sonido real, el gasto de batería de los fondos animados y Kali dentro de Termux.
