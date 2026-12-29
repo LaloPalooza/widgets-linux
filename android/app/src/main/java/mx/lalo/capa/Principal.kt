@@ -95,8 +95,7 @@ class Principal : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Ajustes.iniciar(this); AxoDatos.iniciar(this); Sistema.iniciar(this); Escritorio.iniciar(this); WidgetsAndroid.limpiar(this); Alarmas.canal(this)
         enableEdgeToEdge()
-        val dm = resources.displayMetrics
-        Fondo.anchoPantalla = dm.widthPixels; Fondo.altoPantalla = dm.heightPixels
+        Fondo.medir(this)
         escuchar(IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }) { i ->
             // al actualizar una app no se quita de su lugar

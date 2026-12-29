@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -28,16 +30,39 @@ object Fondo {
     var anchoPantalla = 1080
     var altoPantalla = 2400
 
+    /** Igual desde la app o la pantalla, y aunque el celular esté acostado: si cambiara, el vidrio se haría otra vez. */
+    fun medir(ctx: Context) {
+        val dm = ctx.applicationContext.resources.displayMetrics
+        anchoPantalla = minOf(dm.widthPixels, dm.heightPixels); altoPantalla = maxOf(dm.widthPixels, dm.heightPixels)
+    }
     private fun guardado(ctx: Context) = File(ctx.filesDir, "fondo.jpg")
 
     /** Lee el fondo (el que puso la capa, o el del sistema si hay permiso), lo difumina en chiquito y saca su tono. */
-    suspend fun cargar(ctx: Context) = withContext(Dispatchers.Default) {
+    private val turno = Mutex()
+    private var hecho = ""
+    /** Lo mismo que ya está hecho no se repite: ni al volver al inicio ni al arrancar (vidrio.png guarda el último). */
+    private fun sello(ctx: Context): String {
+        val f = guardado(ctx)
+        val de = if (f.exists()) "copia ${f.lastModified()} ${f.length()}" else "sistema " + WallpaperManager.getInstance(ctx).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+        return "1 $de $anchoPantalla $altoPantalla ${Ajustes.desenfoque.toInt()}"
+    }
+    private fun deDisco(ctx: Context, s: String): Boolean = try {
+        val (cual, t) = File(ctx.filesDir, "vidrio.txt").readText().split("\n")
+        val b = if (cual == s) BitmapFactory.decodeFile(File(ctx.filesDir, "vidrio.png").path) else null
+        if (b != null) { tono = t.toFloat(); Vidrio.difuso = b.asImageBitmap() }
+        b != null
+    } catch (_: Exception) { false }
+
+    suspend fun cargar(ctx: Context) = withContext(Dispatchers.Default) { turno.withLock {
+        val s = sello(ctx)
+        if (s == hecho && Vidrio.difuso != null) return@withLock
+        if (Vidrio.difuso == null && deDisco(ctx, s)) { hecho = s; return@withLock }
         val bmp: Bitmap? = try {
             val f = guardado(ctx)
             if (f.exists()) BitmapFactory.decodeFile(f.path)
             else (WallpaperManager.getInstance(ctx).drawable as? BitmapDrawable)?.bitmap
         } catch (_: Throwable) { null }       // sin permiso para leer el fondo: vidrio solo con color
-        if (bmp == null) { Vidrio.difuso = null; return@withContext }
+        if (bmp == null) { Vidrio.difuso = null; hecho = ""; return@withLock }
         // recorte centrado a la forma de la pantalla, en chiquito (1/12) y difuminado
         val ancho = (anchoPantalla / 12).coerceAtLeast(40); val alto = (altoPantalla / 12).coerceAtLeast(80)
         val escala = maxOf(ancho.toFloat() / bmp.width, alto.toFloat() / bmp.height)
@@ -49,7 +74,13 @@ object Fondo {
         repeat(3) { difuminar(chico, radio) }
         tono = tonoDominante(chico)
         Vidrio.difuso = chico.asImageBitmap()
-    }
+        hecho = s
+        try {
+            File(ctx.filesDir, "vidrio.txt").delete()
+            File(ctx.filesDir, "vidrio.png").outputStream().use { chico.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(ctx.filesDir, "vidrio.txt").writeText("$s\n$tono")
+        } catch (_: Exception) {}
+    } }
 
     private fun difuminar(b: Bitmap, r: Int) {
         val w = b.width; val h = b.height

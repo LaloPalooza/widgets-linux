@@ -1,6 +1,9 @@
 package mx.lalo.capa
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Crea todo el estado en el hilo principal antes que cualquier pantalla, servicio o alarma. Si un objeto con estado de Compose
@@ -15,6 +18,10 @@ class Capa : Application() {
         Ajustes.iniciar(this)
         listOf(Vidrio, Fondo, Apps, Sistema, Musica, Globitos, Axo, AxoDatos, Escritorio).forEach { it.hashCode() }
         AxoDatos.iniciar(this); Escritorio.iniciar(this); Sistema.iniciar(this)
+        // Iconos y vidrio se adelantan mientras Android abre la pantalla
+        Fondo.medir(this)
+        CoroutineScope(Dispatchers.Default).launch { try { Apps.cargar(this@Capa) } catch (_: Exception) {} }
+        CoroutineScope(Dispatchers.Default).launch { try { Fondo.cargar(this@Capa) } catch (_: Exception) {} }
     }
     private fun proceso(): String = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName()
         else try { java.io.File("/proc/self/cmdline").readText().trim('\u0000') } catch (e: Exception) { "" }

@@ -101,5 +101,23 @@ di(espera(lambda: app in conocidas()) and veces(app) == 0, "con la opción apaga
 sh(f"am force-stop {P}; sed -i 's#<boolean name=\"inicio.nuevas\" value=\"false\" />##' {D}/shared_prefs/ajustes.xml; chown {u} {D}/shared_prefs/ajustes.xml; restorecon {D}/shared_prefs/ajustes.xml; input keyevent KEYCODE_HOME")
 time.sleep(5)
 di(veces(app) == 0, "al volver a prenderla no mete las que ya estaban")
+# tiempos de arranque recién instalada (sin precompilar), sin y con lo guardado
+def arranque(que):
+    sh(f"am force-stop {P}; cmd package compile --reset {P}; logcat -c; input keyevent KEYCODE_HOME")
+    time.sleep(12)
+    t = sh("logcat -d -s Capa:I ActivityTaskManager:I")
+    v = {k: int(n) for k, n in re.findall(r"Capa\s*: (iconos [^:]+): (\d+) ms", t)}
+    d = re.search(r"Displayed %s\S*.*?: \+(?:(\d+)s)?(\d+)ms" % re.escape(P), t)
+    print("tiempos", que, v, "pantalla", d and int(d[1] or 0) * 1000 + int(d[2]), "ms", flush=True)
+    return v
+
+
+sh(f"rm -f {D}/files/apps.bin {D}/files/vidrio.*")
+a = arranque("sin nada guardado")
+b = arranque("con lo guardado")
+di("iconos completos" in a and "iconos del inicio (sin guardar)" in a, "sin nada guardado salen primero los del inicio")
+di("iconos guardados" in b and "iconos completos" not in b, "con lo guardado no los vuelve a dibujar")
+foto("arranque")
+di(veces(app) == 0 and len(cosas()) > 0 and not sh("logcat -d -b crash | grep -c mx.lalo.capa").strip("0"), "sin cierres y con el escritorio intacto")
 print(mal, "mal")
 sys.exit(bool(mal))
