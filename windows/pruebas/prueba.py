@@ -243,25 +243,25 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     raton(1840, 20)
     raton(1700, 900, clic=False, rueda=25)
     time.sleep(1)
-    raton(1770, 666)
-    raton(1715, 601)
+    raton(1770, 623)
+    raton(1715, 558)
     foto("22-ajustes", 1)
     d = CASA / "config/lalo-widgets"
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v == ["linux", "mosaico"], "botones de atajos y ventanas", v)
-    raton(1600, 666)
-    raton(1605, 601)
+    raton(1600, 623)
+    raton(1605, 558)
     v = [(d / n).read_text().strip() if (d / n).exists() else "" for n in ("atajos", "ventanas")]
     di(v[0] == "windows" and v[1] in ("normales", "clasicas"), "y regresan sin cerrarse el panel", v)
     # dock de abajo: ocultarlo suelta su franja y queda guardado; luego se vuelve a fijar
     def en_disco():
         x = json.loads((CASA / "config/illogical-impulse/config.json").read_text(encoding="utf-8"))["dock"]
         return x["enable"], x["pinnedOnStartup"], area()[3] < u32.GetSystemMetrics(1) - 40
-    raton(1600, 756)
-    raton(1825, 800)
+    raton(1600, 713)
+    raton(1825, 757)
     v = en_disco()
     foto("23-dock-oculto", 0.5)
-    raton(1605, 800)
+    raton(1605, 757)
     v2 = en_disco()
     di(not v[0] and not v[2] and v2 == (True, True, True), "dock: ocultar y fijar, y queda guardado", (v, v2))
     raton(1600, 756)
