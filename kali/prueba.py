@@ -14,6 +14,7 @@ with tempfile.TemporaryDirectory() as t:
     pon("sudo", f'echo "sudo $*" >> {t}/log\n')
     pon("kitty", f'echo "kitty $*" >> {t}/log\n')
     env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(t), "XDG_CONFIG_HOME": str(t / "c"), "XDG_DATA_HOME": str(t / "d")}
+    env.pop("LALO_KALI_PRUEBA", None)
     prog = f"""import sys, runpy, collections, shutil
 sys.path.insert(0, {str(AQUI)!r}); sys.dont_write_bytecode = True
 import kali; kali.libre = lambda: LIBRE
@@ -28,7 +29,9 @@ sys.exit(kali.main(sys.argv[1:]))"""
     k("_instalar", "1\n\n", 40); ve("create" not in log(), "sin espacio para «todo»: no crea nada")
     (t / "falla").write_text("1"); r = k("_instalar", "1\ns\n\n")
     ve(r[0] == 1 and est()["a_medias"], "si la descarga falla queda a medias")
-    ve("kali-linux-everything" in log() and "docker.io/kalilinux/kali-rolling" in log(), "imagen y metapaquete oficiales")
+    import base64, re
+    guiones = "".join(base64.b64decode(x).decode() for x in re.findall(r"echo (\S+) \| base64", log()))
+    ve("kali-linux-everything" in guiones and "docker.io/kalilinux/kali-rolling" in log(), "imagen y metapaquete oficiales")
     (t / "falla").unlink(); r = k("_instalar", "s\ns\n\n")
     ve(r[0] == 0 and est()["instalado"] and log().count("create ") == 1, "continúa sin volver a crear")
     k("_quitar", "\n\n"); ve(est()["instalado"], "quitar: por defecto No")

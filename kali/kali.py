@@ -10,6 +10,7 @@
 Linux: un contenedor de Distrobox con Podman sin root (nombre lalo-kali). Windows: Kali en WSL 2. Las herramientas vienen de los
 repositorios de Kali, nada se mezcla con pacman ni con Windows, y quitarlo borra todo junto. Nunca usa sudo por su cuenta: muestra el
 comando y pregunta. El estado queda en ~/.config/lalo-widgets/kali.json."""
+import base64
 import json
 import os
 import shutil
@@ -196,8 +197,10 @@ def preparar_windows():
 
 
 def dentro(guion):
+    # En base64: wsl.exe pasa la orden por otro shell, que se comería los $
+    guion = f"echo {base64.b64encode(guion.encode()).decode()} | base64 -d > /tmp/lalo-kali.sh; sh /tmp/lalo-kali.sh"
     if WIN:
-        return corre("wsl.exe", "-d", NOMBRE, "-u", "root", "--", "sh", "-c", guion)
+        return corre("wsl.exe", "-d", NOMBRE, "-u", "root", "-e", "sh", "-c", guion)
     return corre("distrobox", "enter", NOMBRE, "--", "sudo", "sh", "-c", guion)
 
 
@@ -215,7 +218,8 @@ def instalar():
         return 1
     print("\n  Bajando e instalando las herramientas. Tarda bastante: puedes seguir usando el equipo.\n  Si se corta, vuelve a abrirlo desde Ajustes → Kali y continúa donde iba.\n")
     pon(listo=False, reiniciar=0)
-    if dentro(APT.replace("PAQUETE", os.environ.get("LALO_KALI_PRUEBA") or TAMANOS[k][0])):
+    paquete = os.environ.get("LALO_KALI_PRUEBA") or TAMANOS[k][0]
+    if dentro(APT.replace("PAQUETE", paquete)) or dentro(f"dpkg-query -W -f '${{db:Status-Status}}' {paquete} | grep -qx installed"):
         print("\n  No terminó. Revisa la conexión y el espacio, y vuelve a intentar desde Ajustes → Kali: continúa donde iba.")
         return 1
     pon(listo=True)
