@@ -102,8 +102,9 @@ sh(f"am force-stop {P}; sed -i 's#<boolean name=\"inicio.nuevas\" value=\"false\
 time.sleep(5)
 di(veces(app) == 0, "al volver a prenderla no mete las que ya estaban")
 # tiempos de arranque recién instalada (sin precompilar), sin y con lo guardado
-def arranque(que):
-    sh(f"am force-stop {P}; cmd package compile --reset {P}; logcat -c; input keyevent KEYCODE_HOME")
+def arranque(que, antes="true"):
+    # al cerrarla, Android la reabre solo (es el inicio): el registro se limpia antes; lo guardado se borra con ella cerrada
+    sh(f"cmd package compile --reset {P}; {antes}; logcat -c; am force-stop {P}; input keyevent KEYCODE_HOME")
     time.sleep(12)
     t = sh("logcat -d -s Capa:I ActivityTaskManager:I")
     v = {k: int(n) for k, n in re.findall(r"Capa\s*: (iconos [^:]+): (\d+) ms", t)}
@@ -112,8 +113,7 @@ def arranque(que):
     return v
 
 
-sh(f"rm -f {D}/files/apps.bin {D}/files/vidrio.*")
-a = arranque("sin nada guardado")
+a = arranque("sin nada guardado", f"rm -f {D}/files/apps.bin {D}/files/vidrio.*")
 b = arranque("con lo guardado")
 di("iconos completos" in a and "iconos del inicio (sin guardar)" in a, "sin nada guardado salen primero los del inicio")
 di("iconos guardados" in b and "iconos completos" not in b, "con lo guardado no los vuelve a dibujar")
