@@ -239,12 +239,16 @@ for _ in range(8):
     sh("input swipe 500 1500 500 900 400")
     time.sleep(1)
 toca("Seguridad", 3)
-for _ in range(5):
-    if ve("Copiar comando", 1):
+donde = []                   # posición del último paso tras cada arrastre: si no avanza, el panel no se desplaza
+for _ in range(12):
+    if ve(r"Termux no trae.*", 1):
         break
-    sh("input swipe 500 1500 500 900 400")
-    time.sleep(1)
-di(ve("Copiar comando", 8), "Seguridad: categorías y comando en Ajustes")
+    donde.append((ve("2. Elige las categorías", 0) or (0, None))[1])
+    t = time.time()
+    sh("input swipe 60 1700 60 900 700")
+    donde.append(round(time.time() - t, 1))
+    time.sleep(1.5)
+di(ve("Copiar comando", 8) and ve(r"Termux no trae.*", 1), "Seguridad: categorías y comando en Ajustes, hasta el final", donde)
 foto("seguridad")
 
 di(not sh("logcat -d -b crash | grep mx.lalo.capa"), "sin cierres")
