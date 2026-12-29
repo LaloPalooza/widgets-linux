@@ -960,5 +960,7 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Termux real** (contenedor x86_64): existen los paquetes (`proxmark3` solo en ARM, como los celulares); `nmap`, `dirb` y `sqlmap` instalados y ejecutados.
 - **end-4 en el contenedor** (sway): sección en Ajustes, elegir por categoría o una por una, y el menú que se ofrece una sola vez.
 - **Defecto encontrado y corregido:** en Windows, al quitar, no encontraba Scoop recién instalado para quitar lo suyo. Nmap abre su propia ventana de desinstalar: ahora se avisa y se vuelve a revisar.
+- **Android 14 y 16** (emuladores): sección hasta el final, sin fallas. Antes falló varias veces en Android 16 por la prueba, no por la app: deslizaba muy poco y contaba los
+  iconos antes de que el inicio quedara guardado; el panel sí avanza con cada arrastre (medido).
 - **Sin probar:** CachyOS y Hyprland de Lalo; que cada una de las 476 funcione al abrirla (solo que instalan); las otras 42 de Windows; Termux en el Honor; tarjetas
   wifi, Bluetooth o radio reales.
