@@ -935,3 +935,12 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Corregido:** iconos y vidrio quedan guardados (`apps.bin`, `vidrio.png`) y solo se rehace lo que cambia; sin nada guardado salen primero los del inicio; se
   adelantan en `Capa.onCreate`; perfil de precompilado propio (`baseline-prof.txt`). El tiempo queda en el registro: `adb logcat -s Capa`.
 - **Sin probar:** el Honor, con sus apps y su tema de iconos.
+
+## Kali en los tres sistemas (29 dic 2026)
+- **Linux real** (Ubuntu de GitHub, Podman sin root + Distrobox): crear, instalar `nmap`, usarlo y quitar todo. Tamaños que reporta apt: de fábrica 3.1/11.8 GB,
+  grande 6.2/21.8, todo 14.1/42.4 (descarga/instalado).
+- **Windows real** (Server 2025 de GitHub, que ya trae WSL): lo mismo en WSL 2. La oferta sale una sola vez y en su consola.
+- **end-4 en el contenedor** (sway): sección en Ajustes y la terminal que se abre sola unos 2 minutos después.
+- **Defecto encontrado y corregido:** `wsl.exe` se comía los `$` del guion; `apt` se detenía y aun así decía «Listo». Ahora el guion viaja en base64 y se comprueba
+  que el paquete haya quedado instalado.
+- **Sin probar:** instalar el paquete completo; CachyOS y Hyprland de Lalo; Windows sin WSL (permiso de administrador, reinicio y continuar); Termux en el Honor.

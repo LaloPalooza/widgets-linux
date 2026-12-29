@@ -2,9 +2,9 @@
 #   irm https://raw.githubusercontent.com/LaloPalooza/widgets-linux/lalo/ligera/dist/lalo-widgets-windows.ps1 | iex
 # Todo queda en %LOCALAPPDATA%\LaloWidgets. «Quitar» lo borra y devuelve la barra, el fondo y el tema de Windows.
 $PY_SHA = '0eb85c2dfccccf1b17352de4c397f69194035b7d37149eacc16f1147d93de3b8'
-$ZIP_SHA = '5f11f5cdf02eaf3beb5390196e6f00d1378176a28b501e5d457e3dfc89b74012'
-$VERSION = '2026.12.28+303038c3'
-$NUMERO = '1798480148'
+$ZIP_SHA = '2b8b0cfd7462d254c7add81d900c25ef313ecd2b5e50afca4f22153757266046'
+$VERSION = '2026.12.29+17c40a8b'
+$NUMERO = '1798522752'
 & {
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
