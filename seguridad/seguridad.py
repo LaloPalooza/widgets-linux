@@ -16,7 +16,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.request
 from pathlib import Path
 
@@ -312,12 +311,12 @@ def quitar():
             if "/" in x:
                 corre(*scoop("uninstall", x.split("/")[1]))
             else:
-                corre("winget.exe", "uninstall", "--id", x, "-e", "--disable-interactivity")
+                corre("winget.exe", "uninstall", "--id", x, "-e", "--silent", "--disable-interactivity")
     else:
         corre("sudo", "pacman", "-Rs", *l)
     quedan = set(l) & instaladas(fresco=WIN)
-    if WIN and quedan:                         # algunos desinstaladores (Nmap) siguen trabajando después de responder
-        time.sleep(15)
+    if WIN and quedan:                         # algunos (Nmap) abren su propia ventana y winget no la espera
+        input("\n  Si se abrió la ventana de un desinstalador, termínala y presiona Enter ")
         quedan &= instaladas(fresco=True)
     pon(propias=sorted(quedan))
     print(f"\n  Quitadas: {len(l) - len(quedan)}." + (f" Siguen: {', '.join(sorted(quedan))}" if quedan else ""))

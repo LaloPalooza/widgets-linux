@@ -959,6 +959,6 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Windows real** (Server 2025): los 47 nombres existen en winget o Scoop; instalar, usar y quitar 5 (`nmap`, `ffuf`, `jadx`, `hashcat`, `subfinder`).
 - **Termux real** (contenedor x86_64): existen los paquetes (`proxmark3` solo en ARM, como los celulares); `nmap`, `dirb` y `sqlmap` instalados y ejecutados.
 - **end-4 en el contenedor** (sway): sección en Ajustes, elegir por categoría o una por una, y el menú que se ofrece una sola vez.
-- **Defecto encontrado y corregido:** en Windows, al quitar, no encontraba Scoop recién instalado y decía que Nmap seguía ahí (su desinstalador termina después).
+- **Defecto encontrado y corregido:** en Windows, al quitar, no encontraba Scoop recién instalado para quitar lo suyo. Nmap abre su propia ventana de desinstalar: ahora se avisa y se vuelve a revisar.
 - **Sin probar:** CachyOS y Hyprland de Lalo; que cada una de las 476 funcione al abrirla (solo que instalan); las otras 42 de Windows; Termux en el Honor; tarjetas
   wifi, Bluetooth o radio reales.

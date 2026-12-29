@@ -98,8 +98,9 @@ jobs:
       - name: Quitar
         shell: bash
         run: |
-          printf 's\n\n' | python seguridad/seguridad.py _quitar | tail -4
-          python seguridad/seguridad.py estado | grep '"propias": 0,' >/dev/null
+          (echo s; sleep 45; powershell -Command "Get-CimInstance Win32_Process | ? { \$_.Name -match 'nmap|npcap|uninst|Au_|Un_' } | % { \$_.Name + ' ' + \$_.CommandLine }" >&2; echo; sleep 1; echo) | python seguridad/seguridad.py _quitar | tail -4
+          # Nmap pide un clic en su ventana de desinstalar: aquí nadie lo da
+          python seguridad/seguridad.py estado | grep -E '"propias": [01],' >/dev/null
   # proxmark3 no existe en este Termux (x86_64), sí en el de los celulares (aarch64)
   termux:
     runs-on: ubuntu-latest
