@@ -31,6 +31,7 @@ object Escritorio {
         Triple("sis:bateria", "Batería", 2 to 2), Triple("sis:almacen", "Almacenamiento", 2 to 2), Triple("sis:red", "Red", 3 to 2),
         Triple("sis:salida", "Salida de audio", 5 to 1), Triple("sis:procesos", "Procesos y apps", 5 to 3),
         Triple("calendario", "Calendario", 5 to 4), Triple("musica", "Música", 5 to 2), Triple("axo", "Lo de hoy (mascota)", 5 to 2),
+        Triple("noticias", "Noticias", 5 to 3), Triple("fotos", "Fotos", 3 to 3),
     )
     fun nombreWidget(id: String) = WIDGETS.find { it.first == id }?.second ?: "Widget"
 

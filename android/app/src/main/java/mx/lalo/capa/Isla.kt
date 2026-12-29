@@ -55,6 +55,7 @@ fun Isla(alto: Dp, anchoCamara: Dp, abierta: Boolean, alternar: () -> Unit, abri
     var antes by remember { mutableStateOf(Sistema.cargando) }
     LaunchedEffect(Sistema.cargando) { if (Sistema.cargando && !antes) { carga = true; delay(4500); carga = false }; antes = Sistema.cargando }
     val activa = foco != null || musica || carga
+    if (musica) OlaActiva()
     val pantalla = LocalConfiguration.current.screenWidthDp.dp
     val radio by animateDpAsState(if (abierta) 34.dp else if (activa) 20.dp else 18.dp, label = "r")
     val claro = LocalPaleta.current.oscuro.primary
@@ -90,7 +91,7 @@ fun Isla(alto: Dp, anchoCamara: Dp, abierta: Boolean, alternar: () -> Unit, abri
                         foco != null -> { Icon(if (foco.pausado != null) Icons.Rounded.Pause else Icons.Rounded.Timer, null, Modifier.size(17.dp), tint = claro); Spacer(Modifier.width(6.dp))
                             Text(foco.etiqueta.ifEmpty { "Foco" }, Modifier.weight(1f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(restante(foco), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = claro) }
-                        else -> { Caratula(22.dp); Spacer(Modifier.width(8.dp)); Text(Musica.titulo, Modifier.weight(1f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Spacer(Modifier.width(6.dp)); Barritas(claro) }
+                        else -> { Caratula(22.dp); Spacer(Modifier.width(8.dp)); Text(Musica.titulo, Modifier.weight(1f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis); Spacer(Modifier.width(6.dp)); if (Ola.viva) DibujoOla(claro, Modifier.size(34.dp, 16.dp)) else Barritas(claro) }
                     }
                 }
                 else -> Spacer(Modifier.size(maxOf(anchoCamara + 14.dp, 46.dp), (alto - 6.dp).coerceAtLeast(16.dp)))

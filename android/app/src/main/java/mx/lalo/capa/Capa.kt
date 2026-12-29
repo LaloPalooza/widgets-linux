@@ -16,7 +16,7 @@ class Capa : Application() {
         if (proceso().endsWith(":novedades")) return
         try { Novedades.programar(this) } catch (e: Exception) {}
         Ajustes.iniciar(this)
-        listOf(Vidrio, Fondo, Apps, Sistema, Musica, Globitos, Axo, AxoDatos, Escritorio).forEach { it.hashCode() }
+        listOf(Vidrio, Fondo, Apps, Sistema, Musica, Globitos, Axo, AxoDatos, Escritorio, Noticias, Fotos, Ola, Spotify).forEach { it.hashCode() }
         AxoDatos.iniciar(this); Escritorio.iniciar(this); Sistema.iniciar(this)
         // Iconos y vidrio se adelantan mientras Android abre la pantalla
         Fondo.medir(this)

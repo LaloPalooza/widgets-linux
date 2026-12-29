@@ -50,6 +50,9 @@ android {
     buildFeatures { compose = true; buildConfig = true }
     // Comida y adornos de la mascota: el mismo archivo que usa Linux
     sourceSets["main"].assets.srcDir("../../mascota/compartido")
+    // Fondos animados: los mismos shaders que Linux (los .qsb compilados para Qt no sirven aquí)
+    sourceSets["main"].assets.srcDir("../../fondos-app/shaders")
+    androidResources { ignoreAssetsPattern = "!*.qsb" }
 }
 
 dependencies {

@@ -58,6 +58,7 @@ object Lateral {
         Herramienta("red", "Red", Icons.Rounded.Wifi),
         Herramienta("recientes", "Recientes", Icons.Rounded.ViewCarousel, true), Herramienta("buscar", "Buscar", Icons.Rounded.Search, true),
         Herramienta("linterna", "Linterna", Icons.Rounded.FlashlightOn, true), Herramienta("captura", "Captura", Icons.Rounded.Screenshot, true),
+        Herramienta("noticias", "Noticias", Icons.Rounded.Newspaper, true), Herramienta("fotos", "Fotos", Icons.Rounded.PhotoLibrary, true),
         Herramienta("bloquear", "Bloquear", Icons.Rounded.Lock, true),
     )
     val puestas get() = Ajustes.lateral.split("|").mapNotNull { k -> TODAS.find { it.id == k } }
@@ -136,7 +137,7 @@ fun DockLateral(abrir: (String) -> Unit, modifier: Modifier = Modifier) {
                 l.forEach { h -> val (a, t, aviso) = aroDe(h.id); val act = sel == h.id || (h.id == "linterna" && Lateral.linterna)
                     Column(Modifier.height(paso).fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) {
                         when (h.id) {
-                            "recientes" -> abrir("recientes"); "buscar" -> abrir("menu"); "linterna" -> Lateral.alternarLinterna(ctx)
+                            "recientes" -> abrir("recientes"); "buscar" -> abrir("menu"); "noticias", "fotos" -> abrir(h.id); "linterna" -> Lateral.alternarLinterna(ctx)
                             "captura" -> Atajos.hacer(ctx, AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT, 28); "bloquear" -> Atajos.hacer(ctx, AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, 28)
                             else -> { Lateral.abierta = if (sel == h.id) "" else h.id; Lateral.fija = false }
                         } }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {

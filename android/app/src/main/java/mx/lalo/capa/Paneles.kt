@@ -90,7 +90,10 @@ fun PanelMusica() {
     var pos by remember { mutableStateOf(0L) }
     LaunchedEffect(Unit) { while (true) { pos = Musica.posicionAhora(); permitido = Musica.permitido(ctx); if (permitido) Musica.iniciar(ctx); delay(250) } }
     LaunchedEffect(Musica.titulo, Musica.artista) { Musica.buscarLetra() }
+    var parte by rememberSaveable { mutableStateOf("suena") }
     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Opciones(listOf("suena" to "Suena", "spotify" to "Spotify"), parte) { parte = it }
+        if (parte == "spotify") { PestanaSpotify(); return@Column }
         if (!permitido) {
             Text("Para ver y controlar lo que suena (Spotify, YouTube Music…), Android pide «Acceso a notificaciones» para la Capa de Lalo.", fontSize = 13.sp)
             Boton("Dar acceso", activo = true) { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -120,6 +123,8 @@ fun PanelMusica() {
             Spacer(Modifier.width(14.dp))
             BotonIcono(Icons.Rounded.SkipNext, "Siguiente", tam = 48.dp) { Musica.siguiente() }
         }
+        OlaActiva()
+        if (Ola.viva) DibujoOla(MaterialTheme.colorScheme.primary, Modifier.fillMaxWidth().height(48.dp))
         val letra = Musica.letra
         if (letra.isNotEmpty()) {
             val actual = letra.indexOfLast { it.first in 0..pos }
@@ -154,7 +159,23 @@ fun PanelFondos() {
         } catch (e: Exception) { estado = "No pude conectar con Wallhaven" }
     }
     LaunchedEffect(Unit) { if (resultados.isEmpty()) buscar() }
+    var animados by rememberSaveable { mutableStateOf("no") }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Opciones(listOf("no" to "Wallhaven", "si" to "Animados"), animados) { animados = it }
+        if (animados == "si") {
+            var puesto by remember { mutableStateOf(Vivos.puesto(ctx)) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { puesto = Vivos.puesto(ctx); onPauseOrDispose { } }
+            Text(if (puesto) "Los cambios se ven al instante. El fondo sigue a tu dedo." else "Los mismos de Linux. Elige uno y tócalo: Android te enseña la vista previa para confirmarlo.", fontSize = 13.sp)
+            Vivos.NOMBRES.chunked(2).forEach { f -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { f.forEach { (id, n) -> Boton(n, activo = Ajustes.vivo == id, modifier = Modifier.weight(1f)) { Ajustes.vivo = id } } } }
+            Deslizador("Color", Ajustes.vivoTono, 0f..359f, "${Ajustes.vivoTono.toInt()}°") { Ajustes.vivoTono = it }
+            LaunchedEffect(Ajustes.vivoTono, puesto) { delay(400); Fondo.cargar(ctx) }
+            val (a, b, o) = Vivos.colores(Ajustes.vivoTono)
+            Box(Modifier.fillMaxWidth().height(28.dp).clip(RoundedCornerShape(14.dp)).background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(o, a, b))))
+            if (!puesto) Boton("Poner fondo animado", Icons.Rounded.Image, true) { Vivos.poner(ctx) }
+            else Text("Para quitarlo, pon cualquier otro fondo (en Wallhaven o en los ajustes de Android).", fontSize = 12.sp)
+            Text("Se detiene cuando no se ve. Gasta algo más de batería que una foto; el modo optimizado lo reduce.", fontSize = 12.sp)
+            return@Column
+        }
         Campo(q, { q = it }, "Buscar en Wallhaven (vacío: lo más popular)", alEnviar = { buscar() }) {
             BotonIcono(Icons.Rounded.Search, "Buscar", tam = 38.dp, relleno = true) { buscar() }
         }
@@ -192,12 +213,12 @@ val COMPATIBILIDAD = listOf(
     Triple("Dock de la derecha", "sí", "Anillos y herramientas que eliges y ordenas. Solo se ve en el inicio, no encima de las apps"),
     Triple("Multitarea", "parcial", "Pestaña en la orilla para cambiar o dividir desde cualquier app, recientes en tarjetas y parejas en pantalla dividida. Sin root no se pueden cambiar los recientes del sistema ni cerrar otras apps"),
     Triple("Fondos (Wallhaven)", "sí", "Versión sencilla: buscar y poner en inicio/bloqueo"),
-    Triple("Noticias", "pendiente", "Compatible; falta pasarlo"),
-    Triple("Música (app con video)", "pendiente", "Compatible a medias; falta pasarlo"),
-    Triple("Spotify (fila y playlists)", "pendiente", "Compatible con la API web; falta pasarlo"),
-    Triple("Fotos (widget)", "pendiente", "Compatible; falta pasarlo"),
-    Triple("Ola (cava)", "pendiente", "Posible con el visualizador de Android (pide micrófono)"),
-    Triple("Fondos animados", "pendiente", "Posible como fondo animado de Android"),
+    Triple("Noticias", "sí", "Mismas fuentes; panel y widget. Mantén presionado un hueco del inicio → Noticias, o ponla en el dock de la derecha"),
+    Triple("Música (app con video)", "pendiente", "Compatible a medias: en Android no hay yt-dlp; falta decidir cómo"),
+    Triple("Spotify (fila y playlists)", "sí", "En Música → Spotify, con el mismo Client ID que en Linux. Sin Premium las canciones se abren en la app de Spotify"),
+    Triple("Fotos (widget)", "parcial", "Eliges las fotos del celular; Google Drive no se pasó"),
+    Triple("Ola (cava)", "parcial", "En la isla y en Música (Ajustes → Música). Hay celulares que no dan el sonido a otras apps"),
+    Triple("Fondos animados", "sí", "Los cuatro de Linux; siguen al dedo. Los de video no se pasaron"),
     Triple("Ecualizador", "no", "Android no deja un ecualizador de todo el sistema sin root"),
     Triple("Terminal", "no", "Usa Termux"),
     Triple("Ventanas y botones de ventana", "no", "En Android las apps van a pantalla completa"),
@@ -239,6 +260,15 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
         Seccion("Dock de la derecha", Icons.Rounded.Tune) {
             Interruptor("Multitarea desde cualquier app", Ajustes.orilla, if (Atajos.vivo == null) "Falta activar «Atajos» en Permisos" else "Jala la pestaña de la orilla derecha; hacia arriba o abajo la mueves") { Ajustes.orilla = it; Atajos.vivo?.orilla?.acomodar() }
             Interruptor("Mostrar el dock", Ajustes.lateralVer, "Se cambia y ordena con su botón de ajustes") { Ajustes.lateralVer = it }
+        }
+        Seccion("Música", Icons.Rounded.MusicNote) {
+            val pedirMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { Ajustes.olaReal = it; if (!it) Escritorio.avisar("Sin ese permiso la ola no puede ver el sonido") }
+            Interruptor("Ola con lo que suena", Ajustes.olaReal && Ola.puede(ctx), "En la isla y en Música. Android pide el permiso del micrófono para dar el sonido del celular; el micrófono no se usa") {
+                if (it && !Eco.permitido(ctx)) pedirMic.launch(Manifest.permission.RECORD_AUDIO) else Ajustes.olaReal = it }
+            if (Ola.falla.isNotEmpty()) Text(Ola.falla, fontSize = 12.sp)
+            LaunchedEffect(Unit) { Spotify.iniciar(ctx) }
+            if (Spotify.sesion) Row(verticalAlignment = Alignment.CenterVertically) { Text("Spotify: ${Spotify.nombre}" + if (Spotify.premium) " (Premium)" else " (sin Premium)", Modifier.weight(1f), fontSize = 13.sp); Boton("Desconectar") { Spotify.salir(ctx) } }
+            else Text("Spotify se conecta desde Música → Spotify.", fontSize = 12.sp)
         }
         Seccion("Actualizaciones", Icons.Rounded.SystemUpdate) { AjustesNovedades() }
         Seccion("Permisos", Icons.Rounded.Security) {

@@ -24,7 +24,7 @@ jobs:
   probar:
     needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix: { api: [34, 36] }
@@ -48,6 +48,7 @@ jobs:
           adb root; sleep 4; adb wait-for-device; adb install apk/900.apk
           adb shell cmd package set-home-activity mx.lalo.capa/.Principal
           r=0; python3 android/pruebas/inicio.py capturas || r=1
+          python3 android/pruebas/modulos.py capturas || r=1
           adb uninstall mx.lalo.capa
           python3 android/pruebas/novedades.py apk capturas || r=1
           exit $r

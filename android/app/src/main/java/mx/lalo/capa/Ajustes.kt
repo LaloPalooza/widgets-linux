@@ -106,7 +106,14 @@ object Ajustes {
     var orilla by Sw("orilla.ver", true)
     var orillaAltura by Num("orilla.altura", 0.32f)
 
+    // ---------- fotos, ola y Spotify ----------
+    var fotosCada by Txt("fotos.cada", "60")
+    var olaReal by Sw("ola.real", false)
+    var spotifyId by Txt("spotify.id", "")
+
     // ---------- fondos ----------
+    var vivo by Txt("fondos.vivo", "aurora")
+    var vivoTono by Num("fondos.vivoTono", 330f)
     var fondoBusqueda by Txt("fondos.busqueda", "")
 
     val optimizado get() = modo == "optimizado"

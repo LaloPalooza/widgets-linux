@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,6 +43,7 @@ object Fondo {
     private var hecho = ""
     /** Lo mismo que ya está hecho no se repite: ni al volver al inicio ni al arrancar (vidrio.png guarda el último). */
     private fun sello(ctx: Context): String {
+        if (Vivos.puesto(ctx)) return "vivo ${Ajustes.vivoTono.toInt()} $anchoPantalla $altoPantalla"
         val f = guardado(ctx)
         val de = if (f.exists()) "copia ${f.lastModified()} ${f.length()}" else "sistema " + WallpaperManager.getInstance(ctx).getWallpaperId(WallpaperManager.FLAG_SYSTEM)
         return "1 $de $anchoPantalla $altoPantalla ${Ajustes.desenfoque.toInt()}"
@@ -57,6 +59,11 @@ object Fondo {
         val s = sello(ctx)
         if (s == hecho && Vidrio.difuso != null) return@withLock
         if (Vidrio.difuso == null && deDisco(ctx, s)) { hecho = s; return@withLock }
+        if (s.startsWith("vivo")) {             // el animado no se puede leer: vidrio con sus mismos colores
+            val (a, b, f) = Vivos.colores(Ajustes.vivoTono); val chico = Bitmap.createBitmap(90, 200, Bitmap.Config.ARGB_8888); val k = Canvas(chico); val p = android.graphics.Paint()
+            p.shader = android.graphics.LinearGradient(0f, 0f, 90f, 200f, intArrayOf(f.toArgb(), a.toArgb(), b.toArgb(), f.toArgb()), floatArrayOf(0f, 0.4f, 0.65f, 1f), android.graphics.Shader.TileMode.CLAMP); k.drawRect(0f, 0f, 90f, 200f, p)
+            tono = Ajustes.vivoTono; Vidrio.difuso = chico.asImageBitmap(); hecho = s; return@withLock
+        }
         val bmp: Bitmap? = try {
             val f = guardado(ctx)
             if (f.exists()) BitmapFactory.decodeFile(f.path)

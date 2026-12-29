@@ -257,7 +257,7 @@ class Principal : ComponentActivity() {
         val anchoCamara = remember { if (Build.VERSION.SDK_INT >= 28) window.decorView.rootWindowInsets?.displayCutout?.boundingRects?.firstOrNull { it.top == 0 || it.top < 60 }?.width() ?: 0 else 0 }.let { with(d) { it.toDp() } }
         val altoAxo = if (Ajustes.mostrarAxo) Ajustes.hilo.dp + 92.dp * Ajustes.tamano * (104f / 120f) else 56.dp
         val franja = altoAxo.coerceIn(56.dp, 190.dp) + 6.dp
-        val tapado = abierto in listOf("axo", "musica", "ajustes", "fondos", "menu", "carpeta", "widgets", "recientes", "lateral") && st.base == null
+        val tapado = abierto in listOf("axo", "musica", "ajustes", "fondos", "noticias", "fotos", "menu", "carpeta", "widgets", "recientes", "lateral") && st.base == null
         val fondoInicio by animateFloatAsState(if (tapado) 0f else 1f, tween(if (Ajustes.optimizado) 100 else 220), label = "f")
         fun abrirCarpeta(id: Long) { carpeta = id; abierto = "carpeta" }
         fun abrir(q: String) { if (q == "sistema") { abierto = null; irPagina = 0 } else abierto = q }
@@ -320,7 +320,7 @@ class Principal : ComponentActivity() {
 
             // ---------- lo que escurre desde arriba ----------
             val panel = abierto
-            val esPanel = panel in listOf("axo", "musica", "ajustes", "fondos", "widgets")
+            val esPanel = panel in listOf("axo", "musica", "ajustes", "fondos", "noticias", "fotos", "widgets")
             var ultimo by remember { mutableStateOf("axo") }
             if (esPanel) ultimo = panel!!
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -335,6 +335,8 @@ class Principal : ComponentActivity() {
                             "musica" -> PanelMusica()
                             "ajustes" -> PanelAjustes(::ponerDeInicio) { abierto = "fondos" }
                             "fondos" -> PanelFondos()
+                            "noticias" -> PanelNoticias()
+                            "fotos" -> PanelFotos()
                             "widgets" -> PanelWidgets({ irPagina = 1 + Escritorio.agregarWidget(it, paginaActual.coerceAtLeast(0)); abierto = null }, ::pedirWidget)
                         }
                     }

@@ -257,8 +257,8 @@ fun VistaCosa(c: Cosa, ancho: Dp, alto: Dp, conNombre: Boolean, abrirCarpeta: (L
         }
         c.tipo == "android" -> Box(Modifier.fillMaxSize().padding(4.dp).clip(RoundedCornerShape(24.dp))) { VistaWidget(c.clave.toIntOrNull() ?: -1, (ancho - 8.dp).value.toInt(), (alto - 8.dp).value.toInt()) }
         else -> Box(Modifier.fillMaxSize().padding(4.dp).vidrio(RoundedCornerShape(24.dp)).clickable {
-            when { c.clave.startsWith("sis:") -> abrir("sistema"); c.clave == "musica" -> abrir("musica"); c.clave == "axo" -> abrir("axo") } }) {
-            when { c.clave.startsWith("sis:") -> WidgetSistema(c.clave); c.clave == "calendario" -> WidgetCalendario(); c.clave == "musica" -> WidgetMusica(); c.clave == "axo" -> WidgetAxo() }
+            when { c.clave.startsWith("sis:") -> abrir("sistema"); c.clave == "musica" -> abrir("musica"); c.clave == "axo" -> abrir("axo"); c.clave == "fotos" -> abrir("fotos"); c.clave == "noticias" -> abrir("noticias") } }) {
+            when { c.clave.startsWith("sis:") -> WidgetSistema(c.clave); c.clave == "calendario" -> WidgetCalendario(); c.clave == "musica" -> WidgetMusica(); c.clave == "axo" -> WidgetAxo(); c.clave == "fotos" -> WidgetFotos(); c.clave == "noticias" -> WidgetNoticias() }
         }
     }
 }
@@ -598,7 +598,7 @@ private fun AppsDeCarpeta(st: EstadoInicio, c: Cosa, cerrar: () -> Unit) {
 
 /** Opciones de inicio (mantener presionado en un hueco). */
 @Composable
-fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 10.dp)) {
     Opcion(Icons.Rounded.OpenWith, "Acomodar iconos") { abrir(null); st.acomodar = true }
     Opcion(Icons.Rounded.Widgets, "Agregar widgets") { abrir("widgets") }
     Opcion(Icons.Rounded.CreateNewFolder, "Acomodar por secciones lo que falta") { abrir(null); Escritorio.completarSecciones() }
@@ -606,6 +606,8 @@ fun OpcionesInicio(st: EstadoInicio, abrir: (String?) -> Unit) = Column(Modifier
     if (Escritorio.estado.paginas.size > 1 && Escritorio.estado.paginas.getOrNull(st.pagina)?.isEmpty() == true) Opcion(Icons.Rounded.DeleteOutline, "Quitar esta página vacía") { abrir(null); Escritorio.quitarPagina(st.pagina) }
     Opcion(Icons.Rounded.Tune, if (Ajustes.lateralVer) "Herramientas del dock derecho" else "Mostrar el dock derecho") { Ajustes.lateralVer = true; abrir("lateral") }
     Opcion(Icons.Rounded.Pets, "Elegir mascota") { Axo.pestana = "estilo"; abrir("axo") }
+    Opcion(Icons.Rounded.Newspaper, "Noticias") { abrir("noticias") }
+    Opcion(Icons.Rounded.PhotoLibrary, "Fotos del widget") { abrir("fotos") }
     Opcion(Icons.Rounded.Wallpaper, "Fondos de pantalla") { abrir("fondos") }
     Opcion(Icons.Rounded.Settings, "Ajustes de la capa") { abrir("ajustes") }
 }

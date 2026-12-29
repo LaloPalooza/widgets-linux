@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Solo para que la mascota repita lo que dices (botón «Repíteme»); no se guarda nada -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Ola: el espectro de lo que suena (Visualizer). Apagada de fábrica -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Actualizarse sola: solo instala APK publicados y firmados por Lalo (Novedades.kt) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -82,6 +84,12 @@
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/atajos" />
+        </service>
+
+        <!-- Fondos animados (los shaders de Linux) -->
+        <service android:name=".FondoVivo" android:exported="true" android:label="@string/fondo_vivo" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/fondo_vivo" />
         </service>
 
         <!-- En su propio proceso: sigue vivo aunque una versión del inicio saliera mal -->
