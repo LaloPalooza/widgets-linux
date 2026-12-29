@@ -951,3 +951,14 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Una vez, en Android 14:** el aviso de app desinstalada tardó más de un minuto en quitarla del inicio (se corrigió sola al volver al inicio). No se repitió; la prueba
   ahora guarda un diagnóstico si vuelve a pasar.
 - **Sin probar:** el Honor, una cuenta real de Spotify, la ola con sonido real, el gasto de batería de los fondos animados y Kali dentro de Termux.
+
+## Seguridad: herramientas directas en cada sistema, en lugar del Kali aparte (29 dic 2026)
+- **Pedido de Lalo:** solo las herramientas, sin sistema completo. Se quitaron el contenedor, WSL y NetHunter.
+- **Linux real** (Arch de GitHub Actions, con BlackArch): cada categoría **instalada completa**, y todos los nombres revisados. Salieron 9 que no existen o vienen rotas
+  (`cloud-enum`, `osrframework`, `caido`, `driftnet`, `wmi-client`, `steghide`, `oletools`, `shed`, `truecrack`) y `sentrypeer`: fuera del catálogo. Quedan 476.
+- **Windows real** (Server 2025): los 47 nombres existen en winget o Scoop; instalar, usar y quitar 5 (`nmap`, `ffuf`, `jadx`, `hashcat`, `subfinder`).
+- **Termux real** (contenedor x86_64): existen los paquetes (`proxmark3` solo en ARM, como los celulares); `nmap`, `dirb` y `sqlmap` instalados y ejecutados.
+- **end-4 en el contenedor** (sway): sección en Ajustes, elegir por categoría o una por una, y el menú que se ofrece una sola vez.
+- **Defecto encontrado y corregido:** en Windows, al quitar, no encontraba Scoop recién instalado y decía que Nmap seguía ahí (su desinstalador termina después).
+- **Sin probar:** CachyOS y Hyprland de Lalo; que cada una de las 476 funcione al abrirla (solo que instalan); las otras 42 de Windows; Termux en el Honor; tarjetas
+  wifi, Bluetooth o radio reales.

@@ -221,7 +221,7 @@ val COMPATIBILIDAD = listOf(
     Triple("Fondos animados", "sí", "Los cuatro de Linux; siguen al dedo. Los de video no se pasaron"),
     Triple("Ecualizador", "no", "Android no deja un ecualizador de todo el sistema sin root"),
     Triple("Terminal", "no", "Usa Termux"),
-    Triple("Herramientas de seguridad", "parcial", "Ajustes → Seguridad: unas 40 de las 486 de Linux, dentro de Termux. Las demás no existen para Android o piden root"),
+    Triple("Herramientas de seguridad", "parcial", "Ajustes → Seguridad: unas 40 de las 476 de Linux, dentro de Termux. Las demás no existen para Android o piden root"),
     Triple("Ventanas y botones de ventana", "no", "En Android las apps van a pantalla completa"),
     Triple("Tareas (administrador)", "parcial", "Apps usadas hoy en la página Sistema; al tocar una se abre su pantalla para detenerla"),
     Triple("Actualizaciones de la colección", "sí", "Igual que en Linux y Windows. No se puede volver a una versión anterior (Android no lo permite) y la marca puede pedir que confirmes"),

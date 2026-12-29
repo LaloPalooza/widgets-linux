@@ -47,7 +47,7 @@ jobs:
           timeout 300 python3 /tmp/v.py
       - name: Quitar
         run: |
-          printf 's\ny\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _quitar
+          (echo s; sleep 8; echo y; sleep 6; echo) | runuser -u lalo -- python3 seguridad/seguridad.py _quitar
           ! pacman -Q nmap amass dirb
   # Cada categoría completa, instalada de verdad: qué paquetes vienen rotos o chocan
   categoria:
@@ -56,7 +56,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { c: [redes, vulnerabilidades, web, claves, wifi, trafico, explotacion, inversa, forense] }
+      matrix: { c: [redes, vulnerabilidades, web, claves, wifi, trafico, explotacion, inversa, forense, todas] }
     env: { TERM: xterm, PYTHONUTF8: 1 }
     steps:
       - run: |
@@ -64,9 +64,9 @@ jobs:
           df -h / /mnt; mkdir -p /mnt/pkg; rm -rf /var/cache/pacman/pkg; ln -s /mnt/pkg /var/cache/pacman/pkg
       - uses: actions/checkout@v5
       - run: |
-          L=$(python3 -c "import json;print(*[h['n'] for c in json.load(open('seguridad/catalogo.json'))['categorias'] if c['id']=='${{ matrix.c }}' for h in c['h'] if 'linux' in h],sep=',')")
+          L=$(python3 -c "import json;print(*[h['n'] for c in json.load(open('seguridad/catalogo.json'))['categorias'] if '${{ matrix.c }}' in (c['id'], 'todas') for h in c['h'] if 'linux' in h],sep=',')")
           printf 's\ns\ns\n\n' | runuser -u lalo -- python3 seguridad/seguridad.py _instalar $L > /tmp/r 2>&1 || true
-          grep -E 'baja .* ocupa|No cabe|Instaladas:|No se pudieron' /tmp/r; grep -E '^error:|conflict|exists in filesystem' /tmp/r | sort | uniq -c | sort -rn | head -40; df -h / | tail -1
+          grep -E 'baja .* ocupa|No cabe|Instaladas:|No se pudieron' /tmp/r; grep -E '^error:|exists in filesystem' /tmp/r | sort | uniq -c | sort -rn | head -40; df -h / | tail -1
           grep -q 'Instaladas:' /tmp/r
   windows:
     runs-on: windows-2025
@@ -100,6 +100,7 @@ jobs:
         run: |
           printf 's\n\n' | python seguridad/seguridad.py _quitar | tail -4
           python seguridad/seguridad.py estado | grep '"propias": 0,' >/dev/null
+  # proxmark3 no existe en este Termux (x86_64), sí en el de los celulares (aarch64)
   termux:
     runs-on: ubuntu-latest
     timeout-minutes: 15
