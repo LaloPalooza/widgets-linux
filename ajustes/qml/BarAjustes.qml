@@ -43,6 +43,8 @@ Item {
                             url: Qt.resolvedUrl("NovedadesSeccion.qml"), orden: 5 })
         Secciones.agregar({ id: "dock", titulo: "Dock de abajo", simbolo: "dock_to_bottom",
                             url: Qt.resolvedUrl("DockSeccion.qml"), orden: 6 })
+        Secciones.agregar({ id: "kali", titulo: "Kali (seguridad)", simbolo: "security",
+                            url: Qt.resolvedUrl("KaliSeccion.qml"), orden: 90 })
     }
     MouseArea {
         id: trigger

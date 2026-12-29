@@ -1,0 +1,62 @@
+# Kali de verdad (kali/kali.py) con un paquete chico: crear, instalar, usar, continuar y quitar. Y que el metapaquete completo se pueda resolver.
+name: Kali
+on:
+  push:
+    branches: [lalo/ligera]
+    paths: ['kali/**', '.github/workflows/kali.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kali
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { LALO_KALI_PRUEBA: nmap, PYTHONUTF8: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 kali/prueba.py
+      - name: Podman y Distrobox
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq podman uidmap
+          git clone -q --depth 1 https://github.com/89luca89/distrobox ../distrobox && sudo ../distrobox/install
+          df -h / | tail -1; grep "$USER" /etc/subuid /etc/subgid
+      - name: Instalar
+        run: printf '3\n\n' | python3 kali/kali.py _instalar
+      - name: Usar
+        run: |
+          python3 kali/kali.py estado | tee e.json; grep -q '"instalado": true' e.json
+          distrobox enter lalo-kali -- nmap --version
+          distrobox enter lalo-kali -- sh -c 'grep PRETTY /etc/os-release; echo $HOME'
+          for p in kali-linux-default kali-linux-large kali-linux-everything; do echo "== $p"
+            distrobox enter lalo-kali -- sudo apt-get install -y --print-uris $p | grep -c "^'"
+            distrobox enter lalo-kali -- sudo sh -c "apt-get install --assume-no $p | grep -E 'Download size|Space needed|Need to get|After this'" || true; done
+      - name: Quitar
+        run: |
+          printf 's\ns\n\n' | python3 kali/kali.py _quitar
+          python3 kali/kali.py estado | grep '"instalado": false'; ! podman container exists lalo-kali
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env: { LALO_KALI_PRUEBA: nmap, PYTHONUTF8: 1, WSL_UTF8: 1 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.12' }
+      - name: Antes
+        shell: pwsh
+        run: wsl --version; wsl -l -v; exit 0
+      - name: Instalar
+        shell: bash
+        run: printf '3\n\n' | python kali/kali.py _instalar
+      - name: Usar
+        shell: bash
+        run: |
+          python kali/kali.py estado | tee e.json; grep -q '"instalado": true' e.json
+          MSYS_NO_PATHCONV=1 wsl.exe -d kali-linux -u root -- nmap --version
+      - name: Quitar
+        shell: bash
+        run: |
+          printf 's\n\n' | python kali/kali.py _quitar
+          python kali/kali.py estado | grep '"instalado": false'

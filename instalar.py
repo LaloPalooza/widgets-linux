@@ -107,7 +107,7 @@ COPIAS = {
                  ("ventanas/lalo-ventanas.lua", "hypr/custom/lalo-ventanas.lua")],
     "apariencia": [("comun/*.qml", f"{QS}/lalo/"), ("comun/desenfoque.py", f"{LW}/desenfoque.py"),
                    ("comun/rendimiento.py", f"{LW}/rendimiento.py"), ("ajustes/qml/*.qml", f"{QS}/ajustes/"),
-                   ("novedades/novedades.py", f"{LW}/novedades.py")],
+                   ("novedades/novedades.py", f"{LW}/novedades.py"), ("kali/kali.py", f"{LW}/kali.py")],
     "sistema": [("sistema/qml/*.qml", f"{QS}/sistema/"), ("sistema/sistema.py", f"{LW}/sistema.py")],
     "multimedia": [("multimedia/qml/*.qml", f"{QS}/multimedia/"), ("multimedia/lyrics.py", f"{LW}/lyrics.py")],
     "ecualizador": [("ecualizador/qml/*.qml", f"{QS}/ecualizador/"), ("ecualizador/eq.py", f"{LW}/eq.py"),

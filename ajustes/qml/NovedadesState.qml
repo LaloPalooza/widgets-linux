@@ -40,6 +40,18 @@ Singleton {
         onTriggered: { interval = 3600000; Quickshell.execDetached(["python3", root.base + "/novedades.py", "ciclo"]) }
     }
 
+    // Kali: después de actualizar, su instalador se abre una sola vez (kali.py lleva la cuenta), con la pantalla libre
+    Timer {
+        interval: 90000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (GlobalStates.screenLocked || ToplevelManager.activeToplevel?.fullscreen) return
+            repeat = false
+            Quickshell.execDetached(["python3", root.base + "/kali.py", "ofrecer"])
+        }
+    }
+
     IpcHandler {
         target: "novedades"
         function nacida(): string { return String(Math.floor(root.nacida)) }
