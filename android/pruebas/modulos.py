@@ -223,6 +223,17 @@ for v in ("aurora", "fluido", "ondas", "estrellas"):
     di(f"fondo animado: {v}" in t and "Exception" not in t, f"fondo animado: dibuja {v}", t[-300:] if "Exception" in t else "")
     foto("vivo-" + v)
 
+# ---------- Kali: la sección abre y los comandos se ven ----------
+sh("am force-stop mx.lalo.capa; input keyevent KEYCODE_HOME")
+time.sleep(5)
+sh("am start -n mx.lalo.capa/.Principal --es abrir ajustes")
+time.sleep(3)
+for _ in range(4):
+    if toca("Kali", 3): break
+    sh("input swipe 500 1500 500 700 300")
+di(ve("Copiar comando de herramientas", 8), "Kali: los tres pasos en Ajustes")
+foto("kali")
+
 di(not sh("logcat -d -b crash | grep mx.lalo.capa"), "sin cierres")
 editar("files/escritorio.json", lambda _: antes)
 sh("input keyevent KEYCODE_HOME")

@@ -160,19 +160,20 @@ object Novedades {
         }
     }
 
-    fun avisar(ctx: Context, titulo: String, texto: String, alTocar: Intent?) {
+    fun avisar(ctx: Context, titulo: String, texto: String, alTocar: Intent?, id: Int = 74) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CANAL, "Actualizaciones", NotificationManager.IMPORTANCE_DEFAULT))
         val i = alTocar ?: Intent(ctx, Principal::class.java)
         try {
-            nm.notify(74, NotificationCompat.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_axo).setContentTitle(titulo).setContentText(texto)
+            nm.notify(id, NotificationCompat.Builder(ctx, CANAL).setSmallIcon(R.drawable.ic_axo).setContentTitle(titulo).setContentText(texto)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(texto)).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(ctx, 74, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                .setContentIntent(PendingIntent.getActivity(ctx, id, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
         } catch (e: SecurityException) {}
     }
 
     /** Ya corre la versión nueva (lo llama AlArrancar con MY_PACKAGE_REPLACED). */
     fun lista(ctx: Context) {
+        Kali.ofrecer(ctx)
         programar(ctx)
         val e = estado(ctx)
         if (e.optString("situacion") != "Instalando…" && !e.has("antes")) return
