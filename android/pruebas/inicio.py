@@ -75,9 +75,11 @@ lanzables = set(re.findall(r"^\s*([\w.]+)/", sh("cmd package query-activities --
 app = next(a for a in ("com.google.android.deskclock", "com.android.deskclock", "com.android.calculator2", "com.google.android.calculator", "com.google.android.calendar", "com.android.calendar",
                        "com.google.android.contacts", "com.android.contacts", "com.google.android.apps.maps", "com.google.android.youtube", "com.android.gallery3d") if a in lanzables)
 di(espera(lambda: app in conocidas()), "toma nota de las apps que ya había", f"{len(conocidas())} apps; prueba con {app}")
-n0 = len(cosas())
-time.sleep(3)
-di(len(cosas()) == n0, "y no las agrega al inicio")
+di(espera(lambda: len(cosas()) > 3), "el inicio de fábrica queda guardado")     # se escribe un poco después de tomar nota: en un equipo lento, antes no hay nada
+antes = [c["clave"] or c["nombre"] for c in cosas()]
+time.sleep(5)
+ahora = [c["clave"] or c["nombre"] for c in cosas()]
+di(ahora == antes, "y no las agrega al inicio", [x for x in ahora if x not in antes])
 di(quitar(app), "al desinstalar sale del inicio")
 instalar(app)
 di(espera(lambda: veces(app, True) == 1), "recién instalada: se pone sola en el inicio")
