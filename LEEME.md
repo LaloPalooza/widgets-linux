@@ -514,7 +514,7 @@ Ajustes → **Seguridad**: nueve categorías; se eligen todas, una categoría o 
   Los nombres son los de Kali. `sin_paquete` = las 115 que no existen para Arch ni BlackArch, o vienen rotas (se dejaron fuera; se instalan a mano desde su página).
 - **Linux:** 476 con `pacman`: 113 de los repositorios normales y 363 de **BlackArch**, que se agrega solo con permiso, con su instalador oficial (fijado a una versión y con
   huella comprobada; él comprueba la firma de su llavero). Antes actualiza el sistema (`pacman -Syu`), porque Arch no admite instalar sin estar al día. Muestra lo que
-  baja y ocupa (todas: 12 y 31 GB), deja 5 GB libres y pregunta. Si una falla o choca con algo tuyo, la deja fuera y sigue. La contraseña la escribe Lalo.
+  baja y ocupa (todas: 9 y 25 GB), deja 5 GB libres y pregunta. Si una falla o choca con algo tuyo, la deja fuera y sigue. La contraseña la escribe Lalo.
 - **Windows:** 47 con winget o Scoop; las demás no tienen versión para Windows en esos catálogos. Sin WSL. Defender puede borrar varias; no se le ponen excepciones.
 - **Android:** 39 paquetes de Termux y `sqlmap`, sin root: se copia el comando (ver `android/LEEME.md`).
 - **Quitar:** solo las que se instalaron desde aquí. Quitar la colección no las quita: hacerlo antes desde Ajustes. BlackArch se queda en `/etc/pacman.conf`.
