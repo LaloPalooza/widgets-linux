@@ -16,7 +16,8 @@ jobs:
     timeout-minutes: 30
     env: { TERM: xterm, PYTHONUTF8: 1 }
     steps:
-      - run: pacman -Syu --noconfirm --needed git python sudo gnupg >/dev/null; useradd -m lalo; echo 'lalo ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/lalo
+      - run: |
+          pacman -Syu --noconfirm --needed git python sudo gnupg >/dev/null; useradd -m lalo; echo 'lalo ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/lalo
       - uses: actions/checkout@v5
       - run: python3 seguridad/prueba.py
       - name: Instalar (repositorio normal y BlackArch)
