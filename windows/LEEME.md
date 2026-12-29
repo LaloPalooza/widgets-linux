@@ -34,6 +34,8 @@ Igual que en Linux: barra, multimedia con letras, Música (Spotify, YouTube Musi
 menú de apps, buscador, sistema, tareas, terminal (PowerShell), noticias, fotos, Fondos (abanico, videos y shaders detrás de los iconos), dock derecho,
 paneles de end-4, hoja de atajos, temas según el fondo y los dos modos (normal y optimizado; en los dos el vidrio es prerenderizado).
 
+- **Kali (herramientas de seguridad):** Ajustes → Kali. Usa WSL 2: activarlo pide administrador y casi siempre reiniciar (es lo único de la colección que lo pide).
+  WSL no ve la tarjeta wifi ni los USB. «Quitar los widgets» no quita Kali: quitarlo antes desde Ajustes, o `wsl --unregister kali-linux`. Ver `LEEME.md` §20.
 - **Ecualizador:** la pantalla funciona, pero Windows necesita [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) para filtrar el sonido.
 - **No se puede o falta:** iconos de otras apps junto al reloj (abrir la barra de Windows cerrando los widgets), cambiar la pantalla de bloqueo, mostrar las
   notificaciones de otras apps dentro del panel, PozolPhone, actualizador del sistema (Windows Update hace eso) y Luna.

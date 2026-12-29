@@ -506,6 +506,26 @@ Windows de GitHub; sin probar en Hyprland. En Android ya existe el dock del inic
 `windows/`: los mismos QML de end-4 y la colección sobre una capa que imita a Quickshell (PySide6). Botones en Ajustes → Ventanas para el tipo de
 ventanas (normales, mosaico, columnas) y los atajos (Windows o Linux). Se instala y se quita sin administrador. Ver `windows/LEEME.md`.
 
+## 20. kali: las herramientas de seguridad de Kali, aparte del sistema (Linux, Windows y Android)
+Ajustes → **Kali (seguridad)**: Instalar, Abrir, Cambiar, Quitar. Va con `apariencia`, así llega a todos al actualizar; `kali/kali.py` sirve para Linux y Windows.
+Unos 2 minutos después de la primera actualización se abre **una sola vez** una terminal que muestra el espacio libre y pregunta; Enter = no.
+
+| Opción | Paquete de Kali | Baja | Ocupa | Pide libres |
+|---|---|---|---|---|
+| Todas | `kali-linux-everything` | 14 GB | 42 GB | 60 GB |
+| Grande | `kali-linux-large` | 6 GB | 22 GB | 32 GB |
+| De fábrica | `kali-linux-default` | 3 GB | 12 GB | 18 GB |
+
+- **Linux:** contenedor `lalo-kali` de Distrobox con Podman sin root e imagen oficial `docker.io/kalilinux/kali-rolling`. No se mezcla con pacman. Si faltan programas
+  muestra `sudo pacman -S --needed podman distrobox` y pregunta; la contraseña la escribe Lalo. Su carpeta es `~/.local/share/lalo-widgets/kali`, pero **ve también tu
+  carpeta personal**: no es una caja fuerte.
+- **Windows:** Kali en WSL 2. Activar WSL pide administrador y casi siempre reiniciar; al volver continúa solo una vez. Si ya había un Kali, pregunta y nunca lo borra.
+- **Android:** no se puede instalar solo. Ajustes → Kali da los pasos y comandos para Termux (ver `android/LEEME.md`).
+- Si se corta, continúa donde iba. Quitar la colección **no** quita Kali: quitarlo antes desde Ajustes, o `distrobox rm --force lalo-kali`.
+- **Límites:** sin root no hay modo monitor del wifi, inyección ni captura directa de la red del equipo; en WSL además no se ve el wifi ni el USB.
+- Usarlas solo en equipos y redes propios o con permiso.
+- Pruebas: `python3 kali/prueba.py` (programas simulados) y `.github/workflows/kali.yml` (Kali real en Linux y Windows con `nmap`, y tamaños del paquete completo).
+
 ## 19. novedades: actualizaciones de la colección (Linux, Windows y Android)
 Ajustes → **Actualizaciones**: «Buscar ahora», «Instalar» y «Volver a la versión anterior». De fábrica está en *A mano* (así lo pidió Lalo): no se conecta
 hasta que se pulsa. También hay *Avisar* y *Automáticas*. Va con el módulo `apariencia`.

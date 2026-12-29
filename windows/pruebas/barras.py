@@ -17,6 +17,8 @@ from PIL import ImageGrab  # noqa: E402
 from nucleo import win  # noqa: E402
 
 u32, mal, n = win.u32, 0, 0
+(CASA / "config/lalo-widgets").mkdir(parents=True, exist_ok=True)
+(CASA / "config/lalo-widgets/kali.json").write_text('{"ofrecido": true}')      # que la oferta de Kali no estorbe
 
 
 def di(ok, que, extra=""):

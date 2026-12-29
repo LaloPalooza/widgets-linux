@@ -154,7 +154,7 @@ COPIAS = {
 GENERADOS = {"ecualizador": ["pipewire/lalo-eq.conf", f"{LW}/eq.json", f"{LW}/rta.json"],
              "terminal": [f"{LW}/tmux.conf"],
              "sistema": [f"{LW}/apps.json", f"{LW}/sistema.json"],
-             "apariencia": [f"{LW}/cristal.json"],
+             "apariencia": [f"{LW}/cristal.json", f"{LW}/kali.json"],
              "ventanas": [f"{LW}/ventanas"],
              "fotos": [f"{LW}/fotos.json", f"{LW}/fotos-escritorio.json"],
              "ola": [f"{LW}/ola.json"],

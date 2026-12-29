@@ -49,7 +49,7 @@ ColumnLayout {
         wrapMode: Text.Wrap
         color: Appearance.colors.colOnLayer0
         text: root.listo ? "Instalado: " + (root.nombres[root.d.tamano] ?? "Kali") : root.d.a_medias ? "La instalación quedó a medias."
-              : "Las herramientas de seguridad de Kali, aparte de tu sistema." + (root.d.libre !== undefined ? "\nEspacio libre: " + root.d.libre + " GB. Todas ocupan unos 35 GB." : "")
+              : "Las herramientas de seguridad de Kali, aparte de tu sistema." + (root.d.libre !== undefined ? "\nEspacio libre: " + root.d.libre + " GB. Todas ocupan unos 42 GB." : "")
     }
     RowLayout {
         Layout.fillWidth: true

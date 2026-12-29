@@ -26,10 +26,10 @@ DATOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / 
 CASA = DATOS / "kali"
 IMAGEN = "docker.io/kalilinux/kali-rolling:latest"
 NOMBRE = "kali-linux" if WIN else "lalo-kali"
-# clave: (metapaquete de Kali, nombre, GB libres que se piden). «Todo» ocupa ~35 GB según Kali; el resto es para descargar y descomprimir
-TAMANOS = {"todo": ("kali-linux-everything", "Todas las herramientas de Kali (~35 GB)", 60),
-           "grande": ("kali-linux-large", "La selección grande", 35),
-           "base": ("kali-linux-default", "Las que trae Kali de fábrica", 20)}
+# clave: (metapaquete de Kali, nombre, GB libres que se piden). tamaños que reporta apt el 29 dic 2026; se pide lo instalado + la descarga
+TAMANOS = {"todo": ("kali-linux-everything", "Todas las herramientas de Kali (baja 14 GB, ocupa 42)", 60),
+           "grande": ("kali-linux-large", "La selección grande (baja 6 GB, ocupa 22)", 32),
+           "base": ("kali-linux-default", "Las que trae Kali de fábrica (baja 3 GB, ocupa 12)", 18)}
 APT = ("export DEBIAN_FRONTEND=noninteractive; O='-y -o Dpkg::Options::=--force-confold -o Acquire::Retries=5'; "
        "apt-get update && { apt-get $O install PAQUETE || { dpkg --configure -a; apt-get $O -f install; apt-get $O install PAQUETE; }; }; r=$?; apt-get clean; exit $r")
 
