@@ -928,7 +928,7 @@ probado). También: una copia trabada ya no impide abrir otra, y capas invisible
 - **Defecto encontrado:** en Windows ningún ajuste de end-4 se guardaba (PySide no entregaba la señal de cambio al objeto que la emite); se perdían al cerrar.
 - **Sin probar:** su equipo, varias pantallas y apps ancladas de la Store (no se copian solas).
 
-## Android 0.17: apps nuevas al inicio y arranque lento (29 dic 2026)
+## Android 0.18: apps nuevas al inicio y arranque lento (29 dic 2026)
 - **Pedido:** las apps recién instaladas se ponen solas en el inicio (Ajustes → Pantalla de inicio; encendido de fábrica).
 - **Falla de Lalo:** tras actualizar a la 0.13 el inicio tardó mucho en aparecer. En cada regreso al inicio se dibujaban los iconos de todas las apps (y no salía
   ninguno hasta el último) y se difuminaba el fondo desde cero, dos veces al abrir; recién actualizada, además, Android corre la app sin precompilar.
