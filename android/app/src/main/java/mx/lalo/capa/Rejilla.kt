@@ -44,6 +44,12 @@ object Rejilla {
         return Estado(e.paginas + listOf(listOf(c.copy(x = 0, y = 0))), e.dock) to e.paginas.size
     }
 
+    /** Una entrada por paquete recién instalado que no esté ya en el escritorio, en una carpeta o en el dock. */
+    fun nuevas(claves: List<String>, conocidas: Set<String>, e: Estado): List<String> {
+        val puestos = e.todas.filter { !it.esWidget }.flatMap { it.apps + it.clave }.map { it.substringBefore('/') }.toSet()
+        return claves.distinctBy { it.substringBefore('/') }.filter { it.substringBefore('/').let { p -> p !in conocidas && p !in puestos } }
+    }
+
     /** Pone la cosa exactamente ahí; las que estorban se recorren al hueco más cercano. null = no caben todas. */
     fun empujar(base: Estado, pag: Int, puesta: Cosa): Estado? {
         val (estorban, quietas) = base.paginas[pag].filter { it.id != puesta.id }.partition { it.choca(puesta) }

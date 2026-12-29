@@ -148,6 +148,24 @@ object Escritorio {
     fun paginaNueva() = poner(estado.copy(paginas = estado.paginas + listOf(emptyList())))
     fun quitarPagina(i: Int) { if (estado.paginas.size > 1 && estado.paginas.getOrNull(i)?.isEmpty() == true) poner(estado.copy(paginas = estado.paginas.filterIndexed { k, _ -> k != i })) }
 
+    /** Pone en el primer hueco las apps recién instaladas. La primera vez solo toma nota de las que ya había; las que se actualizan no cuentan. */
+    fun recienInstaladas(ctx: Context) {
+        val claves = Apps.lista.map { it.clave }
+        if (claves.isEmpty()) return
+        val hay = claves.map { it.substringBefore('/') }.toSet()
+        val antes = Ajustes.conocidas.split("|").filter { it.isNotEmpty() }.toSet()
+        // Una que no sale en la lista puede estar actualizándose: se olvida solo si de verdad se desinstaló
+        val siguen = antes.filter { it in hay || try { ctx.packageManager.getPackageInfo(it, 0); true } catch (_: Exception) { false } }
+        val ahora = (siguen + hay).distinct().joinToString("|")
+        if (ahora != Ajustes.conocidas) Ajustes.conocidas = ahora
+        if (antes.isEmpty() || !listo || !Ajustes.nuevasEnInicio) return
+        val nuevas = Rejilla.nuevas(claves, antes, estado)
+        if (nuevas.isEmpty()) return
+        var e = estado
+        nuevas.forEach { e = Rejilla.agregar(e, Cosa(e.idNuevo, "app", it)).first }
+        poner(e, if (nuevas.size == 1) "${Apps.de(nuevas[0])?.nombre ?: "La app nueva"} ya está en inicio" else "${nuevas.size} apps nuevas en inicio", true)
+    }
+
     /** Quita del escritorio lo de apps desinstaladas (no lo de apps que se están actualizando). */
     fun podar(ctx: Context) {
         if (Apps.lista.isEmpty()) return

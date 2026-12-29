@@ -45,7 +45,12 @@ jobs:
           sleep 20; tail -5 emu.log; ls -la /dev/kvm; adb devices
           timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { cat emu.log | tail -40; df -h /; exit 1; }
           sleep 15
-          python3 android/pruebas/novedades.py apk capturas
+          adb root; sleep 4; adb wait-for-device; adb install apk/900.apk
+          adb shell cmd package set-home-activity mx.lalo.capa/.Principal
+          r=0; python3 android/pruebas/inicio.py capturas || r=1
+          adb uninstall mx.lalo.capa
+          python3 android/pruebas/novedades.py apk capturas || r=1
+          exit $r
       - uses: actions/upload-artifact@v5
         if: always()
         with: { name: 'capturas-${{ matrix.api }}', path: capturas, if-no-files-found: ignore }

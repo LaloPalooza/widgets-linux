@@ -100,7 +100,7 @@ class Principal : ComponentActivity() {
         escuchar(IntentFilter().apply { addAction(Intent.ACTION_PACKAGE_ADDED); addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_CHANGED); addDataScheme("package") }) { i ->
             // al actualizar una app no se quita de su lugar
-            lifecycleScope.launch { Apps.cargar(this@Principal); if (!i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) Escritorio.podar(this@Principal) } }
+            lifecycleScope.launch { Apps.cargar(this@Principal); if (!i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) Escritorio.podar(this@Principal); Escritorio.recienInstaladas(this@Principal) } }
         @Suppress("DEPRECATION")
         escuchar(IntentFilter(Intent.ACTION_WALLPAPER_CHANGED)) {
             // si el fondo se cambió fuera de la capa, se olvida la copia propia
@@ -134,7 +134,7 @@ class Principal : ComponentActivity() {
         inicioPuesto = esInicio(this)
         AxoDatos.recargar(); Cuidados.diaNuevo(); Enlace.pronto(800); Sistema.refrescar(this); Musica.iniciar(this)
         Alarmas.programar(this, AxoDatos.datos)
-        lifecycleScope.launch { Apps.cargar(this@Principal) }
+        lifecycleScope.launch { Apps.cargar(this@Principal); Escritorio.recienInstaladas(this@Principal) }
         lifecycleScope.launch { Fondo.cargar(this@Principal) }
     }
 

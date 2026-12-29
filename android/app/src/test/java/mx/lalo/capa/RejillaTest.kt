@@ -12,6 +12,12 @@ class RejillaTest {
         assertEquals(1, r.paginas[0].size)
         assertEquals("Social", r.paginas[0][0].nombre); assertEquals(listOf("p2/c", "p1/c"), r.paginas[0][0].apps)
     }
+    @Test fun soloLasRecienInstaladasVanAlInicio() {
+        val e = Estado(listOf(listOf(Cosa(1, "carpeta", apps = listOf("enCarpeta/a")))), listOf(Cosa(2, "app", "enDock/a")))
+        val claves = listOf("vieja/a", "nueva/a", "nueva/b", "enCarpeta/z", "enDock/a")
+        assertEquals(listOf("nueva/a"), Rejilla.nuevas(claves, setOf("vieja"), e))
+        assertTrue(Rejilla.nuevas(claves, setOf("vieja", "nueva"), e).isEmpty())
+    }
     @Test fun enLaOrillaNoSeJunta() {
         val r = Rejilla.soltar(Estado(listOf(listOf(app(1), app(2, 1)))), app(1), 0, 1, 0, centro = false)!!
         assertEquals(2, r.paginas[0].size); assertFalse(r.paginas[0][0].choca(r.paginas[0][1]))

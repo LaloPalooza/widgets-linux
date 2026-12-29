@@ -35,6 +35,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -230,6 +231,9 @@ fun PanelAjustes(alInicio: () -> Unit, alFondos: () -> Unit) {
             Interruptor("Ocultar la barra de Android", Ajustes.ocultarBarraAndroid, "Deja solo la isla; la hora pasa a la pantalla de inicio") { Ajustes.ocultarBarraAndroid = it }
             Interruptor("Reloj de 24 horas", Ajustes.formato24) { Ajustes.formato24 = it }
             Boton("Fondos de Wallhaven", Icons.Rounded.Image, onClick = alFondos)
+        }
+        Seccion("Pantalla de inicio", Icons.Rounded.Home) {
+            Interruptor("Agregar las apps nuevas al inicio", Ajustes.nuevasEnInicio, "Al instalar una app, su icono se pone solo en el primer lugar libre") { Ajustes.nuevasEnInicio = it }
         }
         Seccion("Mascota", Icons.Rounded.Pets) { EstiloAxo() }
         Seccion("Dock de la derecha", Icons.Rounded.Tune) {

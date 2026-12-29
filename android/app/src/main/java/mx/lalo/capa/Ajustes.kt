@@ -52,6 +52,9 @@ object Ajustes {
     var opacidad by Num("opacidad", 0.62f)
     var desenfoque by Num("desenfoque", 28f)
     var ocultarBarraAndroid by Sw("ocultarBarraAndroid", false)
+    /** Las apps recién instaladas se ponen solas en el inicio; conocidas = paquetes ya vistos (para saber cuáles son nuevas). */
+    var nuevasEnInicio by Sw("inicio.nuevas", true)
+    var conocidas by Txt("inicio.conocidas", "")
     var formato24 by Sw("formato24", true)
 
     // ---------- menú de apps ----------
