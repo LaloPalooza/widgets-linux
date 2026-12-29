@@ -122,7 +122,7 @@ def editar(ruta, f):
     n = f(sh(f"cat {D}/{ruta}"))
     Path("/tmp/x.lalo").write_text(n, encoding="utf-8")
     subprocess.run(["adb", "push", "/tmp/x.lalo", "/data/local/tmp/x.lalo"], capture_output=True)
-    sh(f"cat /data/local/tmp/x.lalo > {D}/{ruta}")
+    sh(f"cat /data/local/tmp/x.lalo > {D}/{ruta}; am force-stop {P}; cat /data/local/tmp/x.lalo > {D}/{ruta}")
 
 
 def con_widgets(t):
@@ -135,7 +135,7 @@ def con_widgets(t):
 sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; input keyevent KEYCODE_HOME")
 time.sleep(5)
 antes = sh(f"cat {D}/files/escritorio.json")
-sh("mkdir -p /sdcard/Pictures; screencap -p /sdcard/Pictures/prueba.png; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/prueba.png")
+sh("mkdir -p /sdcard/Pictures; screencap -p /sdcard/Pictures/prueba.png; content call --uri content://media --method scan_file --arg /storage/emulated/0/Pictures/prueba.png")
 editar("files/escritorio.json", con_widgets)
 sh("logcat -c -b all; input keyevent KEYCODE_HOME")
 
@@ -215,22 +215,35 @@ toca(r"set wallpaper|apply|aplicar|establecer.*", 10)
 toca(r"home screen|set on home screen|home and lock screens|home screen and lock screen|pantalla.*", 6)
 time.sleep(3)
 di("FondoVivo" in sh("dumpsys wallpaper"), "fondo animado: Android lo acepta como fondo")
-for v in ("aurora", "fluido", "ondas", "estrellas"):
-    editar("shared_prefs/ajustes.xml", lambda t: re.sub(r'\s*<string name="fondos.vivo">[^<]*</string>', "", t).replace("</map>", f'<string name="fondos.vivo">{v}</string></map>'))
-    sh("logcat -c; input keyevent KEYCODE_HOME")
-    time.sleep(7)
+sh("logcat -c; am start -n mx.lalo.capa/.Principal --es abrir fondos")
+time.sleep(4)
+toca("Animados")
+for v in ("fluido", "ondas", "estrellas", "aurora"):
+    toca(v.capitalize())
+    di("FondoVivo" in sh("dumpsys wallpaper"), f"fondo animado: sigue puesto con {v}")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(5)
     t = sh("logcat -d -s Capa")
-    di(f"fondo animado: {v}" in t and "Exception" not in t, f"fondo animado: dibuja {v}", t[-300:] if "Exception" in t else "")
+    di(f"fondo animado: {v} " in t and "Exception" not in t, f"fondo animado: dibuja {v}", t[-300:])
     foto("vivo-" + v)
+    sh("am start -n mx.lalo.capa/.Principal --es abrir fondos")
+    time.sleep(3)
+    toca("Animados", 4)
 
 # ---------- Kali: la sección abre y los comandos se ven ----------
-sh("am force-stop mx.lalo.capa; input keyevent KEYCODE_HOME")
-time.sleep(5)
 sh("am start -n mx.lalo.capa/.Principal --es abrir ajustes")
 time.sleep(3)
-for _ in range(4):
-    if toca("Kali", 3): break
-    sh("input swipe 500 1500 500 700 300")
+for _ in range(8):
+    if ve("Kali", 1):
+        break
+    sh("input swipe 500 1500 500 900 400")
+    time.sleep(1)
+toca("Kali", 3)
+for _ in range(5):
+    if ve("Copiar comando de herramientas", 1):
+        break
+    sh("input swipe 500 1500 500 900 400")
+    time.sleep(1)
 di(ve("Copiar comando de herramientas", 8), "Kali: los tres pasos en Ajustes")
 foto("kali")
 

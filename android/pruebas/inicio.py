@@ -60,7 +60,10 @@ def conocidas():
 
 def quitar(a):
     sh(f"pm uninstall --user 0 {a}")
-    return espera(lambda: veces(a) == 0 and a not in conocidas())
+    ok = espera(lambda: veces(a) == 0 and a not in conocidas())
+    if not ok:                  # ¿quién estaba al frente, y Android ya había mandado el aviso?
+        print("   diagnóstico:", veces(a), a in conocidas(), sh("dumpsys activity activities | grep -m2 ResumedActivity"), "\n", sh("dumpsys activity broadcasts | grep -A6 'BROADCAST QUEUE' | head -40"), "\n", sh("logcat -d -t 60 | grep -i 'capa\\|anr\\|PACKAGE_REMOVED'"))
+    return ok
 
 
 def instalar(a):

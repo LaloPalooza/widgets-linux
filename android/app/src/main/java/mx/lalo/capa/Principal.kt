@@ -109,7 +109,7 @@ class Principal : ComponentActivity() {
             p.edit().putInt("id", id).apply()
             lifecycleScope.launch { Fondo.cargar(this@Principal); Fondo.version++ }
         }
-        if (savedInstanceState == null && intent.getStringExtra("abrir") == "ajustes") abierto = "ajustes"
+        if (savedInstanceState == null) intent.getStringExtra("abrir")?.takeIf { it in ABRIBLES }?.let { abierto = it }
         setContent { TemaCapa { Inicio() } }
         lifecycleScope.launch {
             snapshotFlow { Triple(abierto, Ajustes.optimizado, Ajustes.desenfoque) }.collect { (a, opt, r) -> desenfocar(if (a != null && a != "isla" && a != "editar" && !opt) r.toInt() else 0) }
@@ -138,10 +138,11 @@ class Principal : ComponentActivity() {
         lifecycleScope.launch { Fondo.cargar(this@Principal) }
     }
 
+    private val ABRIBLES = listOf("ajustes", "fondos")          // desde una notificación
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         irPagina = 1
-        abierto = intent.getStringExtra("abrir").takeIf { it == "ajustes" }          // botón de inicio estando en la capa: se cierra todo
+        abierto = intent.getStringExtra("abrir").takeIf { it in ABRIBLES }          // botón de inicio estando en la capa: se cierra todo
     }
 
     /** Modo normal: lo que está detrás (el fondo) se difumina cuando hay un panel abierto (Android 12+). */
