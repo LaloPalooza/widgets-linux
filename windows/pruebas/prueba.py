@@ -264,7 +264,7 @@ for p in sorted(pathlib.Path(sys.argv[1]).glob('*.py')):
     raton(1605, 757)
     v2 = en_disco()
     di(not v[0] and not v[2] and v2 == (True, True, True), "dock: ocultar y fijar, y queda guardado", (v, v2))
-    raton(1600, 756)
+    raton(1600, 713)
     raton(1000, 700)
     pide(op="orden", cmd=["qs", "-p", str(INTERFAZ / "qs/settings.qml")])
     foto("16-ajustes-end4", 4)
