@@ -61,7 +61,7 @@ fun AjustesKali() {
     paso("3. Herramientas: al terminar el paso 2, pega este otro")
     Opciones(Kali.PAQUETES, paquete) { paquete = it }
     Boton("Copiar comando de herramientas") { Kali.copiar(ctx, Kali.herramientas(paquete)) }
-    Text((if (paquete == Kali.PAQUETES[0].first) "Todas ocupan unos 35 GB y tardan horas; conéctalo a la corriente. " else "") + "Libres: ${Kali.libreGB()} GB.", fontSize = 12.sp, color = gris)
+    Text((if (paquete == Kali.PAQUETES[0].first) "Todas ocupan más de 40 GB y tardan horas; conéctalo a la corriente. " else "") + "Libres: ${Kali.libreGB()} GB.", fontSize = 12.sp, color = gris)
     Text("Después se abre escribiendo nethunter en Termux. Sin root no funcionan el modo monitor del wifi, la inyección ni los ataques USB. " +
         "Si se cierra con «signal 9», Android detuvo a Termux: quítale el ahorro de batería. Úsalas solo en equipos y redes tuyos o con permiso.", fontSize = 12.sp, color = gris)
 }

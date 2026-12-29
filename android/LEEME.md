@@ -67,8 +67,19 @@ Los datos de Axo usan el mismo JSON que `mascota.py` (`datos.json`), pero hoy so
 - **Límites:** sin root no se pueden reemplazar los recientes de MagicOS ni cerrar otras apps (para eso, «Ventanas abiertas»). Las tarjetas
   no traen miniatura. Si ya estás en pantalla dividida, «dividir» primero deshace la actual.
 
+## Noticias, Spotify, Fotos, Ola, fondos animados y Kali (0.19)
+- **Noticias** (`Noticias.kt`): las mismas fuentes; panel, widget 5×3 y herramienta del dock derecho. Caché de 30 minutos.
+- **Spotify** (`Spotify.kt`): Música → Spotify, con el mismo Client ID que en Linux: fila, playlists, buscar, me gusta y aleatorio. Conecta con el navegador y vuelve
+  por `http://127.0.0.1:8767/callback`; el permiso queda fuera de los respaldos. Sin Premium, tocar una canción la abre en la app de Spotify.
+- **Fotos** (`Fotos.kt`): widget 3×3 con las fotos que se elijan (copias reducidas dentro de la Capa). Google Drive no se pasó.
+- **Ola** (`Ola.kt`): en la isla y en Música, con lo que suena de verdad. Apagada de fábrica: Android la da solo con el permiso del micrófono (no se graba nada).
+- **Fondos animados** (`FondoVivo.kt`): Fondos → Animados: los mismos cuatro shaders de Linux, siguen al dedo. A 30 cuadros (20 en optimizado) y solo cuando se ven.
+- **Kali** (`Kali.kt`): Ajustes → Kali. Android no deja instalar programas dentro de otra app, así que son tres pasos con botones de copiar: Termux (de F-Droid),
+  NetHunter Rootless (instalador oficial) y las herramientas. Todas pasan de 40 GB. Sin root no hay modo monitor, inyección ni ataques USB. Android 12+ puede cerrar
+  Termux («signal 9») si gasta mucho. Al actualizar sale una notificación, una sola vez.
+
 ## Pendiente (compatible, falta pasarlo)
-Noticias, Música (app con video), Spotify (fila y playlists), Fotos, Ola (visualizador; pide micrófono), fondos animados.
+Música (app con video): en Android no hay `yt-dlp`; falta decidir cómo.
 
 ## No compatible (Android no lo permite sin root, o no aplica)
 Ecualizador de todo el sistema, terminal (usar Termux), ventanas y botones de ventana, uso real de CPU y procesos
