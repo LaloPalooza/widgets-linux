@@ -14,6 +14,24 @@ import threading
 import time
 from pathlib import Path
 
+# Modo de la colección (instalador): "optimizado" refresca más despacio
+_MODO = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "lalo-widgets/modo"
+_modo_visto = [None, True]
+
+
+def optimizado():
+    """Modo rendimiento (interruptor de Ajustes): se vuelve a leer cuando cambia el archivo."""
+    try:
+        marca = _MODO.stat().st_mtime_ns
+    except OSError:
+        return True
+    if marca != _modo_visto[0]:
+        try:
+            _modo_visto[:] = [marca, _MODO.read_text().strip() != "normal"]
+        except OSError:
+            return True
+    return _modo_visto[1]
+
 SYS = Path(os.environ.get("LALO_SYS", "/sys"))
 PROC = Path(os.environ.get("LALO_PROC", "/proc"))
 SYSTEM_MOUNTS = {"/", "/boot", "/boot/efi", "/efi", "/home", "/var", "/usr", "[SWAP]"}
@@ -84,6 +102,66 @@ class Cpu:
         result = {"total": percent("cpu") if "cpu" in now else 0, "threads": threads}
         self.last = now
         return result
+
+
+def cpu_info():
+    """Modelo y frecuencia máxima (no cambian; se leen una vez)."""
+    model = next((l.split(":", 1)[1].strip() for l in (read(PROC / "cpuinfo") or "").splitlines()
+                  if l.startswith("model name")), "")
+    model = " ".join(model.replace("(R)", "").replace("(TM)", "").replace(" CPU", "").split())
+    khz = number(SYS / "devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq")
+    return {"model": model, "maxGhz": round(khz / 1e6, 2) if khz else None}
+
+
+def load():
+    """Carga media 1/5/15 min, procesos y hilos en ejecución, y tiempo encendido."""
+    parts = (read(PROC / "loadavg") or "0 0 0 0/0 0").split()
+    running, _, total = parts[3].partition("/")
+    up = read(PROC / "uptime")
+    return {"avg": [float(v) for v in parts[:3]], "running": int(running or 0), "tasks": int(total or 0),
+            "uptime": int(float(up.split()[0])) if up else None}
+
+
+class Procesos:
+    """Apps con más CPU ahora (agrupadas por nombre), con sus hilos y su memoria."""
+    TICK = os.sysconf("SC_CLK_TCK")
+    PAGE = os.sysconf("SC_PAGE_SIZE")
+
+    def __init__(self):
+        self.last, self.when = {}, time.time()
+
+    def read(self, cores):
+        now, seen, groups = time.time(), {}, {}
+        elapsed, threads, count = max(0.1, now - self.when), 0, 0
+        for entry in PROC.iterdir():
+            if not entry.name.isdigit():
+                continue
+            raw = read(entry / "stat")
+            if not raw or ")" not in raw:
+                continue
+            name = raw[raw.index("(") + 1:raw.rindex(")")]
+            fields = raw[raw.rindex(")") + 2:].split()
+            try:
+                ticks, nthreads, rss = int(fields[11]) + int(fields[12]), int(fields[17]), int(fields[21])
+            except (IndexError, ValueError):
+                continue
+            count += 1
+            threads += nthreads
+            seen[entry.name] = ticks
+            if rss == 0:            # hilos del kernel
+                continue
+            use = 100 * (ticks - self.last.get(entry.name, ticks)) / self.TICK / elapsed / max(1, cores)
+            g = groups.setdefault(name, {"name": name, "cpu": 0.0, "threads": 0, "ram": 0, "count": 0})
+            g["cpu"] += use
+            g["threads"] += nthreads
+            g["ram"] += rss * self.PAGE
+            g["count"] += 1
+        first = not self.last
+        self.last, self.when = seen, now
+        top = [] if first else sorted(groups.values(), key=lambda g: (-g["cpu"], -g["ram"]))[:5]
+        for g in top:
+            g["cpu"] = round(g["cpu"], 1)
+        return {"top": top, "processes": count, "threads": threads}
 
 
 def memory():
@@ -252,7 +330,8 @@ def eject_worker(names, finished):
 # ---------- Bucle ----------
 
 def main():
-    cpu, gpu = Cpu(), Gpu()
+    cpu, gpu, procs = Cpu(), Gpu(), Procesos()
+    emit(info=cpu_info())
     time.sleep(0.25)
     fd, pending = sys.stdin.fileno(), b""
     worker, refresh, next_fast, next_slow = None, threading.Event(), 0, 0
@@ -264,12 +343,14 @@ def main():
         if now >= next_fast:
             temps = temperatures()
             extra = gpu.read()
-            emit(cpu=cpu.usage(), memory=memory(), temps=temps + ([extra] if extra else []), batteries=batteries())
-            next_fast = now + 1.5
+            usage = cpu.usage()
+            emit(cpu=usage, memory=memory(), temps=temps + ([extra] if extra else []), batteries=batteries(),
+                 load=load(), procs=procs.read(len(usage["threads"])))
+            next_fast = now + (2 if optimizado() else 1.5)
         if now >= next_slow:
             emit(drives=drives())
-            next_slow = now + 3
-        if select.select([fd], [], [], 0.2)[0]:
+            next_slow = now + (6 if optimizado() else 3)
+        if select.select([fd], [], [], 0.5)[0]:
             chunk = os.read(fd, 4096)
             if not chunk:
                 break

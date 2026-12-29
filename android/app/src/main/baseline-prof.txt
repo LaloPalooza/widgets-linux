@@ -1,0 +1,2 @@
+HSPLmx/lalo/capa/**;->**(**)**
+Lmx/lalo/capa/**;

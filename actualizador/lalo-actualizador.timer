@@ -1,0 +1,12 @@
+[Unit]
+Description=Revisión diaria del actualizador de Lalo (actualiza cada 15 días)
+
+[Timer]
+OnCalendar=daily
+OnBootSec=15min
+RandomizedDelaySec=1h
+Persistent=true
+Unit=lalo-actualizador@auto.service
+
+[Install]
+WantedBy=timers.target

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import qs
 import qs.modules.common
+import qs.modules.ii.lalo
 import qs.modules.ii.sistema
 import QtQuick
 import Quickshell
@@ -97,6 +98,12 @@ Scope {
                 onTriggered: root.open = false
             }
 
+            Vidrio {                                           // modo optimizado: lo de atrás, desenfocado
+                anchors.fill: area
+                radius: panel.radius; bajoBarra: true
+                opacity: panel.opacity; scale: panel.scale; transformOrigin: Item.BottomLeft
+                onScaleChanged: medir()
+            }
             SistemaPanel {
                 id: panel
                 anchors.fill: area

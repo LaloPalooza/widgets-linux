@@ -1,0 +1,658 @@
+{
+ "casos": [
+  {
+   "nombre": "sin tocar no baja",
+   "ops": [],
+   "ahora": 1766856400,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "comer y que baje",
+   "ops": [
+    [
+     "sumar",
+     1766500000,
+     "g:elote",
+     3
+    ],
+    [
+     "dar",
+     1766500000,
+     "elote",
+     "ajolote"
+    ]
+   ],
+   "ahora": 1766536000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 80.0,
+    "energia": 70.0,
+    "carino": 58.0,
+    "dormida": false,
+    "despensa": {
+     "elote": 2
+    },
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "llena ya no come",
+   "ops": [
+    [
+     "sumar",
+     1766500000,
+     "g:taco",
+     9
+    ],
+    [
+     "dar",
+     1766500000,
+     "taco",
+     "ajolote"
+    ],
+    [
+     "dar",
+     1766500001,
+     "taco",
+     "ajolote"
+    ],
+    [
+     "dar",
+     1766500002,
+     "taco",
+     "ajolote"
+    ],
+    [
+     "dar",
+     1766500003,
+     "taco",
+     "ajolote"
+    ],
+    [
+     "dar",
+     1766500004,
+     "taco",
+     "ajolote"
+    ]
+   ],
+   "ahora": 1766500060,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 99.98,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {
+     "taco": 7
+    },
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "sin despensa",
+   "ops": [
+    [
+     "dar",
+     1766500000,
+     "taco",
+     "arana"
+    ]
+   ],
+   "ahora": 1766500000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "nunca baja de 10",
+   "ops": [
+    [
+     "mover",
+     1766500000,
+     "comida",
+     1
+    ],
+    [
+     "mover",
+     1766500000,
+     "carino",
+     1
+    ]
+   ],
+   "ahora": 1768300000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 10.0,
+    "energia": 70.0,
+    "carino": 10.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "caricias con pausa",
+   "ops": [
+    [
+     "caricia",
+     1766500000
+    ],
+    [
+     "caricia",
+     1766500002
+    ],
+    [
+     "caricia",
+     1766500006
+    ]
+   ],
+   "ahora": 1766500006,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 66.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "dormir y despertar sola",
+   "ops": [
+    [
+     "mover",
+     1766500000,
+     "energia",
+     -40
+    ],
+    [
+     "luz",
+     1766500000,
+     false,
+     "2026-12-23"
+    ]
+   ],
+   "ahora": 1766507200,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 80.0,
+    "carino": 60.0,
+    "dormida": true,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "ya descansada",
+   "ops": [
+    [
+     "luz",
+     1766500000,
+     false,
+     "2026-12-23"
+    ]
+   ],
+   "ahora": 1766532400,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 100.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "prender luz",
+   "ops": [
+    [
+     "luz",
+     1766500000,
+     false,
+     "2026-12-23"
+    ],
+    [
+     "luz",
+     1766503600,
+     true,
+     "2026-12-23"
+    ]
+   ],
+   "ahora": 1766510800,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 92.6,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "chismosa",
+   "ops": [
+    [
+     "rasgo",
+     1766500000,
+     "chismoso",
+     7,
+     "2026-12-15"
+    ],
+    [
+     "rasgo",
+     1766500000,
+     "grunon",
+     3,
+     "2026-12-23"
+    ],
+    [
+     "rasgo",
+     1766500000,
+     "grunon",
+     30,
+     "2026-12-01"
+    ]
+   ],
+   "ahora": 1766500000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "chismoso",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "empate = tranquila",
+   "ops": [
+    [
+     "rasgo",
+     1766500000,
+     "chismoso",
+     7,
+     "2026-12-23"
+    ],
+    [
+     "rasgo",
+     1766500000,
+     "grunon",
+     7,
+     "2026-12-23"
+    ]
+   ],
+   "ahora": 1766500000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  },
+  {
+   "nombre": "adornos",
+   "ops": [
+    [
+     "sumar",
+     1766500000,
+     "focos",
+     3
+    ],
+    [
+     "sumar",
+     1766500000,
+     "juegos",
+     3
+    ],
+    [
+     "record",
+     1766500000,
+     "atrapar",
+     15
+    ],
+    [
+     "adornar",
+     1766500000,
+     "der",
+     "piramide"
+    ],
+    [
+     "adornar",
+     1766500000,
+     "der",
+     "trajinera"
+    ],
+    [
+     "adornar",
+     1766500000,
+     "piso",
+     "papel"
+    ],
+    [
+     "adornar",
+     1766500000,
+     "izq",
+     ""
+    ]
+   ],
+   "ahora": 1766500000,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 60.0,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga",
+     "piramide",
+     "papel",
+     "pelota",
+     "calaverita"
+    ],
+    "casa": {
+     "izq": "",
+     "der": "piramide"
+    }
+   }
+  },
+  {
+   "nombre": "bano",
+   "ops": [
+    [
+     "bano",
+     1766500000
+    ],
+    [
+     "bano",
+     1766500060
+    ],
+    [
+     "bano",
+     1766500700
+    ]
+   ],
+   "ahora": 1766500700,
+   "hoy": "2026-12-23",
+   "espera": {
+    "comida": 70.0,
+    "energia": 70.0,
+    "carino": 83.81,
+    "dormida": false,
+    "despensa": {},
+    "personalidad": "tranquilo",
+    "desbloqueados": [
+     "alga"
+    ],
+    "casa": {
+     "izq": "alga"
+    }
+   }
+  }
+ ],
+ "mezcla": {
+  "a": {
+   "barras": {
+    "comida": {
+     "v": 95.0,
+     "t": 1766500000
+    },
+    "energia": {
+     "v": 70.0,
+     "t": 1766500050
+    },
+    "carino": {
+     "v": 68.0,
+     "t": 1766500000
+    }
+   },
+   "cuenta": {
+    "aa": {
+     "g:taco": 5,
+     "u:taco": 1
+    }
+   },
+   "dias": {
+    "2026-12-23": {
+     "aa": {
+      "jugueton": 4,
+      "dormilon": 2
+     }
+    }
+   },
+   "casa": {
+    "izq": {
+     "id": "alga",
+     "t": 0
+    }
+   },
+   "luz": {
+    "v": false,
+    "t": 1766500050
+   },
+   "record": {}
+  },
+  "b": {
+   "barras": {
+    "comida": {
+     "v": 95.0,
+     "t": 1766500100
+    },
+    "energia": {
+     "v": 70.0,
+     "t": 0
+    },
+    "carino": {
+     "v": 68.0,
+     "t": 1766500100
+    }
+   },
+   "cuenta": {
+    "bb": {
+     "g:taco": 2,
+     "g:elote": 1,
+     "u:taco": 1,
+     "focos": 3
+    }
+   },
+   "dias": {
+    "2026-12-23": {
+     "bb": {
+      "jugueton": 5
+     }
+    }
+   },
+   "casa": {
+    "izq": {
+     "id": "alga",
+     "t": 0
+    },
+    "der": {
+     "id": "piramide",
+     "t": 1766500009
+    }
+   },
+   "luz": {
+    "v": true,
+    "t": 0
+   },
+   "record": {
+    "columpio": 95
+   }
+  },
+  "ahora": 1766501000,
+  "hoy": "2026-12-23",
+  "espera": {
+   "comida": 94.62,
+   "energia": 76.6,
+   "carino": 67.75,
+   "dormida": true,
+   "despensa": {
+    "taco": 5,
+    "elote": 1
+   },
+   "personalidad": "jugueton",
+   "desbloqueados": [
+    "alga",
+    "piramide",
+    "cojin"
+   ],
+   "casa": {
+    "izq": "alga",
+    "der": "piramide"
+   }
+  }
+ },
+ "basura": {
+  "d": {
+   "barras": {
+    "comida": {
+     "v": 1000000000.0,
+     "t": 9000000000000000.0
+    },
+    "energia": "x"
+   },
+   "cuenta": {
+    "../x": {
+     "focos": 3
+    },
+    "cc": {
+     "focos": -4,
+     "raro": 3,
+     "g:taco": 2.7
+    }
+   },
+   "casa": {
+    "izq": {
+     "id": "piramide",
+     "t": 1
+    },
+    "techo": {
+     "id": "x",
+     "t": 1
+    }
+   },
+   "record": {
+    "atrapar": "9"
+   },
+   "luz": 7,
+   "dias": []
+  },
+  "ahora": 1766500000,
+  "hoy": "2026-12-23",
+  "espera": {
+   "comida": 100.0,
+   "energia": 70.0,
+   "carino": 60.0,
+   "dormida": false,
+   "despensa": {
+    "taco": 2
+   },
+   "personalidad": "tranquilo",
+   "desbloqueados": [
+    "alga"
+   ],
+   "casa": {
+    "izq": "alga"
+   }
+  }
+ },
+ "firma": {
+  "codigo": "ABCDE23456",
+  "partes": [
+   "p",
+   "n1",
+   "{\"ñ\":1}"
+  ],
+  "h": "6f4bc9938492a6db4bdac7b705ae471699f33ae15c964338ee6980a7c5740de1"
+ }
+}

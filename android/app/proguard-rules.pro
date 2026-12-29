@@ -1,0 +1,1 @@
+-keep class mx.lalo.capa.** { *; }

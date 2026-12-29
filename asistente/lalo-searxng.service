@@ -1,0 +1,13 @@
+[Unit]
+Description=SearXNG local, buscador de Luna (lalo-widgets)
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/share/lalo-widgets/luna/searxng/venv/bin/python -m searx.webapp
+Environment=SEARXNG_SETTINGS_PATH=%h/.local/share/lalo-widgets/luna/searxng/settings.yml
+Restart=on-failure
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=default.target

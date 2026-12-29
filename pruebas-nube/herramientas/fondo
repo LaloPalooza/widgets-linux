@@ -1,0 +1,4 @@
+#!/bin/sh
+# Cambia el fondo con el script de end-4 (como el selector)
+export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=/run/user/1000/wayland-1 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus ILLOGICAL_IMPULSE_VIRTUAL_ENV=$HOME/.local/state/quickshell/.venv
+exec bash ~/.config/quickshell/ii/scripts/colors/switchwall.sh --image ~/Imágenes/$1.png

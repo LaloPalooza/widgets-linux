@@ -1,0 +1,6 @@
+firma.properties
+*.jks
+.gradle/
+build/
+app/build/
+local.properties

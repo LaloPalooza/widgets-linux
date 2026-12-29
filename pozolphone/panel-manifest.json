@@ -1,0 +1,9 @@
+{
+ "name": "PozolPhone · Panel",
+ "short_name": "Pozol Panel",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#fff8f8",
+ "theme_color": "#884b6b",
+ "icons": [{"src": "/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}
